@@ -1,15 +1,18 @@
-#include <condition_variable>
+
+#include <XAssets/Web/WebAPI.h>
+
 #include <iostream>
-#include <memory>
-#include <mutex>
+#include <thread>
 
 using namespace std;
+using namespace xassets::web;
 
 int main(int, char**) {
   std::cout << "Hello, world!\n";
 
-  for (int i = 0; i < 100; i++) {
-    int sum = 0;
-    sum += i;
+  WebAPI& web = WebAPI::GetInstance();
+
+  for (;;) {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
   }
 }

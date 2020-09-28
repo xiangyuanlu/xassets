@@ -1,11 +1,29 @@
-cmake_minimum_required(VERSION 3.0.0)
-project(xassets VERSION 0.1.0)
+cmake_minimum_required(VERSION 3.14)
 
-include(CTest)
-enable_testing()
+set(TARGET_NAME xassets)
+project(Xbro)
+add_executable(${TARGET_NAME})
 
-add_executable(xassets main.cpp)
+target_sources(${TARGET_NAME} PRIVATE main.cpp)
 
-set(CPACK_PROJECT_NAME ${PROJECT_NAME})
-set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})
-include(CPack)
+target_include_directories(
+  ${TARGET_NAME}
+  PUBLIC 
+  "include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/./Web/include"
+         "${CMAKE_CURRENT_SOURCE_DIR}/./ThirdParty/asio/include"
+         "${CMAKE_CURRENT_SOURCE_DIR}/./ThirdParty/cinatra/include")
+
+target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
+target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
+
+
+find_package(spdlog REQUIRED)
+
+
+add_subdirectory(Web)
+
+
+target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
+
+target_link_libraries(${TARGET_NAME} PRIVATE  web)

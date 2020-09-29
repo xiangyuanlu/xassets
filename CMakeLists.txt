@@ -20,6 +20,7 @@ target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
 find_package(gflags REQUIRED)
 find_package(spdlog REQUIRED)
 
+add_subdirectory(Config)
 add_subdirectory(Resource)
 add_subdirectory(Util)
 add_subdirectory(Biz)

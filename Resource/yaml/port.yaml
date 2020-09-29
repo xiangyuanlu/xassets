@@ -1,3 +1,4 @@
+version: 1.0
 ports:
   - { id: 1, name: /dev/ttyS1, alias: COM1, baud: 9600, pair: "" }
   - { id: 2, name: /dev/ttyS2, alias: COM2, baud: 9600, pair: "" }

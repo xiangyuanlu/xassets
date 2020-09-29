@@ -9,7 +9,10 @@ cmrc_add_resource_library(
   yaml
   PREFIX
   yaml
-  "yaml/global.yaml")
+  "yaml/global.yaml"
+  "yaml/port.yaml"
+  "yaml/strip.yaml"
+  )
 
   cmrc_add_resource_library(
     resource_misc

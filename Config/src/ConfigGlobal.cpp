@@ -48,7 +48,7 @@ int ConfigGlobal::GetLogSize() {
 string ConfigGlobal::GetLogDir() {
   auto itm = nodeYml["log"]["path"];
   if (itm.IsNull()) {
-    return CurrentDir() + "/logs";
+    return CurrentDir() + "/log";
   }
   return itm.as<string>();
 }

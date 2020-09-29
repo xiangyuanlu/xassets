@@ -26,7 +26,7 @@ string Config::CurrentDir() {
     }
   }
 
-  return string(buffer);
+  return string(buffer) + "/config";
 }
 void Config::PeelFile(const string& fileName, const string& prefix,
                       const string& path) {

@@ -1,2 +1,8 @@
 log:
-  file_size: 2024
+  level: 4 #trace=0,debug,info =2,warn,err,critical,off=6,
+  path: "/xbrother/data/log"
+  file_num: 10
+  file_size: 1048576 #1MB
+web:
+  ip: 0.0.0.0
+  port: 80

@@ -13,12 +13,14 @@ target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
 target_link_libraries(
   ${TARGET_NAME}
   PUBLIC ${DROGON_LIBRARIES}
+  config
          pthread
          uuid
          -lstdc++fs
          -latomic)
 target_sources(${TARGET_NAME} PRIVATE 
 "src/WebAPI.cpp"
+"src/Debug/Debug.cpp"
 "src/NetManager/IPBond.cpp"
 "src/NetManager/NetManager.cpp"
 "src/NetManager/Network.cpp"

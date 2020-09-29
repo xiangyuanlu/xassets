@@ -1,3 +1,4 @@
+#include <XAssets/Web/Debug/Debug.h>
 #include <XAssets/Web/NetManager/NetManager.h>
 #include <XAssets/Web/WebAPI.h>
 
@@ -22,6 +23,7 @@ WebAPI::WebAPI() {
   server->set_cache_max_age(5);
 
   InitHttpNetManager(server);
+  InitHttpDebug(server);
 
   std::thread trdHttp([&] { server->run(); });
 

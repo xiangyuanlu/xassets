@@ -1,0 +1,15 @@
+set(TARGET_NAME biz)
+
+add_library(${TARGET_NAME})
+
+target_include_directories(${TARGET_NAME} PUBLIC "include")
+
+target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
+target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
+target_link_libraries(${TARGET_NAME} PUBLIC spdlog pthread )
+target_sources(
+  ${TARGET_NAME}
+  PRIVATE 
+  "src/AssetsManager.cpp"
+          
+          )

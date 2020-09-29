@@ -4,6 +4,8 @@
             "name": "Linux",
             "includePath": [
                 "${workspaceFolder}/**",
+                "${workspaceFolder}/Util/include",
+                "${workspaceFolder}/Biz/include",
                 "${workspaceFolder}/Web/include"
             ],
             "defines": [

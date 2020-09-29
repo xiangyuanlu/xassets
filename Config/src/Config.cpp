@@ -26,7 +26,7 @@ string Config::CurrentDir() {
     }
   }
 
-  return string(buffer) + "/config";
+  return string(buffer);
 }
 void Config::PeelFile(const string& fileName, const string& prefix,
                       const string& path) {
@@ -51,7 +51,7 @@ void Config::PeelFile(const string& fileName, const string& prefix,
   }
 }
 void Config::PeelFile(const string& fileName) {
-  string fullPath = CurrentDir();
+  string fullPath = CurrentDir() + "/config";
   if (access(fullPath.c_str(), F_OK) != 0) {
     mkdir(fullPath.c_str(), S_IRWXU | S_IRWXG | S_IRWXO);
   }

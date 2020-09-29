@@ -6,8 +6,8 @@ namespace xassets {
 namespace config {
 
 ConfigGlobal::ConfigGlobal() {
-  PeelFile("config.yaml");
-  string fullPath = CurrentDir() + "/config.yaml";
+  PeelFile("global.yaml");
+  string fullPath = CurrentDir() + "/config/global.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 }
 ConfigGlobal::~ConfigGlobal() {}
@@ -17,21 +17,33 @@ ConfigGlobal& ConfigGlobal::GetInstance() {
 }
 
 string ConfigGlobal::GetWebPort() {
-  string port = nodeYml["web"].as<string>();
-  return port;
+  auto itm = nodeYml["web"]["port"];
+  if (itm.IsNull()) {
+    return "";
+  }
+  return itm.as<string>();
 }
 int ConfigGlobal::GetLogLevel() {
-  int level = nodeYml["log"]["log_level"].as<int>();
-  return level;
+  auto itm = nodeYml["log"]["level"];
+  if (itm.IsNull()) {
+    return 6;
+  }
+  return itm.as<int>();
 }
 int ConfigGlobal::GetLogFileNum() {
-  int num = nodeYml["log"]["file_num"].as<int>();
-  return num;
+  auto itm = nodeYml["log"]["file_num"];
+  if (itm.IsNull()) {
+    return 10;
+  }
+  return itm.as<int>();
 }
 
 int ConfigGlobal::GetLogSize() {
-  int size = nodeYml["log"]["file_size"].as<int>();
-  return size;
+  auto itm = nodeYml["log"]["file_size"];
+  if (itm.IsNull()) {
+    return 1024 * 1024;
+  }
+  return itm.as<int>();
 }
 string ConfigGlobal::GetLogDir() {
   auto itm = nodeYml["log"]["path"];

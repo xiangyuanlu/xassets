@@ -11,4 +11,15 @@ cmrc_add_resource_library(
   yaml
   "yaml/global.yaml")
 
+  cmrc_add_resource_library(
+    resource_misc
+    NAMESPACE
+    misc
+    WHENCE
+    misc
+    PREFIX
+    misc
+    "misc/example.txt"
+    )
+
   

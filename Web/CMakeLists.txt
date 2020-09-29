@@ -19,4 +19,8 @@ target_link_libraries(
          -latomic)
 target_sources(${TARGET_NAME} PRIVATE 
 "src/WebAPI.cpp"
+"src/NetManager/IPBond.cpp"
+"src/NetManager/NetManager.cpp"
+"src/NetManager/Network.cpp"
+"src/NetManager/WhiteList.cpp"
 )

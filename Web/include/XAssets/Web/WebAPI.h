@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cinatra.hpp>
+#include <memory>
 
 using namespace cinatra;
+using namespace std;
 
 namespace xassets {
 namespace web {
@@ -12,8 +14,7 @@ class WebAPI {
   static WebAPI& GetInstance();
 
  private:
-  http_server* server;
-
+  std::shared_ptr<http_server> server;
   WebAPI();
   ~WebAPI();
   WebAPI(const WebAPI&) = delete;

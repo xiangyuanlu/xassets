@@ -7,14 +7,15 @@ sudo tar zxvf xbm-sdk.tar.gz -C /usr/local/
 
 # 2)compile
 ## 2.1 ARM
-mkdir -p buidld-arm
-cd buidld-arm
-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm
+mkdir -p build-arm  
+cd build-arm  
+cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm  
 make
+
 ## 2.2 X86
-mkdir -p buidld
-cd buidld
-cmake ../
+mkdir -p build  
+cd build 
+cmake ../  
 make
 
 # 3) Libs

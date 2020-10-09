@@ -2,10 +2,11 @@
 
 #include <XAssets/Biz/Transfer/Channel.h>
 
+#include <map>
 #include <memory>
 
 using namespace xassets::biz::transfer;
-
+using namespace std;
 namespace xassets {
 namespace biz {
 
@@ -14,7 +15,7 @@ class AssetsManager {
   static AssetsManager& GetInstance();
 
  private:
-  Channel* channel;
+  std::map<string, shared_ptr<Channel>> mapChannel;
 
  private:
   AssetsManager();

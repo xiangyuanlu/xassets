@@ -11,9 +11,13 @@ ConfigPort::ConfigPort() {
   nodeYml = YAML::LoadFile(fullPath);
 }
 ConfigPort::~ConfigPort() {}
+
 ConfigPort& ConfigPort::GetInstance() {
   static ConfigPort cfgPort;
   return cfgPort;
 }
+
+void ConfigPort::Save() {}
+
 }  // namespace config
 }  // namespace xassets

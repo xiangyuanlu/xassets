@@ -128,7 +128,7 @@ void PairChannel::workLoop() {
         std::cout << "OK" << std::time(nullptr) << std::endl;
       }
     }
-    std::this_thread::sleep_for(10ms);
+    // std::this_thread::sleep_for(10ms);
   }
 }
 

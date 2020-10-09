@@ -1,5 +1,6 @@
 #pragma once
 
+#include <XAssets/Biz/Transfer/Channel.h>
 #include <XAssets/Util/SerialPort.h>
 
 #include <functional>
@@ -8,7 +9,6 @@
 #include <memory>
 #include <queue>
 
-#include "Channel.h"
 using namespace xassets::util;
 using namespace std;
 namespace xassets {
@@ -18,7 +18,7 @@ namespace transfer {
 
 class PairChannel : public Channel {
  public:
-  PairChannel(string &master, string &slave);
+  PairChannel(const string &master, const string &slave);
 
   ~PairChannel();
   int Start() override;

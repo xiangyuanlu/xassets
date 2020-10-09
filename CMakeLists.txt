@@ -12,6 +12,7 @@ target_include_directories(
   "include"
   "${CMAKE_CURRENT_SOURCE_DIR}/./Config/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/./Web/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/./Biz/include"
          "${CMAKE_CURRENT_SOURCE_DIR}/./ThirdParty/asio/include"
          "${CMAKE_CURRENT_SOURCE_DIR}/./ThirdParty/cinatra/include")
 
@@ -30,4 +31,4 @@ add_subdirectory(Web)
 
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 
-target_link_libraries(${TARGET_NAME} PRIVATE config web gflags)
+target_link_libraries(${TARGET_NAME} PRIVATE config web gflags biz)

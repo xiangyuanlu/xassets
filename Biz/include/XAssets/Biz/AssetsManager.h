@@ -1,11 +1,20 @@
 #pragma once
 
+#include <XAssets/Biz/Transfer/Channel.h>
+
+#include <memory>
+
+using namespace xassets::biz::transfer;
+
 namespace xassets {
 namespace biz {
 
 class AssetsManager {
  public:
   static AssetsManager& GetInstance();
+
+ private:
+  Channel* channel;
 
  private:
   AssetsManager();

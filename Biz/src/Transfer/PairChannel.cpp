@@ -10,7 +10,7 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
-PairChannel::PairChannel(string &master, string &slave) {
+PairChannel::PairChannel(const string &master, const string &slave) {
   disposed = false;
   running = -1;
 
@@ -50,6 +50,7 @@ void PairChannel::workLoop(int index) {
     }
 
     if (running == 1) {
+      serialPorts[index]->SetBaudRate(9600);
       serialPorts[index]->Open();
       running = 2;
     } else if (running == 0) {
@@ -57,7 +58,7 @@ void PairChannel::workLoop(int index) {
       running = -1;
     }
     if (running == -1) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      std::this_thread::sleep_for(100ms);
       continue;
     }
 

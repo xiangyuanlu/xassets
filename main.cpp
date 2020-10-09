@@ -1,4 +1,5 @@
 
+#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/WebAPI.h>
 #include <fcntl.h>
@@ -18,6 +19,7 @@
 using namespace std;
 using namespace xassets::web;
 using namespace xassets::config;
+using namespace xassets::biz;
 
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
@@ -56,6 +58,7 @@ int main(int argc, char** argv) {
 
   WebAPI& web = WebAPI::GetInstance();
 
+  AssetsManager& assetMng = AssetsManager::GetInstance();
   for (;;) {
     std::this_thread::sleep_for(std::chrono::seconds(1));
   }

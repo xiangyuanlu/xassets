@@ -11,7 +11,7 @@ namespace util {
 class SerialPort {
  public:
   SerialPort(const string &name);
-
+  ~SerialPort();
   int Open();
   int Close();
   int SetBaudRate(int baudrate);

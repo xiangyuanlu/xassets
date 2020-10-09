@@ -16,6 +16,12 @@ SerialPort::SerialPort(const string &name)
   portName = name;
 }
 
+SerialPort::~SerialPort() {
+  if (fdSp > 0) {
+    close(fdSp);
+  }
+}
+
 int SerialPort::Open() {
   if (fdSp > 0) return 0;
 

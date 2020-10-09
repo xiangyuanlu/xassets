@@ -7,7 +7,11 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
-class Channel {};
+class Channel {
+ public:
+  virtual int Start();
+  virtual int Stop();
+};
 }  // namespace transfer
 }  // namespace biz
 }  // namespace xassets

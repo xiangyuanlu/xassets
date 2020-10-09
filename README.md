@@ -24,4 +24,6 @@ make
 mkdir build && cd build && cmake ../ && make && make install
 ## 3.2 spdlog
 mkdir build && cd build && cmake ../ && make && make install
+## 3.3 yaml-cpp 
+mkdir build && cd build && cmake ../ && make && make install
 

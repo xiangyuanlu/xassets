@@ -5,7 +5,15 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
-class Responce {};
+class Response {
+ public:
+  Response(char* frm, int len);
+  ~Response();
+
+ private:
+  char* frame;
+  int length;
+};
 }  // namespace transfer
 }  // namespace biz
 }  // namespace xassets

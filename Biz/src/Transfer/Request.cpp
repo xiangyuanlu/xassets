@@ -1,0 +1,45 @@
+#include <XAssets/Biz/Transfer/Request.h>
+#include <XAssets/Util/CRC16.h>
+
+namespace xassets {
+
+namespace biz {
+namespace transfer {
+
+Request::Request(char addr, char cmd, int reg, int num) {
+  frm = new char[8];
+  frmLen = 8;
+  frm[0] = addr;
+  frm[1] = cmd;
+  frm[2] = (reg >> 8) & 0xff;
+  frm[3] = (reg >> 0) & 0xff;
+  frm[4] = (num >> 8) & 0xff;
+  frm[5] = (num >> 0) & 0xff;
+
+  auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 6);
+
+  frm[6] = (crc >> 8) & 0xff;
+  frm[7] = (crc >> 0) & 0xff;
+}
+
+
+
+shared_ptr<Response> Request::Wait(int to) {
+  std::unique_lock<std::mutex> lk(mtx);
+
+  cond.wait_for(lk, to * 1ms, [&] { return resp != nullptr; });
+
+  return resp;
+}
+
+Request::~Request() {
+  if (frm != nullptr) {
+    delete[] frm;
+  }
+}
+
+}  // namespace transfer
+
+// namespace transfer
+}  // namespace biz
+}  // namespace xassets

@@ -15,7 +15,7 @@ socat PTY,link=/dev/ttyV2,raw,crnl TCP:192.168.2.75:2002
 ## 2.1 ARM
 mkdir -p build-arm  
 cd build-arm  
-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm  
+cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake  
 make
 
 ## 2.2 X86

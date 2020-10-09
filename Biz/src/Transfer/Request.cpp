@@ -18,11 +18,9 @@ Request::Request(char addr, char cmd, int reg, int num) {
 
   auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 6);
 
-  frm[6] = (crc >> 8) & 0xff;
-  frm[7] = (crc >> 0) & 0xff;
+  frm[6] = (crc >> 0) & 0xff;
+  frm[7] = (crc >> 8) & 0xff;
 }
-
-
 
 shared_ptr<Response> Request::Wait(int to) {
   std::unique_lock<std::mutex> lk(mtx);
@@ -38,6 +36,12 @@ Request::~Request() {
   }
 }
 
+void Request::Ack(char *frm, int num) {
+  std::unique_lock<std::mutex> lk(mtx);
+  resp = make_shared<Response>(frm, num);
+
+  cond.notify_all();
+}
 }  // namespace transfer
 
 // namespace transfer

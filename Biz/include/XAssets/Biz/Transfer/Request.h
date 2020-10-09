@@ -1,10 +1,10 @@
 #pragma once
 
+#include <XAssets/Biz/Transfer/Response.h>
+
 #include <condition_variable>
 #include <memory>
 #include <mutex>
-
-#include "Response.h"
 
 using namespace std;
 namespace xassets {
@@ -13,12 +13,15 @@ namespace biz {
 namespace transfer {
 
 class Request {
+  friend class PairChannel;
+
  public:
   Request(char addr, char cmd, int reg, int num);
   ~Request();
 
   shared_ptr<Response> Wait(int to);
 
+ private:
   void Ack(char *frm, int num);
 
  private:

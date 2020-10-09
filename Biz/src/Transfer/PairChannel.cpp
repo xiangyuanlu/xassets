@@ -1,6 +1,7 @@
 
 
 #include <XAssets/Biz/Transfer/PairChannel.h>
+#include <XAssets/Biz/Transfer/Request.h>
 #include <XAssets/Util/CRC16.h>
 
 #include <thread>
@@ -16,17 +17,21 @@ PairChannel::PairChannel(const string &master, const string &slave) {
 
   if (master != "") {
     serialPorts[0] = make_shared<SerialPort>(master);
-    thread trdMaster(&PairChannel::workLoop, this, 0);
+    thread trdMaster(&PairChannel::recvLoop, this, 0);
     trdMaster.detach();
   }
-  if (slave != "") {
-    serialPorts[1] = make_shared<SerialPort>(slave);
-    thread trdSlave(&PairChannel::workLoop, this, 1);
-    trdSlave.detach();
-  }
+  // if (slave != "") {
+  //   serialPorts[1] = make_shared<SerialPort>(slave);
+  //   thread trdSlave(&PairChannel::recvLoop, this, 1);
+  //   trdSlave.detach();
+  // }
+
+  thread trdWork(&PairChannel::workLoop, this);
+  trdWork.detach();
 }
 
 PairChannel::~PairChannel() { disposed = true; }
+
 int PairChannel::Start() {
   running = 1;
   return 0;
@@ -37,7 +42,7 @@ int PairChannel ::Stop() {
   return 0;
 }
 
-void PairChannel::workLoop(int index) {
+void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
@@ -68,7 +73,17 @@ void PairChannel::workLoop(int index) {
 
       if (length <= 0) {
         if (frmLen > 0) {
-          frmLen = 0;
+          auto crc =
+              util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
+
+          if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
+              (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+            auto req = reqs[frm[0]];
+            if (req != nullptr) {
+              req->Ack(frm, frmLen);
+            }
+            frmLen = 0;
+          }
         }
 
         continue;
@@ -84,14 +99,49 @@ void PairChannel::workLoop(int index) {
           auto crc =
               util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
 
-          if ((frm[frmLen - 1] == (char)(crc & 0xff)) &&
-              (frm[frmLen - 2] == (char)((crc >> 8) & 0xff))) {
+          if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
+              (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+            auto req = reqs[frm[0]];
+            if (req != nullptr) {
+              req->Ack(frm, frmLen);
+            }
+            frmLen = 0;
           }
         }
       }
     }
   }
 }
+
+void PairChannel::workLoop() {
+  for (;;) {
+    if (disposed) {
+      break;
+    }
+
+    if (running == 2) {
+      // Request req(1, 2, 0, 20);
+      // serialPorts[0]->Write(req.frm, req.frmLen);
+
+      auto resp = Query(1, 2, 0, 20);
+      if (resp != nullptr) {
+        std::cout << "OK" << std::time(nullptr) << std::endl;
+      }
+    }
+    std::this_thread::sleep_for(10ms);
+  }
+}
+
+shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
+  auto req = make_shared<Request>(addr, cmd, reg, num);
+
+  serialPorts[0]->Write(req->frm, req->frmLen);
+
+  reqs[addr] = req;
+
+  return req->Wait(200);
+}
+
 }  // namespace transfer
 }  // namespace biz
 }  // namespace xassets

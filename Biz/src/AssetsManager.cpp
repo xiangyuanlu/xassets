@@ -2,6 +2,7 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigPort.h>
+#include <XAssets/Config/ConfigStrip.h>
 
 using namespace xassets::biz::transfer;
 using namespace xassets::config;
@@ -10,10 +11,7 @@ namespace xassets {
 namespace biz {
 
 AssetsManager::AssetsManager() {
-  // channel = new PairChannel("/dev/ttyV2", "");
-
-  // channel->Start();
-
+  // Channel manage
   ConfigPort& cfgPt = ConfigPort::GetInstance();
 
   auto num = cfgPt.PortNum();
@@ -37,6 +35,14 @@ AssetsManager::AssetsManager() {
           make_shared<PairChannel>(portName, portName1);
       mapChannel[pair] = channel;
     }
+  }
+
+  // Strip Manage
+  ConfigStrip& cfgStrip = ConfigStrip::GetInstance();
+
+  auto numStrip = cfgStrip.StripNum();
+
+  for (int i = 0; i < numStrip; i++) {
   }
 }
 

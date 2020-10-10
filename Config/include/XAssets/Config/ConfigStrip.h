@@ -15,6 +15,14 @@ class ConfigStrip : public Config {
 
   int StripNum();
 
+  int StripID(int index);
+  int StripAddress(int index);
+  string StripESN(int index);
+  string StripName(int index);
+  string StripVersion(int index);
+  string StripInsMod(int index);
+  string StringPair(int index);
+
   virtual void Save();
 
  private:

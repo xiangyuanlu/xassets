@@ -17,5 +17,5 @@ target_sources(
   "src/Transfer/ZigbeeChannel.cpp"
   "src/Transfer/Request.cpp"
   "src/Transfer/Response.cpp"     
-  
+  "src/Transfer/Transaction.cpp" 
   )

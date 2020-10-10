@@ -3,12 +3,14 @@
 #include <XAssets/Biz/Transfer/Channel.h>
 #include <XAssets/Biz/Transfer/Request.h>
 #include <XAssets/Biz/Transfer/Response.h>
+#include <XAssets/Biz/Transfer/Transaction.h>
 #include <XAssets/Util/SerialPort.h>
 
 #include <functional>
 #include <iostream>
 #include <list>
 #include <memory>
+#include <mutex>
 #include <queue>
 
 using namespace xassets::util;
@@ -28,20 +30,25 @@ class PairChannel : public Channel {
   int Start() override;
   int Stop() override;
 
+  shared_ptr<Response> Query(int addr, int cmd, int reg, int num);
+
+  void AddPeriod(shared_ptr<Transaction> trans);
+  void RemovePeriod(shared_ptr<Transaction> trans);
+
  private:
   bool disposed;
   int running;  //
   std::shared_ptr<SerialPort> serialPorts[2];
 
   shared_ptr<Request> reqs[256];
-  std::list<std::function<int(void)>> lstPeriod;  // period query
-  std::list<std::function<int(void)>> lstFault;   // fault query
+  std::mutex lstMtx;
+  shared_ptr<Transaction> workRealtime;
+  std::list<shared_ptr<Transaction>> lstPeriod;  // period query
+  std::list<shared_ptr<Transaction>> lstFault;   // fault query
 
  private:
   void recvLoop(int index);
   void workLoop();
-
-  shared_ptr<Response> Query(int addr, int cmd, int reg, int num);
 };
 }  // namespace transfer
 }  // namespace biz

@@ -43,7 +43,29 @@ AssetsManager::AssetsManager() {
   auto numStrip = cfgStrip.StripNum();
 
   for (int i = 0; i < numStrip; i++) {
+    int id = cfgStrip.StripID(i);
+    if (id <= 0) continue;  // invalid
+    string esn = cfgStrip.StripESN(i);
+    if (esn == "") continue;
+
+    if (mapStrip.count(esn)) continue;
+
+    int addr = cfgStrip.StripAddress(i);
+    string name = cfgStrip.StripName(i);
+    string ver = cfgStrip.StripVersion(i);
+    string insMod = cfgStrip.StripInsMod(i);
+    string pair = cfgStrip.StringPair(i);
+
+    shared_ptr<Channel> chan = nullptr;
+    if (mapChannel.count(pair)) {
+      chan = mapChannel[pair];
+    }
+    auto strip =
+        make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
+    mapStrip[esn] = strip;
   }
+
+  // start channel
 }
 
 AssetsManager::~AssetsManager() {}

@@ -7,14 +7,15 @@ namespace biz {
 AssetStrip::AssetStrip(int id, int addr, int tryCnt, string esn, string name,
                        string version,
                        string insMod,  // instal mode
-                       string channel)
+                       shared_ptr<transfer::Channel> channel)
     : id(id),
       addr(addr),
       tryCnt(tryCnt),
       esn(esn),
       name(name),
       version(version),
-      insMod(insMod),
-      channel(channel) {}
+      insMod(insMod) {}
+
+int AssetStrip::DO() { return 0; }
 }  // namespace biz
 }  // namespace xassets

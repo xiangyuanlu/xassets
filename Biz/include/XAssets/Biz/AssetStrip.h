@@ -1,17 +1,24 @@
 #pragma once
 
-#include <iostream>
+#include <XAssets/Biz/Transfer/Channel.h>
+#include <XAssets/Biz/Transfer/Transaction.h>
 
+#include <iostream>
+#include <memory>
 using namespace std;
+using namespace xassets::biz::transfer;
 namespace xassets {
 namespace biz {
 
-class AssetStrip {
+class AssetStrip : public Transaction {
  public:
   AssetStrip(int id, int addr, int tryCnt, string esn, string name,
              string version,
              string insMod,  // instal mode
-             string channel);
+             shared_ptr<transfer::Channel> channel);
+
+ protected:
+  int DO() override;
 
  private:
   int id;
@@ -21,7 +28,7 @@ class AssetStrip {
   string name;
   string version;
   string insMod;  // instal mode
-  string channel;
+  shared_ptr<transfer::Channel> channel;
 };
 }  // namespace biz
 }  // namespace xassets

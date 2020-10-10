@@ -5,12 +5,13 @@
 #include <map>
 #include <memory>
 
+#include "AssetStrip.h"
+
 using namespace xassets::biz::transfer;
 using namespace std;
 namespace xassets {
 namespace biz {
 
-class AssetStrip;
 class AssetsManager {
  public:
   static AssetsManager& GetInstance();

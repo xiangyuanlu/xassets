@@ -14,17 +14,17 @@ namespace transfer {
 PairChannel::PairChannel(const string &master, const string &slave) {
   disposed = false;
   running = -1;
-
+  workRealtime = nullptr;
   if (master != "") {
     serialPorts[0] = make_shared<SerialPort>(master);
     thread trdMaster(&PairChannel::recvLoop, this, 0);
     trdMaster.detach();
   }
-  // if (slave != "") {
-  //   serialPorts[1] = make_shared<SerialPort>(slave);
-  //   thread trdSlave(&PairChannel::recvLoop, this, 1);
-  //   trdSlave.detach();
-  // }
+  if (slave != "") {
+    serialPorts[1] = make_shared<SerialPort>(slave);
+    thread trdSlave(&PairChannel::recvLoop, this, 1);
+    trdSlave.detach();
+  }
 
   thread trdWork(&PairChannel::workLoop, this);
   trdWork.detach();
@@ -120,15 +120,11 @@ void PairChannel::workLoop() {
     }
 
     if (running == 2) {
-      // Request req(1, 2, 0, 20);
-      // serialPorts[0]->Write(req.frm, req.frmLen);
-
       auto resp = Query(1, 2, 0, 20);
       if (resp != nullptr) {
         std::cout << "OK" << std::time(nullptr) << std::endl;
       }
     }
-    // std::this_thread::sleep_for(10ms);
   }
 }
 
@@ -140,6 +136,15 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   reqs[addr] = req;
 
   return req->Wait(200);
+}
+
+void PairChannel::AddPeriod(shared_ptr<Transaction> trans) {
+  unique_lock<mutex> lk(lstMtx);
+  lstPeriod.push_back(trans);
+}
+void PairChannel::RemovePeriod(shared_ptr<Transaction> trans) {
+  unique_lock<mutex> lk(lstMtx);
+  lstPeriod.remove(trans);
 }
 
 }  // namespace transfer

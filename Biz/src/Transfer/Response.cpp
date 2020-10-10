@@ -1,6 +1,8 @@
 #include <XAssets/Biz/Transfer/Response.h>
 #include <memory.h>
 
+#include <iomanip>
+#include <sstream>
 namespace xassets {
 namespace biz {
 
@@ -16,6 +18,30 @@ Response::~Response() {
   if (frame != nullptr) {
     delete[] frame;
   }
+}
+
+string Response::Dump() {
+  std::stringstream ss;
+  ss << std::setfill('0') << std::hex;
+  for (int i = 0; i < length; i++) {
+    ss << std::setw(2) << static_cast<unsigned>((unsigned char)frame[i]) << " ";
+  }
+  return ss.str();
+}
+
+int Response::GetUint16(int index) {
+  if ((frame[2] & 0x80) != 0) return -1;
+  if (index * 2 >= frame[2]) {
+    return -1;
+  }
+  return ((unsigned)(frame[3 + index * 2]) << 8) |
+         (unsigned)(frame[4 + index * 2]);
+}
+
+string Response::GetString() {
+  if ((frame[2] & 0x80) != 0) return "";
+  frame[3 + frame[2]] = '\0';
+  return string(frame + 3, frame[2]);
 }
 }  // namespace transfer
 }  // namespace biz

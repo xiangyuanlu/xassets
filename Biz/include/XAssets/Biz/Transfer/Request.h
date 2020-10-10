@@ -12,6 +12,8 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
+const int ModbusReadBits = 2;
+const int ModbusReadBytes = 3;
 class Request {
   friend class PairChannel;
 

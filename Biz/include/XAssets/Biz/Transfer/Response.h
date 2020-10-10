@@ -1,5 +1,7 @@
 #pragma once
+#include <iostream>
 
+using namespace std;
 namespace xassets {
 
 namespace biz {
@@ -9,6 +11,11 @@ class Response {
  public:
   Response(char* frm, int len);
   ~Response();
+
+ public:
+  string Dump();
+  int GetUint16(int index);
+  string GetString();
 
  private:
   char* frame;

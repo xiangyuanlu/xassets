@@ -41,8 +41,9 @@ class PairChannel : public Channel {
   std::shared_ptr<SerialPort> serialPorts[2];
 
   shared_ptr<Request> reqs[256];
-  std::mutex lstMtx;
+  std::mutex rMtx;
   shared_ptr<Transaction> workRealtime;
+  std::mutex lstMtx;
   std::list<shared_ptr<Transaction>> lstPeriod;  // period query
   std::list<shared_ptr<Transaction>> lstFault;   // fault query
 

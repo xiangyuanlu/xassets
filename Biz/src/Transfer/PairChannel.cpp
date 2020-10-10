@@ -120,9 +120,29 @@ void PairChannel::workLoop() {
     }
 
     if (running == 2) {
-      auto resp = Query(1, 2, 0, 20);
-      if (resp != nullptr) {
-        std::cout << "OK" << std::time(nullptr) << std::endl;
+      // auto resp = Query(1, 2, 0, 20);
+      // if (resp != nullptr) {
+      //   std::cout << "OK" << std::time(nullptr) << std::endl;
+      // }
+
+      unique_lock<mutex> lk(rMtx);
+
+      if (workRealtime != nullptr) {
+        workRealtime->DO();
+        workRealtime = nullptr;
+      }
+    }
+
+    if (running == 2) {
+      unique_lock<mutex> lk(lstMtx);
+
+      if (lstPeriod.empty() == false) {
+        auto tran = lstPeriod.front();
+        lstPeriod.pop_front();
+
+        tran->DO();
+        lstPeriod.push_back(tran);
+        continue;
       }
     }
   }

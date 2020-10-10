@@ -66,6 +66,10 @@ AssetsManager::AssetsManager() {
   }
 
   // start channel
+
+  for (auto chan : mapChannel) {
+    chan.second->Start();
+  }
 }
 
 AssetsManager::~AssetsManager() {}

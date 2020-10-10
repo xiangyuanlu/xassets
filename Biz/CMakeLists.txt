@@ -12,6 +12,7 @@ target_sources(
   PRIVATE 
   "src/AssetsManager.cpp"
   "src/AssetStrip.cpp"
+  "src/ETag.cpp"
   "src/Transfer/Channel.cpp"
   "src/Transfer/PairChannel.cpp"
   "src/Transfer/ZigbeeChannel.cpp"

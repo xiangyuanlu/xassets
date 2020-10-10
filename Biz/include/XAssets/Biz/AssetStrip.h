@@ -38,7 +38,7 @@ class AssetStrip : public Transaction {
   shared_ptr<transfer::Channel> channel;
 
  private:
-  StripState state = QueryESN;
+   StripState state = QueryESN;
   int UNum = -1;  // U number
 };
 }  // namespace biz

@@ -72,7 +72,7 @@ void PairChannel::recvLoop(int index) {
       int length = serialPorts[index]->Read(buffer, 128);
 
       if (length <= 0) {
-        if (frmLen > 0) {
+        if (frmLen >= 5) {
           auto crc =
               util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
 
@@ -82,10 +82,9 @@ void PairChannel::recvLoop(int index) {
             if (req != nullptr) {
               req->Ack(frm, frmLen);
             }
-            frmLen = 0;
           }
         }
-
+        frmLen = 0;
         continue;
       }
       for (int i = 0; i < length; i++) {

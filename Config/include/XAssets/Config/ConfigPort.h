@@ -13,9 +13,12 @@ class ConfigPort : public Config {
  public:
   static ConfigPort& GetInstance();
 
+  int PortNum();
+  string PortName(int index);
+  string PortPair(int index);
   virtual void Save();
 
-  private:
+ private:
   YAML::Node nodeYml;
   std::mutex mtxFile;
 

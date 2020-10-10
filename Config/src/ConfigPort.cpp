@@ -19,5 +19,27 @@ ConfigPort& ConfigPort::GetInstance() {
 
 void ConfigPort::Save() {}
 
+int ConfigPort::PortNum() {
+  auto pNode = nodeYml["ports"];
+  if (pNode) {
+    return pNode.size();
+  }
+  return 0;
+}
+string ConfigPort::PortName(int index) {
+  auto pNode = nodeYml["ports"];
+  if (pNode) {
+    return pNode[index]["name"].as<string>();
+  }
+  return "";
+}
+string ConfigPort::PortPair(int index) {
+  auto pNode = nodeYml["ports"];
+  if (pNode) {
+    return pNode[index]["pair"].as<string>();
+  }
+  return "";
+}
+
 }  // namespace config
 }  // namespace xassets

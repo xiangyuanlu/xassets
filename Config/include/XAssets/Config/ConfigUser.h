@@ -17,6 +17,9 @@ class ConfigUser : public Config {
 
   virtual void Save();
 
+ public:
+  bool UserCheck(string& name, string& psmd5);
+
  private:
   YAML::Node nodeYml;
   std::mutex mtxFile;

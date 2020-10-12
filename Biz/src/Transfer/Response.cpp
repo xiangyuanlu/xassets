@@ -30,7 +30,7 @@ string Response::Dump() {
 }
 
 int Response::GetUint16(int index) {
-  if ((frame[2] & 0x80) != 0) return -1;
+  if ((frame[1] & 0x80) != 0) return -1;
   if (index * 2 >= frame[2]) {
     return -1;
   }
@@ -39,9 +39,21 @@ int Response::GetUint16(int index) {
 }
 
 string Response::GetString() {
-  if ((frame[2] & 0x80) != 0) return "";
+  if ((frame[1] & 0x80) != 0) return "";
   frame[3 + frame[2]] = '\0';
   return string(frame + 3, frame[2]);
+}
+
+int Response::GetBit(int index) {
+  if ((frame[1] & 0x80) != 0) return -1;
+
+  int byteIndex = index >> 3;
+
+  if (byteIndex >= frame[2]) return -2;
+
+  int bitIndex = index & 0x07;
+
+  return (frame[3 + byteIndex] >> (bitIndex)) & 0x01;
 }
 }  // namespace transfer
 }  // namespace biz

@@ -15,6 +15,7 @@ class Response {
  public:
   string Dump();
   int GetUint16(int index);
+  int GetBit(int index);
   string GetString();
 
  private:

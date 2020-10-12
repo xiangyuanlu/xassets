@@ -58,16 +58,22 @@ int AssetStrip::DO() {
       auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 1);
       if (resp != nullptr) {
         UNum = resp->GetUint16(0);
-        state = CheckUChange;
+        state = QueryUStatus;
       }
     } break;
-    case CheckUChange: {
-      auto resp = pc->Query(addr, ModbusReadBits, 0x00, UNum);
+    case QueryUStatus: {
+      auto resp = pc->Query(addr, 0x04, 0x00, 32);
       if (resp != nullptr) {
+        // for (int i = 0; i < UNum; i++) {
+        //   if (resp->GetBit(i) == 1) {
+        //   }
+        // }
         std::cout << resp->Dump() << std::endl;
-        state = CheckUChange;
+        // state = CheckUChange;
       }
 
+    } break;
+    case CheckUChange: {
     } break;
     default:
       break;

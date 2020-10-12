@@ -1,5 +1,6 @@
 #pragma once
 
+#include <XAssets/Biz/ETag.h>
 #include <XAssets/Biz/Transfer/Channel.h>
 #include <XAssets/Biz/Transfer/Transaction.h>
 
@@ -15,6 +16,7 @@ enum StripState {
   QueryESN,
   QueryVersion,
   QueryUNum,
+  QueryUStatus,
   CheckUChange,
 };
 class AssetStrip : public Transaction {
@@ -38,8 +40,10 @@ class AssetStrip : public Transaction {
   shared_ptr<transfer::Channel> channel;
 
  private:
-   StripState state = QueryESN;
+  StripState state = QueryESN;
   int UNum = -1;  // U number
+
+  shared_ptr<ETag> etags[64] = {nullptr};
 };
 }  // namespace biz
 }  // namespace xassets

@@ -4,6 +4,9 @@ namespace xassets {
 
 namespace biz {
 
-class ETag {};
+class ETag {
+ public:
+  ETag();
+};
 }  // namespace biz
 }  // namespace xassets

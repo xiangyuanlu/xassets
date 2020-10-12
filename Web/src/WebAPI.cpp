@@ -1,3 +1,5 @@
+#include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Web/Auth/Auth.h>
 #include <XAssets/Web/Debug/Debug.h>
 #include <XAssets/Web/NetManager/NetManager.h>
 #include <XAssets/Web/WebAPI.h>
@@ -6,14 +8,15 @@
 #include <thread>
 
 using namespace nlohmann;
+using namespace xassets::config;
 
 namespace xassets {
 namespace web {
 
 WebAPI::WebAPI() {
   server = std::make_shared<http_server>(4);
-
-  bool r = server->listen("0.0.0.0", "8080");
+  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
+  bool r = server->listen(confGbl.GetWebIP(), confGbl.GetWebPort());
   if (!r) {
     return;
   }
@@ -24,6 +27,7 @@ WebAPI::WebAPI() {
 
   InitHttpNetManager(server);
   InitHttpDebug(server);
+  InitAuth(server);
 
   std::thread trdHttp([&] { server->run(); });
 

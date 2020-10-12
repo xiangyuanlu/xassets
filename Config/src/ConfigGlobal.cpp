@@ -61,6 +61,14 @@ string ConfigGlobal::GetWebIP() {
   return itm.as<string>();
 }
 
+string ConfigGlobal::GetAuthPath() {
+  auto itm = nodeYml["auth"]["path"];
+  if (itm.IsNull()) {
+    return "";
+  }
+  return itm.as<string>();
+}
+
 void ConfigGlobal::Save() {}
 }  // namespace config
 }  // namespace xassets

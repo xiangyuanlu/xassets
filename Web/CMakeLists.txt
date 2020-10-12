@@ -25,4 +25,6 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/NetManager/NetManager.cpp"
 "src/NetManager/Network.cpp"
 "src/NetManager/WhiteList.cpp"
+"src/Auth/Auth.cpp"
+"src/Auth/AuthManager.cpp"
 )

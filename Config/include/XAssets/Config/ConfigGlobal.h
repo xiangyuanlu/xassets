@@ -22,6 +22,8 @@ class ConfigGlobal : public Config {
   int GetLogSize();
   int GetLogFileNum();
 
+  string GetAuthPath();
+
  private:
   YAML::Node nodeYml;
   std::mutex mtxFile;

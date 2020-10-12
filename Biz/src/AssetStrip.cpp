@@ -68,7 +68,7 @@ int AssetStrip::DO() {
         //   if (resp->GetBit(i) == 1) {
         //   }
         // }
-        std::cout << resp->Dump() << std::endl;
+        // std::cout << resp->Dump() << std::endl;
         // state = CheckUChange;
       }
 

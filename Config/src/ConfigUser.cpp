@@ -38,8 +38,8 @@ bool ConfigUser::UserCheck(string& usrName, string& psmd5) {
 
       return true;
     }
-    return false;
-  }
+    }
+  return false;
 }
 
 }  // namespace config

@@ -10,3 +10,5 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/UUID.cpp"
 )
 
+
+target_link_libraries(${TARGET_NAME} PRIVATE uuid)

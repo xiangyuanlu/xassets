@@ -16,6 +16,7 @@ target_link_libraries(
   config
          pthread
          uuid
+         util
          -lstdc++fs
          -latomic)
 target_sources(${TARGET_NAME} PRIVATE 

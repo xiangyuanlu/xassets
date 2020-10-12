@@ -12,6 +12,7 @@ cmrc_add_resource_library(
   "yaml/global.yaml"
   "yaml/port.yaml"
   "yaml/strip.yaml"
+  "yaml/user.yaml"
   )
 
   cmrc_add_resource_library(

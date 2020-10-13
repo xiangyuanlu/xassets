@@ -1,6 +1,7 @@
 
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Util/Exec.h>
 #include <XAssets/Web/WebAPI.h>
 #include <fcntl.h>
 #include <getopt.h>
@@ -20,6 +21,7 @@ using namespace std;
 using namespace xassets::web;
 using namespace xassets::config;
 using namespace xassets::biz;
+using namespace xassets::util;
 
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
@@ -27,7 +29,7 @@ int main(int argc, char** argv) {
 
   google::ParseCommandLineFlags(&argc, &argv, true);
 
-  // file lock
+   // file lock
   const char* lockName = "/var/lock/xassets.lock";
   int lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
   if (-1 == lockfd) {

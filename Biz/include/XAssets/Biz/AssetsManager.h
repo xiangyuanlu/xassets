@@ -4,6 +4,7 @@
 
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include "AssetStrip.h"
@@ -20,8 +21,13 @@ class AssetsManager {
  public:
   vector<shared_ptr<AssetStrip>> GetStrips();
 
+  int AddStrip(int master, int slave, int addr);
+
  private:
+  mutex mtxChannel;
   std::map<string, shared_ptr<Channel>> mapChannel;
+
+  mutex mtxStrip;
 
   std::map<string, shared_ptr<AssetStrip>> mapStrip;
 

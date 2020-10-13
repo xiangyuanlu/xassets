@@ -1,8 +1,13 @@
 
 
 #pragma once
-#include <string>
+#include <yaml-cpp/yaml.h>
 
+#include <iostream>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
 using namespace std;
 namespace xassets {
 
@@ -15,9 +20,12 @@ class Config {
                 const string& path);
   void PeelFile(const string& fileName);
 
-  virtual void Save() = 0;
+  void Save();
 
- private:
+ protected:
+  string fullPath;
+  YAML::Node nodeYml;
+  std::mutex mtxFile;
 };
 }  // namespace config
 }  // namespace xassets

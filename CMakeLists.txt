@@ -31,4 +31,4 @@ add_subdirectory(Web)
 
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 
-target_link_libraries(${TARGET_NAME} PRIVATE config web gflags biz)
+target_link_libraries(${TARGET_NAME} PRIVATE config web gflags biz util)

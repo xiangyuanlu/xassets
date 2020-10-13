@@ -50,6 +50,7 @@ void Config::PeelFile(const string& fileName, const string& prefix,
     }
   }
 }
+
 void Config::PeelFile(const string& fileName) {
   string fullPath = CurrentDir() + "/config";
   if (access(fullPath.c_str(), F_OK) != 0) {
@@ -66,6 +67,8 @@ void Config::PeelFile(const string& fileName) {
     }
   }
 }
+
+void Config::Save() {}
 
 }  // namespace config
 }  // namespace xassets

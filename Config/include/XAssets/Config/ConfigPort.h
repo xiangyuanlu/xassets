@@ -1,10 +1,6 @@
 #pragma once
 
 #include <XAssets/Config/Config.h>
-#include <yaml-cpp/yaml.h>
-
-#include <iostream>
-#include <mutex>
 
 namespace xassets {
 namespace config {
@@ -15,12 +11,10 @@ class ConfigPort : public Config {
 
   int PortNum();
   string PortName(int index);
+  string PortName(string name);
   string PortPair(int index);
-  virtual void Save();
 
- private:
-  YAML::Node nodeYml;
-  std::mutex mtxFile;
+  string AddPair(const string& master, const string& slave);
 
  private:
   ConfigPort();

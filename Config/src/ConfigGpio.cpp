@@ -7,7 +7,7 @@ namespace config {
 
 ConfigGpio::ConfigGpio() {
   PeelFile("gpio.yaml");
-  string fullPath = CurrentDir() + "/config/gpio.yaml";
+  fullPath = CurrentDir() + "/config/gpio.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 
   if (auto nodeIOs = nodeYml["gpios"]) {
@@ -40,8 +40,6 @@ int ConfigGpio::OUT(const string& io, int val) {
   }
   return -2;
 }
-
-void ConfigGpio::Save() {}
 
 }  // namespace config
 }  // namespace xassets

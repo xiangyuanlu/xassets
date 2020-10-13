@@ -7,7 +7,7 @@ namespace config {
 
 ConfigUser::ConfigUser() {
   PeelFile("user.yaml");
-  string fullPath = CurrentDir() + "/config/user.yaml";
+  fullPath = CurrentDir() + "/config/user.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 }
 ConfigUser::~ConfigUser() {}
@@ -16,8 +16,6 @@ ConfigUser& ConfigUser::GetInstance() {
   static ConfigUser cfgUsr;
   return cfgUsr;
 }
-
-void ConfigUser::Save() {}
 
 bool ConfigUser::UserCheck(string& usrName, string& psmd5) {
   if (auto ndUsers = nodeYml["users"]) {
@@ -38,7 +36,7 @@ bool ConfigUser::UserCheck(string& usrName, string& psmd5) {
 
       return true;
     }
-    }
+  }
   return false;
 }
 

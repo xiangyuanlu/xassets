@@ -83,5 +83,7 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
 
   return vectStrip;
 }
+
+int AssetsManager::AddStrip(int master, int slave, int addr) { return 0; }
 }  // namespace biz
 }  // namespace xassets

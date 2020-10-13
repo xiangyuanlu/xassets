@@ -7,7 +7,7 @@ namespace config {
 
 ConfigStrip::ConfigStrip() {
   PeelFile("strip.yaml");
-  string fullPath = CurrentDir() + "/config/strip.yaml";
+  fullPath = CurrentDir() + "/config/strip.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 }
 ConfigStrip::~ConfigStrip() {}
@@ -16,8 +16,6 @@ ConfigStrip& ConfigStrip::GetInstance() {
   static ConfigStrip cfgStrip;
   return cfgStrip;
 }
-
-void ConfigStrip::Save() {}
 
 int ConfigStrip::StripNum() {
   auto pNode = nodeYml["strips"];

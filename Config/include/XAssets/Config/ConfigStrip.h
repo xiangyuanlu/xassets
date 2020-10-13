@@ -1,10 +1,6 @@
 #pragma once
 
 #include <XAssets/Config/Config.h>
-#include <yaml-cpp/yaml.h>
-
-#include <iostream>
-#include <mutex>
 
 namespace xassets {
 namespace config {
@@ -22,12 +18,6 @@ class ConfigStrip : public Config {
   string StripVersion(int index);
   string StripInsMod(int index);
   string StringPair(int index);
-
-  virtual void Save();
-
- private:
-  YAML::Node nodeYml;
-  std::mutex mtxFile;
 
  private:
   ConfigStrip();

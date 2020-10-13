@@ -8,7 +8,7 @@ namespace config {
 
 ConfigGlobal::ConfigGlobal() {
   PeelFile("global.yaml");
-  string fullPath = CurrentDir() + "/config/global.yaml";
+  fullPath = CurrentDir() + "/config/global.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 
   auto& cfgIO = ConfigGpio::GetInstance();
@@ -72,6 +72,5 @@ string ConfigGlobal::GetAuthPath() {
   return itm.as<string>();
 }
 
-void ConfigGlobal::Save() {}
 }  // namespace config
 }  // namespace xassets

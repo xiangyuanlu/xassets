@@ -7,7 +7,7 @@ namespace config {
 
 ConfigPort::ConfigPort() {
   PeelFile("port.yaml");
-  string fullPath = CurrentDir() + "/config/port.yaml";
+  fullPath = CurrentDir() + "/config/port.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 }
 ConfigPort::~ConfigPort() {}
@@ -16,8 +16,6 @@ ConfigPort& ConfigPort::GetInstance() {
   static ConfigPort cfgPort;
   return cfgPort;
 }
-
-void ConfigPort::Save() {}
 
 int ConfigPort::PortNum() {
   auto pNode = nodeYml["ports"];
@@ -30,6 +28,19 @@ string ConfigPort::PortName(int index) {
   auto pNode = nodeYml["ports"];
   if (pNode) {
     return pNode[index]["name"].as<string>();
+  }
+  return "";
+}
+
+string ConfigPort::PortName(string alias) {
+  auto pNode = nodeYml["ports"];
+  if (pNode) {
+    for (auto port : pNode) {
+      auto pAlias = port["alias"].as<string>();
+      if (pAlias == alias) {
+        return port["name"].as<string>();
+      }
+    }
   }
   return "";
 }

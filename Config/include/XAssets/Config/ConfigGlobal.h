@@ -1,10 +1,6 @@
 #pragma once
 
 #include <XAssets/Config/Config.h>
-#include <yaml-cpp/yaml.h>
-
-#include <iostream>
-#include <mutex>
 
 namespace xassets {
 namespace config {
@@ -12,8 +8,6 @@ namespace config {
 class ConfigGlobal : public Config {
  public:
   static ConfigGlobal& GetInstance();
-
-  virtual void Save();
 
   string GetWebPort();
   string GetWebIP();
@@ -23,10 +17,6 @@ class ConfigGlobal : public Config {
   int GetLogFileNum();
 
   string GetAuthPath();
-
- private:
-  YAML::Node nodeYml;
-  std::mutex mtxFile;
 
  private:
   ConfigGlobal();

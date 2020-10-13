@@ -9,6 +9,12 @@ ConfigGpio::ConfigGpio() {
   PeelFile("gpio.yaml");
   string fullPath = CurrentDir() + "/config/gpio.yaml";
   nodeYml = YAML::LoadFile(fullPath);
+
+  if (auto nodeIOs = nodeYml["gpios"]) {
+    for (auto io : nodeIOs) {
+      auto name = io["name"].as<string>();
+    }
+  }
 }
 ConfigGpio::~ConfigGpio() {}
 

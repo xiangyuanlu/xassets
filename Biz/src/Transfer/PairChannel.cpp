@@ -16,27 +16,36 @@ namespace transfer {
 PairChannel::PairChannel(const string &master, const string &slave) {
   port1 = master;
   port2 = slave;
-  disposed = false;
+
   running = -1;
   reqRealtime = nullptr;
   if (master != "") {
     serialPorts[0] =
         make_shared<SerialPort>(ConfigPort::GetInstance().PortName(master));
     thread trdMaster(&PairChannel::recvLoop, this, 0);
+    vcTrdHandle.push_back(trdMaster.native_handle());
     trdMaster.detach();
   }
   if (slave != "") {
     serialPorts[1] =
         make_shared<SerialPort>(ConfigPort::GetInstance().PortName(slave));
     thread trdSlave(&PairChannel::recvLoop, this, 1);
+    vcTrdHandle.push_back(trdSlave.native_handle());
     trdSlave.detach();
   }
 
   thread trdWork(&PairChannel::workLoop, this);
+  vcTrdHandle.push_back(trdWork.native_handle());
   trdWork.detach();
 }
 
-PairChannel::~PairChannel() { disposed = true; }
+PairChannel::~PairChannel() {
+  for (auto handle : vcTrdHandle) {
+    pthread_cancel(handle);
+  }
+
+  std::this_thread::sleep_for(200ms);  // must sleep
+}
 
 int PairChannel::Start() {
   running = 1;
@@ -68,13 +77,6 @@ void PairChannel::recvLoop(int index) {
   char frm[256];
   int frmLen = 0;
   for (;;) {
-    if (disposed) {
-      if (serialPorts[index] != nullptr) {
-        serialPorts[index] = nullptr;
-      }
-      break;
-    }
-
     if (running == 1) {
       serialPorts[index]->SetBaudRate(9600);
       serialPorts[index]->Open();
@@ -84,7 +86,7 @@ void PairChannel::recvLoop(int index) {
       running = -1;
     }
     if (running == -1) {
-      std::this_thread::sleep_for(50ms);
+      std::this_thread::sleep_for(10ms);
       continue;
     }
 
@@ -135,14 +137,9 @@ void PairChannel::recvLoop(int index) {
 
 void PairChannel::workLoop() {
   for (;;) {
-    if (disposed) {
-      break;
-    }
-
     if (running == 2) {
-      unique_lock<mutex> lk(mtxReq);
-
       if (reqRealtime != nullptr) {
+        std::unique_lock<mutex> lk(mtxReq);
         serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
 
         reqs[reqRealtime->Address()] = reqRealtime;
@@ -185,7 +182,7 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
   cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
   if (reqRealtime == nullptr) {
     auto req = make_shared<Request>(addr, cmd, reg, num);
-
+    reqRealtime = req;
     return req;
   }
   return nullptr;

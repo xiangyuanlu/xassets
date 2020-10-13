@@ -13,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <queue>
+#include <vector>
 
 using namespace xassets::util;
 using namespace xassets::biz::transfer;
@@ -40,7 +41,9 @@ class PairChannel : public Channel {
  private:
   std::string port1;
   std::string port2;
-  bool disposed;
+
+  vector<pthread_t> vcTrdHandle;
+
   int running;  //
   std::shared_ptr<SerialPort> serialPorts[2];
 

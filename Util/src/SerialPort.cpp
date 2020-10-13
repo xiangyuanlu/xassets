@@ -110,8 +110,11 @@ int SerialPort::Open() {
 }
 
 int SerialPort::Close() {
-  close(fdSp);
-  fdSp = -1;
+  if (fdSp >= 0) {
+    close(fdSp);
+    fdSp = -1;
+  }
+
   return 0;
 }
 

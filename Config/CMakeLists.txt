@@ -9,6 +9,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/ConfigPort.cpp"
 "src/ConfigStrip.cpp"
 "src/ConfigUser.cpp"
+"src/ConfigGpio.cpp"
 )
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 

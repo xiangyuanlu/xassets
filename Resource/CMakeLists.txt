@@ -13,6 +13,7 @@ cmrc_add_resource_library(
   "yaml/port.yaml"
   "yaml/strip.yaml"
   "yaml/user.yaml"
+  "yaml/gpio.yaml"
   )
 
   cmrc_add_resource_library(

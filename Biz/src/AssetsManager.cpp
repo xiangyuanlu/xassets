@@ -100,7 +100,14 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
       channel = make_shared<PairChannel>(com1, com2);
       channel->Start();
     }
+
+    auto req = channel->QueryAsync(addr, 3, 4, 1);  // query version
+    if (req == nullptr) {
+      return -2;
     }
+    auto res = req->Wait(200);
+    if (res == nullptr) return -3;
+  }
 
   return 0;
 }

@@ -14,6 +14,7 @@ target_link_libraries(
   ${TARGET_NAME}
   PUBLIC ${DROGON_LIBRARIES}
   config
+  biz
          pthread
          uuid
          -lstdc++fs
@@ -25,6 +26,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/NetManager/NetManager.cpp"
 "src/NetManager/Network.cpp"
 "src/NetManager/WhiteList.cpp"
+"src/StripManager/StripManager.cpp"
 "src/Auth/Auth.cpp"
 "src/Auth/AuthManager.cpp"
 )

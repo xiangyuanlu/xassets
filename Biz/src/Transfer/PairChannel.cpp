@@ -146,6 +146,7 @@ void PairChannel::workLoop() {
         serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
 
         reqs[reqRealtime->Address()] = reqRealtime;
+        reqRealtime->Wait(200);
         reqRealtime = nullptr;
         cndReq.notify_all();
       }
@@ -180,6 +181,13 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
 
 shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
                                             int num) {
+  std::unique_lock<mutex> lk(mtxReq);
+  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  if (reqRealtime == nullptr) {
+    auto req = make_shared<Request>(addr, cmd, reg, num);
+
+    return req;
+  }
   return nullptr;
 }
 void PairChannel::AddPeriod(shared_ptr<Transaction> trans) {

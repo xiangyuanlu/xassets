@@ -28,8 +28,18 @@ ConfigGpio& ConfigGpio::GetInstance() {
   return cfgGpio;
 }
 
-int ConfigGpio::IN(const string& io) { return 0; }
-int ConfigGpio::OUT(const string& io, int val) { return 0; }
+int ConfigGpio::IN(const string& io) {
+  if (gpios.count(io) > 0) {
+    return gpios[io]->IN();
+  }
+  return -2;
+}
+int ConfigGpio::OUT(const string& io, int val) {
+  if (gpios.count(io) > 0) {
+    return gpios[io]->OUT(val);
+  }
+  return -2;
+}
 
 void ConfigGpio::Save() {}
 

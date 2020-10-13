@@ -1,5 +1,7 @@
 #pragma once
 
+#include <fstream>
+#include <memory>
 #include <string>
 
 using namespace std;
@@ -13,6 +15,9 @@ class Gpio {
 
   int IN();
   int OUT(int value);
+
+ private:
+  shared_ptr<fstream> fValue;
 };
 }  // namespace util
 }  // namespace xassets

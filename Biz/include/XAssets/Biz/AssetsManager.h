@@ -4,6 +4,7 @@
 
 #include <map>
 #include <memory>
+#include <vector>
 
 #include "AssetStrip.h"
 
@@ -15,6 +16,9 @@ namespace biz {
 class AssetsManager {
  public:
   static AssetsManager& GetInstance();
+
+ public:
+  vector<shared_ptr<AssetStrip>> GetStrips();
 
  private:
   std::map<string, shared_ptr<Channel>> mapChannel;

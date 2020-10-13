@@ -77,5 +77,11 @@ AssetsManager& AssetsManager::GetInstance() {
   static AssetsManager mng;
   return mng;
 }
+
+vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
+  vector<shared_ptr<AssetStrip>> vectStrip;
+
+  return vectStrip;
+}
 }  // namespace biz
 }  // namespace xassets

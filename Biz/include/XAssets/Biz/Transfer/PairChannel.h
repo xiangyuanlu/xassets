@@ -24,18 +24,21 @@ namespace transfer {
 
 class PairChannel : public Channel {
  public:
-  PairChannel(const string &master, const string &slave);
+  PairChannel(const string& master, const string& slave);
 
   ~PairChannel();
   int Start() override;
   int Stop() override;
-
-  shared_ptr<Response> Query(int addr, int cmd, int reg, int num);
-
+  int Match(const string& com1, const string& com2) override;
+  shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
+  shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
+  void AddRealWork(shared_ptr<Transaction> trans);
   void AddPeriod(shared_ptr<Transaction> trans);
   void RemovePeriod(shared_ptr<Transaction> trans);
 
  private:
+  std::string port1;
+  std::string port2;
   bool disposed;
   int running;  //
   std::shared_ptr<SerialPort> serialPorts[2];

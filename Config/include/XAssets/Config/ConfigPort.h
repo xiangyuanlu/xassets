@@ -10,7 +10,7 @@ class ConfigPort : public Config {
   static ConfigPort& GetInstance();
 
   int PortNum();
-  string PortName(int index);
+  string PortAlias(int index);
   string PortName(string name);
   string PortPair(int index);
 

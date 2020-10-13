@@ -24,15 +24,16 @@ int ConfigPort::PortNum() {
   }
   return 0;
 }
-string ConfigPort::PortName(int index) {
+string ConfigPort::PortAlias(int index) {
   auto pNode = nodeYml["ports"];
   if (pNode) {
-    return pNode[index]["name"].as<string>();
+    return pNode[index]["alias"].as<string>();
   }
   return "";
 }
 
 string ConfigPort::PortName(string alias) {
+  if (alias == "") return "";
   auto pNode = nodeYml["ports"];
   if (pNode) {
     for (auto port : pNode) {

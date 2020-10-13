@@ -2,26 +2,32 @@
 
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Biz/Transfer/Request.h>
+#include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Util/CRC16.h>
 
 #include <thread>
 
+using namespace xassets::config;
 using namespace std;
 namespace xassets {
 namespace biz {
 namespace transfer {
 
 PairChannel::PairChannel(const string &master, const string &slave) {
+  port1 = master;
+  port2 = slave;
   disposed = false;
   running = -1;
   workRealtime = nullptr;
   if (master != "") {
-    serialPorts[0] = make_shared<SerialPort>(master);
+    serialPorts[0] =
+        make_shared<SerialPort>(ConfigPort::GetInstance().PortName(master));
     thread trdMaster(&PairChannel::recvLoop, this, 0);
     trdMaster.detach();
   }
   if (slave != "") {
-    serialPorts[1] = make_shared<SerialPort>(slave);
+    serialPorts[1] =
+        make_shared<SerialPort>(ConfigPort::GetInstance().PortName(slave));
     thread trdSlave(&PairChannel::recvLoop, this, 1);
     trdSlave.detach();
   }
@@ -40,6 +46,21 @@ int PairChannel::Start() {
 int PairChannel ::Stop() {
   running = 0;
   return 0;
+}
+
+int PairChannel::Match(const string &com1, const string &com2) {
+  if (com2 == "") {
+    if (port1 == com1) return 0;  // match
+    return 2;                     // dismatch
+  }
+  if ((port1 == com1) && (port2 == com2)) return 0;
+  if ((port1 == com2) && (port2 == com1)) return 0;
+
+  if (port1 == com1) return 1;  // has party
+  if (port1 == com2) return 1;
+  if (port2 == com1) return 1;
+  if (port2 == com2) return 1;
+  return 2;
 }
 
 void PairChannel::recvLoop(int index) {
@@ -63,7 +84,7 @@ void PairChannel::recvLoop(int index) {
       running = -1;
     }
     if (running == -1) {
-      std::this_thread::sleep_for(100ms);
+      std::this_thread::sleep_for(50ms);
       continue;
     }
 
@@ -118,14 +139,12 @@ void PairChannel::workLoop() {
       break;
     }
 
-    auto doNothing = true;
     if (running == 2) {
       unique_lock<mutex> lk(rMtx);
 
       if (workRealtime != nullptr) {
         workRealtime->DO();
         workRealtime = nullptr;
-        doNothing = false;
       }
     }
 
@@ -138,13 +157,11 @@ void PairChannel::workLoop() {
 
         tran->DO();
         lstPeriod.push_back(tran);
-        doNothing = false;
+
         continue;
       }
     }
-    if (doNothing) {
-      std::this_thread::sleep_for(50ms);
-    }
+    std::this_thread::sleep_for(5ms);
   }
 }
 
@@ -158,6 +175,12 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   return req->Wait(200);
 }
 
+shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
+                                            int num) {
+  return nullptr;
+}
+
+void PairChannel::AddRealWork(shared_ptr<Transaction> trans) {}
 void PairChannel::AddPeriod(shared_ptr<Transaction> trans) {
   unique_lock<mutex> lk(lstMtx);
   lstPeriod.push_back(trans);

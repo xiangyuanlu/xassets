@@ -21,7 +21,7 @@ class AssetsManager {
  public:
   vector<shared_ptr<AssetStrip>> GetStrips();
 
-  int AddStrip(int master, int slave, int addr);
+  int AddStrip(const string& com1, const string& com2, int addr);
 
  private:
   mutex mtxChannel;

@@ -16,7 +16,7 @@ AssetsManager::AssetsManager() {
 
   auto num = cfgPt.PortNum();
   for (auto i = 0; i < num; i++) {
-    string pair = cfgPt.PortPair(i);
+    string pair = cfgPt.PortAlias(i);
     if (pair == "") continue;
 
     if (mapChannel.count(pair)) continue;
@@ -25,12 +25,12 @@ AssetsManager::AssetsManager() {
 
     int master = std::stoi(pair.substr(0, pos));
     int slave = std::stoi(pair.substr(pos + 1));
-    string portName = cfgPt.PortName(i);
+    string portName = cfgPt.PortAlias(i);
     if (master == slave) {
       shared_ptr<Channel> channel = make_shared<PairChannel>(portName, "");
       mapChannel[pair] = channel;
     } else {
-      string portName1 = cfgPt.PortName(slave - 1);
+      string portName1 = cfgPt.PortAlias(slave - 1);
       shared_ptr<Channel> channel =
           make_shared<PairChannel>(portName, portName1);
       mapChannel[pair] = channel;
@@ -84,6 +84,25 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   return vectStrip;
 }
 
-int AssetsManager::AddStrip(int master, int slave, int addr) { return 0; }
+int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
+  shared_ptr<Channel> channel = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+      auto match = itm.second->Match(com1, com2);
+      if (match == 1) return -1;  // conflit with pairchannel
+      if (match == 0) {
+        channel = itm.second;
+        break;
+      }
+    }
+    if (channel == nullptr) {
+      channel = make_shared<PairChannel>(com1, com2);
+      channel->Start();
+    }
+    }
+
+  return 0;
+}
 }  // namespace biz
 }  // namespace xassets

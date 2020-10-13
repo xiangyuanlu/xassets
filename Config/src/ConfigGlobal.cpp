@@ -1,4 +1,5 @@
 #include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Config/ConfigGpio.h>
 
 #include <fstream>
 
@@ -9,6 +10,8 @@ ConfigGlobal::ConfigGlobal() {
   PeelFile("global.yaml");
   string fullPath = CurrentDir() + "/config/global.yaml";
   nodeYml = YAML::LoadFile(fullPath);
+
+  auto& cfgIO = ConfigGpio::GetInstance();
 }
 ConfigGlobal::~ConfigGlobal() {}
 ConfigGlobal& ConfigGlobal::GetInstance() {

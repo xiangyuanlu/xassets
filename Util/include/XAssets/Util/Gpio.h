@@ -9,7 +9,7 @@ namespace util {
 
 class Gpio {
  public:
-  Gpio(const string &name, const string &dir, int port, int value);
+  Gpio(const string &name, const string &dir, int port);
 
   int IN();
   int OUT(int value);

@@ -15,4 +15,4 @@ target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 
 find_package(yaml-cpp REQUIRED)
 # find_package(Xlnt REQUIRED)
-target_link_libraries(${TARGET_NAME} PUBLIC resource_misc resource_yaml yaml-cpp)
+target_link_libraries(${TARGET_NAME} PUBLIC resource_misc resource_yaml yaml-cpp util)

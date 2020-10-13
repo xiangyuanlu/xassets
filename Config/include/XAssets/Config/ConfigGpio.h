@@ -2,9 +2,12 @@
 #pragma once
 
 #include <XAssets/Config/Config.h>
+#include <XAssets/Util/Gpio.h>
 #include <yaml-cpp/yaml.h>
 
 #include <iostream>
+#include <map>
+#include <memory>
 #include <mutex>
 
 namespace xassets {
@@ -24,6 +27,7 @@ class ConfigGpio : public Config {
  private:
   YAML::Node nodeYml;
   std::mutex mtxFile;
+  std::map<string, shared_ptr<util::Gpio>> gpios;
 
  private:
   ConfigGpio();

@@ -13,6 +13,11 @@ ConfigGpio::ConfigGpio() {
   if (auto nodeIOs = nodeYml["gpios"]) {
     for (auto io : nodeIOs) {
       auto name = io["name"].as<string>();
+      auto dir = io["dir"].as<string>();
+      int port = io["num"].as<int>();
+      if (gpios.count(name) == 0) {
+        gpios[name] = make_shared<util::Gpio>(name, dir, 12);
+      }
     }
   }
 }

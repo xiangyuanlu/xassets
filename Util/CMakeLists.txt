@@ -9,6 +9,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/CRC16.cpp"
 "src/UUID.cpp"
 "src/Gpio.cpp"
+"src/Exec.cpp"
 )
 
 

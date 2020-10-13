@@ -12,6 +12,7 @@ class ZigbeeChannel : public Channel {
   int Stop() override;
   int Match(const string& com1, const string& com2) override;
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
+
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
 };
 }  // namespace transfer

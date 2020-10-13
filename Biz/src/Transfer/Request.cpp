@@ -6,7 +6,7 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
-Request::Request(char addr, char cmd, int reg, int num) {
+Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
   frm = new char[8];
   frmLen = 8;
   frm[0] = addr;
@@ -36,6 +36,7 @@ Request::~Request() {
   }
 }
 
+int Request::Address() { return address; }
 void Request::Ack(char *frm, int num) {
   std::unique_lock<std::mutex> lk(mtx);
   resp = make_shared<Response>(frm, num);

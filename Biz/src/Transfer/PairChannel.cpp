@@ -18,7 +18,7 @@ PairChannel::PairChannel(const string &master, const string &slave) {
   port2 = slave;
   disposed = false;
   running = -1;
-  workRealtime = nullptr;
+  reqRealtime = nullptr;
   if (master != "") {
     serialPorts[0] =
         make_shared<SerialPort>(ConfigPort::GetInstance().PortName(master));
@@ -140,11 +140,14 @@ void PairChannel::workLoop() {
     }
 
     if (running == 2) {
-      unique_lock<mutex> lk(rMtx);
+      unique_lock<mutex> lk(mtxReq);
 
-      if (workRealtime != nullptr) {
-        workRealtime->DO();
-        workRealtime = nullptr;
+      if (reqRealtime != nullptr) {
+        serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
+
+        reqs[reqRealtime->Address()] = reqRealtime;
+        reqRealtime = nullptr;
+        cndReq.notify_all();
       }
     }
 
@@ -179,8 +182,6 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
                                             int num) {
   return nullptr;
 }
-
-void PairChannel::AddRealWork(shared_ptr<Transaction> trans) {}
 void PairChannel::AddPeriod(shared_ptr<Transaction> trans) {
   unique_lock<mutex> lk(lstMtx);
   lstPeriod.push_back(trans);

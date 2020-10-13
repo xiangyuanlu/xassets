@@ -6,6 +6,7 @@
 #include <XAssets/Biz/Transfer/Transaction.h>
 #include <XAssets/Util/SerialPort.h>
 
+#include <condition_variable>
 #include <functional>
 #include <iostream>
 #include <list>
@@ -44,8 +45,11 @@ class PairChannel : public Channel {
   std::shared_ptr<SerialPort> serialPorts[2];
 
   shared_ptr<Request> reqs[256];
-  std::mutex rMtx;
-  shared_ptr<Transaction> workRealtime;
+
+  std::mutex mtxReq;
+  std::condition_variable cndReq;
+  shared_ptr<Request> reqRealtime;
+
   std::mutex lstMtx;
   std::list<shared_ptr<Transaction>> lstPeriod;  // period query
   std::list<shared_ptr<Transaction>> lstFault;   // fault query

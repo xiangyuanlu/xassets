@@ -21,15 +21,16 @@ class AuthManager {
 
   bool Init();
 
-  bool Login(const string &host, const string &account, const string &password,
-             string &session);
+  bool Login(const string &host, const string &account, const string &password);
 
   bool Logout(const string &session);
 
-  bool CheckAuth(const string &ip, const string &cookie);
-
-  bool ChangePassword(const string &session, const string &oldPassword,
+  bool ChangePassword(const string &account, const string &oldPassword,
                       const string &newPassword);
+
+  bool GetNorthAccount(string &account, string &passwortd);
+  bool SetNorthAccount(const string &passwortd);
+  bool CheckNorth(const string &account, const string &passwortd);
 
  private:
   bool cacheSession();
@@ -43,5 +44,5 @@ class AuthManager {
   string m_sAuthFile;
   mutex m_mt;
   unordered_map<string, string> m_mAccountMap;
-  unordered_map<string, std::pair<int, string>> m_mSessionMap;
+  std::pair<string, string> m_mNorthAccount;
 };

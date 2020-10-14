@@ -56,6 +56,7 @@ int AssetStrip::DO() {
             break;
         }
         state = QueryUNum;
+        ConfigStrip::GetInstance().UpdateStrip(index, esn, "U", version);
       }
     } break;
     case QueryUNum: {  // U num

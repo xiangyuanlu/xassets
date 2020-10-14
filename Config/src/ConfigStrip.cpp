@@ -92,6 +92,29 @@ int ConfigStrip::AddStrip(int addr, string name, string ver, string pair) {
   }
   return -1;
 }
+int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
+                             string version) {
+  bool changed = false;
+  auto pNode = nodeYml["strips"];
+
+  auto esnO = pNode[index]["esn"].as<string>();
+  if (esnO != esn) {
+    pNode[index]["esn"] = esn;
+    changed = true;
+  }
+  auto insMdO = pNode[index]["inst"].as<string>();
+  if (insMdO != insMd) {
+    pNode[index]["inst"] = insMd;
+    changed = true;
+  }
+  auto versionO = pNode[index]["ver"].as<string>();
+  if (versionO != version) {
+    pNode[index]["ver"] = version;
+    changed = true;
+  }
+  if (changed) Save();
+  return 0;
+}
 
 }  // namespace config
 }  // namespace xassets

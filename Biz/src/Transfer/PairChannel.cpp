@@ -40,7 +40,12 @@ PairChannel::PairChannel(const string &master, const string &slave) {
   if (id2 < 0) {
     id2 = id1;
   }
-  id = std::to_string(id1) + "-" + std::to_string(id2);
+
+  if (id2 < id1) {
+    id = std::to_string(id2 + 1) + "-" + std::to_string(id1 + 1);
+  } else {
+    id = std::to_string(id1 + 1) + "-" + std::to_string(id2 + 1);
+  }
 
   thread trdWork(&PairChannel::workLoop, this);
   vcTrdHandle.push_back(trdWork.native_handle());

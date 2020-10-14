@@ -55,5 +55,34 @@ string ConfigPort::PortPair(int index) {
   return "";
 }
 
+int ConfigPort::UpdatePair(const string& pair) {
+  std::unique_lock<mutex> lk(mutex);
+  int pos = pair.find("-");
+  if (pos <= 0) return -1;
+
+  auto changed = false;
+  int master = std::stoi(pair.substr(0, pos));
+  int slave = std::stoi(pair.substr(pos + 1));
+
+  if (auto node = nodeYml["ports"][master - 1]) {
+    auto po = node["pair"].as<string>();
+    if (po != pair) {
+      node["pair"] = pair;
+      changed = true;
+    }
+  }
+  if (auto node = nodeYml["ports"][slave - 1]) {
+    auto po = node["pair"].as<string>();
+    if (po != pair) {
+      node["pair"] = pair;
+      changed = true;
+    }
+  }
+
+  if (changed) Save();
+  return 0;
+}
+int ConfigPort::DeletePair(const string& pair) { return 0; }
+
 }  // namespace config
 }  // namespace xassets

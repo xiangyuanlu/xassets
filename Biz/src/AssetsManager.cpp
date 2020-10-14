@@ -18,7 +18,7 @@ AssetsManager::AssetsManager() {
 
   auto num = cfgPt.PortNum();
   for (auto i = 0; i < num; i++) {
-    string pair = cfgPt.PortAlias(i);
+    string pair = cfgPt.PortPair(i);
     if (pair == "") continue;
 
     if (mapChannel.count(pair)) continue;
@@ -65,6 +65,7 @@ AssetsManager::AssetsManager() {
     auto strip =
         make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
     mapStripESN[esn] = strip;
+    mapStripID[chan->ID() + ":" + std::to_string(addr)] = strip;
   }
 
   // start channel
@@ -124,6 +125,8 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     auto strip =
         make_shared<AssetStrip>(0, addr, 3, "", name, version, "", channel);
     mapStripID[stripID] = strip;
+
+    ConfigPort::GetInstance().UpdatePair(channel->ID());
   }
 
   return 0;

@@ -84,6 +84,7 @@ int ConfigStrip::AddStrip(int addr, string name, string ver, string pair) {
     auto idx = pNode[i]["id"].as<int>();
     if (idx == 0) {
       pNode[i]["id"] = i + 1;
+      pNode[i]["addr"] = addr;
       pNode[i]["name"] = name;
       pNode[i]["ver"] = ver;
       pNode[i]["pair"] = pair;
@@ -94,8 +95,16 @@ int ConfigStrip::AddStrip(int addr, string name, string ver, string pair) {
 }
 int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
                              string version) {
+  if (index <= 0) return 0;
+  index--;
   bool changed = false;
   auto pNode = nodeYml["strips"];
+
+  auto idxO = pNode[index]["id"].as<int>();
+  if (idxO <= 0) {
+    pNode[index]["id"] = index + 1;
+    changed = true;
+  }
 
   auto esnO = pNode[index]["esn"].as<string>();
   if (esnO != esn) {

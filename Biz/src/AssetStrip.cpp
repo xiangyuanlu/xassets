@@ -6,11 +6,11 @@ using namespace xassets::config;
 namespace xassets {
 namespace biz {
 
-AssetStrip::AssetStrip(int index, int addr, int tryCnt, string esn, string name,
+AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
                        string version,
                        string insMod,  // instal mode
                        shared_ptr<transfer::Channel> channel)
-    : index(index),
+    : index(idx),
       addr(addr),
       tryCnt(tryCnt),
       esn(esn),
@@ -19,7 +19,8 @@ AssetStrip::AssetStrip(int index, int addr, int tryCnt, string esn, string name,
       insMod(insMod),
       channel(channel) {
   if (index <= 0) {  // add to config
-    ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
+    index =
+        ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
   }
   if (channel != nullptr) {
     if (auto pc = dynamic_pointer_cast<PairChannel>(channel)) {
@@ -85,17 +86,6 @@ int AssetStrip::DO() {
   }
 
   return rc;
-
-  return 0;
-  // query U num
-  if (UNum <= 0) {
-    auto resp = pc->Query(addr, 0x03, 0x03, 1);
-    if (resp != nullptr) {
-      UNum = resp->GetUint16(0);
-      std::cout << UNum << std::endl;
-    }
-    return 0;
-  }
 
   return 0;
 }

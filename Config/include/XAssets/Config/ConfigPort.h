@@ -16,7 +16,8 @@ class ConfigPort : public Config {
   tuple<int, string> PortName(string name);
   string PortPair(int index);
 
-  string AddPair(const string& master, const string& slave);
+  int UpdatePair(const string& pair);
+  int DeletePair(const string& pair);
 
  private:
   ConfigPort();

@@ -152,14 +152,15 @@ void PairChannel::recvLoop(int index) {
 void PairChannel::workLoop() {
   for (;;) {
     if (running == 2) {
-      if (reqRealtime != nullptr) {
-        std::unique_lock<mutex> lk(mtxReq);
+      while (reqRealtime != nullptr) {
         serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
 
         reqs[reqRealtime->Address()] = reqRealtime;
         reqRealtime->Wait(200);
+
         reqRealtime = nullptr;
         cndReq.notify_all();
+        std::this_thread::sleep_for(20ms);
       }
     }
 

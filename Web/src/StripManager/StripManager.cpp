@@ -16,11 +16,14 @@ void handleStrip(request& req, response& res) {
 
     auto com1 = js["primary_port"].get<std::string>();
     auto com2 = js["standby_port"].get<std::string>();
-    auto addr = std::atoi(js["addr_start"].get<string>().c_str());
-
+    auto addrStart = std::atoi(js["addr_start"].get<string>().c_str());
+    auto addrEnd = std::atoi(js["addr_end"].get<string>().c_str());
     auto& assetsMng = AssetsManager::GetInstance();
 
-    assetsMng.AddStrip(com1, com2, addr, "", "");
+    for (auto addr = addrStart; addr <= addrEnd; addr++) {
+      assetsMng.AddStrip(com1, com2, addr, "", "");
+    }
+
     res.set_status_and_content(status_type::ok, "ok");
   } else if (method == method_name(DEL)) {
   }

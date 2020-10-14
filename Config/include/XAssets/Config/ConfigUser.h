@@ -12,7 +12,13 @@ class ConfigUser : public Config {
   static ConfigUser& GetInstance();
 
  public:
-  bool UserCheck(string& name, string& psmd5);
+  bool UserChangePassword(string& usrName, string& oldPassword,
+                          string& newPassword);
+  bool UserCheck(string& usrName, string& psmd5);
+
+  bool NorthGet(string& usrName, string& passwortd);
+  bool NorthChangePassword(string& passwortd);
+  bool NorthCheck(string& usrName, string& psssword);
 
  private:
   ConfigUser();

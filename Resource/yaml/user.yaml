@@ -11,3 +11,7 @@ users:
   - { id: 0, name: guest, psmd5: 1212121, role: 0 }
   - { id: 0, name: guest, psmd5: 1212121, role: 0 }
   - { id: 0, name: guest, psmd5: 1212121, role: 0 }
+
+north:
+  name: admin
+  password: 123456

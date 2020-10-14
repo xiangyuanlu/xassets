@@ -18,6 +18,8 @@ class ConfigStrip : public Config {
   string StripVersion(int index);
   string StripInsMod(int index);
   string StringPair(int index);
+  int AddStrip(int addr, string name, string ver, string pair);
+  int UpdateStrip(int index);
 
  private:
   ConfigStrip();

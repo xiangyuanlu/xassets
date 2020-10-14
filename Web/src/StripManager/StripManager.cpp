@@ -20,7 +20,7 @@ void handleStrip(request& req, response& res) {
 
     auto& assetsMng = AssetsManager::GetInstance();
 
-    assetsMng.AddStrip(com1, com2, addr);
+    assetsMng.AddStrip(com1, com2, addr, "", "");
     res.set_status_and_content(status_type::ok, "ok");
   } else if (method == method_name(DEL)) {
   }

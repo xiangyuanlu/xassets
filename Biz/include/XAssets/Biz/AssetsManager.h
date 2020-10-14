@@ -21,7 +21,8 @@ class AssetsManager {
  public:
   vector<shared_ptr<AssetStrip>> GetStrips();
 
-  int AddStrip(const string& com1, const string& com2, int addr);
+  int AddStrip(const string& com1, const string& com2, int addr, string name,
+               string version);
 
  private:
   mutex mtxChannel;
@@ -29,7 +30,8 @@ class AssetsManager {
 
   mutex mtxStrip;
 
-  std::map<string, shared_ptr<AssetStrip>> mapStrip;
+  std::map<string, shared_ptr<AssetStrip>> mapStripESN;
+  std::map<string, shared_ptr<AssetStrip>> mapStripID;
 
  private:
   AssetsManager();

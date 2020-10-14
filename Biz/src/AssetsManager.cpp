@@ -50,7 +50,7 @@ AssetsManager::AssetsManager() {
     string esn = cfgStrip.StripESN(i);
     if (esn == "") continue;
 
-    if (mapStrip.count(esn)) continue;
+    if (mapStripESN.count(esn)) continue;
 
     int addr = cfgStrip.StripAddress(i);
     string name = cfgStrip.StripName(i);
@@ -64,7 +64,7 @@ AssetsManager::AssetsManager() {
     }
     auto strip =
         make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
-    mapStrip[esn] = strip;
+    mapStripESN[esn] = strip;
   }
 
   // start channel
@@ -86,7 +86,8 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   return vectStrip;
 }
 
-int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
+int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
+                            string name, string version) {
   shared_ptr<Channel> channel = nullptr;
   {
     std::unique_lock<mutex> lk(mtxChannel);
@@ -103,6 +104,10 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
       channel->Start();
       std::this_thread::sleep_for(200ms);
     }
+    string stripID = channel->ID() + ":" + std::to_string(addr);
+    if (mapStripID.count(stripID) > 0) {
+      return 0;
+    }
 
     auto req = channel->QueryAsync(addr, 3, 4, 1);  // query version
     if (req == nullptr) {
@@ -112,11 +117,15 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
     if (res == nullptr) return -3;
 
     if (mapChannel.count(channel->ID()) == 0) {
-      mapChannel[channel->ID()] = channel;
+      mapChannel[channel->ID()] = channel;  // add channel
     }
+
+    // add strip
+    auto strip =
+        make_shared<AssetStrip>(0, addr, 3, "", name, version, "", channel);
+    mapStripID[stripID] = strip;
   }
 
-  std::cout << "add strip ok " << std::endl;
   return 0;
 }
 }  // namespace biz

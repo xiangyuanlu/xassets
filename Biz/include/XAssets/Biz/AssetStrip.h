@@ -21,7 +21,7 @@ enum StripState {
 };
 class AssetStrip : public Transaction {
  public:
-  AssetStrip(int id, int addr, int tryCnt, string esn, string name,
+  AssetStrip(int index, int addr, int tryCnt, string esn, string name,
              string version,
              string insMod,  // instal mode
              shared_ptr<transfer::Channel> channel);
@@ -30,7 +30,7 @@ class AssetStrip : public Transaction {
   int DO() override;
 
  private:
-  int id;
+  int index;
   int addr;
   int tryCnt;
   string esn;

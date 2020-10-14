@@ -1,15 +1,16 @@
 
 #include <XAssets/Biz/AssetStrip.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
-
+#include <XAssets/Config/ConfigStrip.h>
+using namespace xassets::config;
 namespace xassets {
 namespace biz {
 
-AssetStrip::AssetStrip(int id, int addr, int tryCnt, string esn, string name,
+AssetStrip::AssetStrip(int index, int addr, int tryCnt, string esn, string name,
                        string version,
                        string insMod,  // instal mode
                        shared_ptr<transfer::Channel> channel)
-    : id(id),
+    : index(index),
       addr(addr),
       tryCnt(tryCnt),
       esn(esn),
@@ -17,6 +18,9 @@ AssetStrip::AssetStrip(int id, int addr, int tryCnt, string esn, string name,
       version(version),
       insMod(insMod),
       channel(channel) {
+  if (index <= 0) {  // add to config
+    ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
+  }
   if (channel != nullptr) {
     if (auto pc = dynamic_pointer_cast<PairChannel>(channel)) {
       pc->AddPeriod(shared_ptr<Transaction>(this));

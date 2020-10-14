@@ -14,6 +14,7 @@ cmrc_add_resource_library(
   "yaml/strip.yaml"
   "yaml/user.yaml"
   "yaml/gpio.yaml"
+  "yaml/whitelist.yaml"
   )
 
   cmrc_add_resource_library(

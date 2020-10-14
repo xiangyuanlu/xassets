@@ -2,6 +2,7 @@
 #include <XAssets/Biz/AssetStrip.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigStrip.h>
+
 using namespace xassets::config;
 namespace xassets {
 namespace biz {
@@ -27,6 +28,18 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
       pc->AddPeriod(shared_ptr<Transaction>(this));
     }
   }
+}
+
+json AssetStrip::ToJson() {
+  json j;
+
+  j["esn"] = esn;
+  j["name"] = name;
+  j["protocol_v"] = "V" + version;
+  j["primary_port"] = "COM1";
+  j["standby_port"] = "";
+  j["addr"] = addr;
+  return j;
 }
 
 int AssetStrip::DO() {

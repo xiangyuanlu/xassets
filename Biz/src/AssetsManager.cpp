@@ -84,6 +84,9 @@ AssetsManager& AssetsManager::GetInstance() {
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   vector<shared_ptr<AssetStrip>> vectStrip;
 
+  for (auto itm : mapStripESN) {
+    vectStrip.push_back(itm.second);
+  }
   return vectStrip;
 }
 

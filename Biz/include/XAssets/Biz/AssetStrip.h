@@ -4,10 +4,12 @@
 #include <XAssets/Biz/Transfer/Channel.h>
 #include <XAssets/Biz/Transfer/Transaction.h>
 
+#include <cinatra/nlohmann_json.hpp>
 #include <iostream>
 #include <memory>
 using namespace std;
 using namespace xassets::biz::transfer;
+using json = nlohmann::json;
 namespace xassets {
 namespace biz {
 
@@ -25,6 +27,9 @@ class AssetStrip : public Transaction {
              string version,
              string insMod,  // instal mode
              shared_ptr<transfer::Channel> channel);
+
+ public:
+  json ToJson();
 
  protected:
   int DO() override;

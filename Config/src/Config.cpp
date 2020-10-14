@@ -6,6 +6,8 @@
 #include <unistd.h>
 
 #include <cmrc/cmrc.hpp>
+#include <fstream>
+
 CMRC_DECLARE(yaml);
 CMRC_DECLARE(misc);
 namespace xassets {
@@ -68,7 +70,11 @@ void Config::PeelFile(const string& fileName) {
   }
 }
 
-void Config::Save() {}
+void Config::Save() {
+  std::ofstream fout(fullPath);
+
+  fout << nodeYml;
+}
 
 }  // namespace config
 }  // namespace xassets

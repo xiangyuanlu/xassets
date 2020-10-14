@@ -76,5 +76,45 @@ string ConfigStrip::StringPair(int index) {
   return "";
 }
 
+int ConfigStrip::AddStrip(int addr, string name, string ver, string pair) {
+  std::unique_lock<mutex> lk(mtxFile);
+  auto pNode = nodeYml["strips"];
+
+  for (int i = 0; i < pNode.size(); i++) {
+    auto idx = pNode[i]["id"].as<int>();
+    if (idx == 0) {
+      pNode[i]["id"] = i + 1;
+      pNode[i]["name"] = name;
+      pNode[i]["ver"] = ver;
+      pNode[i]["pair"] = pair;
+      return i + 1;
+    }
+  }
+  return -1;
+}
+int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
+                             string version) {
+  bool changed = false;
+  auto pNode = nodeYml["strips"];
+
+  auto esnO = pNode[index]["esn"].as<string>();
+  if (esnO != esn) {
+    pNode[index]["esn"] = esn;
+    changed = true;
+  }
+  auto insMdO = pNode[index]["inst"].as<string>();
+  if (insMdO != insMd) {
+    pNode[index]["inst"] = insMd;
+    changed = true;
+  }
+  auto versionO = pNode[index]["ver"].as<string>();
+  if (versionO != version) {
+    pNode[index]["ver"] = version;
+    changed = true;
+  }
+  if (changed) Save();
+  return 0;
+}
+
 }  // namespace config
 }  // namespace xassets

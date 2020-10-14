@@ -6,12 +6,14 @@
 #include <XAssets/Biz/Transfer/Transaction.h>
 #include <XAssets/Util/SerialPort.h>
 
+#include <condition_variable>
 #include <functional>
 #include <iostream>
 #include <list>
 #include <memory>
 #include <mutex>
 #include <queue>
+#include <vector>
 
 using namespace xassets::util;
 using namespace xassets::biz::transfer;
@@ -24,25 +26,34 @@ namespace transfer {
 
 class PairChannel : public Channel {
  public:
-  PairChannel(const string &master, const string &slave);
+  PairChannel(const string& master, const string& slave);
 
   ~PairChannel();
   int Start() override;
   int Stop() override;
-
-  shared_ptr<Response> Query(int addr, int cmd, int reg, int num);
-
+  string ID() override;
+  int Match(const string& com1, const string& com2) override;
+  shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
+  shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
+  void AddRealWork(shared_ptr<Transaction> trans);
   void AddPeriod(shared_ptr<Transaction> trans);
   void RemovePeriod(shared_ptr<Transaction> trans);
 
  private:
-  bool disposed;
+  std::string port1;
+  std::string port2;
+  std::string id;
+  vector<pthread_t> vcTrdHandle;
+
   int running;  //
   std::shared_ptr<SerialPort> serialPorts[2];
 
   shared_ptr<Request> reqs[256];
-  std::mutex rMtx;
-  shared_ptr<Transaction> workRealtime;
+
+  std::mutex mtxReq;
+  std::condition_variable cndReq;
+  shared_ptr<Request> reqRealtime;
+
   std::mutex lstMtx;
   std::list<shared_ptr<Transaction>> lstPeriod;  // period query
   std::list<shared_ptr<Transaction>> lstFault;   // fault query

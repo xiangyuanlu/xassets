@@ -4,6 +4,8 @@
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Config/ConfigStrip.h>
 
+#include <thread>
+
 using namespace xassets::biz::transfer;
 using namespace xassets::config;
 namespace xassets {
@@ -16,7 +18,7 @@ AssetsManager::AssetsManager() {
 
   auto num = cfgPt.PortNum();
   for (auto i = 0; i < num; i++) {
-    string pair = cfgPt.PortPair(i);
+    string pair = cfgPt.PortAlias(i);
     if (pair == "") continue;
 
     if (mapChannel.count(pair)) continue;
@@ -25,12 +27,12 @@ AssetsManager::AssetsManager() {
 
     int master = std::stoi(pair.substr(0, pos));
     int slave = std::stoi(pair.substr(pos + 1));
-    string portName = cfgPt.PortName(i);
+    string portName = cfgPt.PortAlias(i);
     if (master == slave) {
       shared_ptr<Channel> channel = make_shared<PairChannel>(portName, "");
       mapChannel[pair] = channel;
     } else {
-      string portName1 = cfgPt.PortName(slave - 1);
+      string portName1 = cfgPt.PortAlias(slave - 1);
       shared_ptr<Channel> channel =
           make_shared<PairChannel>(portName, portName1);
       mapChannel[pair] = channel;
@@ -48,7 +50,7 @@ AssetsManager::AssetsManager() {
     string esn = cfgStrip.StripESN(i);
     if (esn == "") continue;
 
-    if (mapStrip.count(esn)) continue;
+    if (mapStripESN.count(esn)) continue;
 
     int addr = cfgStrip.StripAddress(i);
     string name = cfgStrip.StripName(i);
@@ -62,7 +64,7 @@ AssetsManager::AssetsManager() {
     }
     auto strip =
         make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
-    mapStrip[esn] = strip;
+    mapStripESN[esn] = strip;
   }
 
   // start channel
@@ -84,6 +86,47 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   return vectStrip;
 }
 
-int AssetsManager::AddStrip(int master, int slave, int addr) { return 0; }
+int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
+                            string name, string version) {
+  shared_ptr<Channel> channel = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+      auto match = itm.second->Match(com1, com2);
+      if (match == 1) return -1;  // conflit with pairchannel
+      if (match == 0) {
+        channel = itm.second;
+        break;
+      }
+    }
+    if (channel == nullptr) {
+      channel = make_shared<PairChannel>(com1, com2);
+      channel->Start();
+      std::this_thread::sleep_for(200ms);
+    }
+    string stripID = channel->ID() + ":" + std::to_string(addr);
+    if (mapStripID.count(stripID) > 0) {
+      return 0;
+    }
+
+    auto req = channel->QueryAsync(addr, 3, 4, 1);  // query version
+    if (req == nullptr) {
+      return -2;
+    }
+    auto res = req->Wait(200);
+    if (res == nullptr) return -3;
+
+    if (mapChannel.count(channel->ID()) == 0) {
+      mapChannel[channel->ID()] = channel;  // add channel
+    }
+
+    // add strip
+    auto strip =
+        make_shared<AssetStrip>(0, addr, 3, "", name, version, "", channel);
+    mapStripID[stripID] = strip;
+  }
+
+  return 0;
+}
 }  // namespace biz
 }  // namespace xassets

@@ -21,6 +21,7 @@ class Request {
   Request(char addr, char cmd, int reg, int num);
   ~Request();
 
+  int Address();
   shared_ptr<Response> Wait(int to);
 
  private:
@@ -29,7 +30,7 @@ class Request {
  private:
   char *frm;
   int frmLen;
-
+  int address;
   shared_ptr<Response> resp;
 
   std::mutex mtx;

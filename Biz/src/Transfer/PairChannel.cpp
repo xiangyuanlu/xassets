@@ -2,35 +2,63 @@
 
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Biz/Transfer/Request.h>
+#include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Util/CRC16.h>
 
 #include <thread>
 
+using namespace xassets::config;
 using namespace std;
 namespace xassets {
 namespace biz {
 namespace transfer {
 
 PairChannel::PairChannel(const string &master, const string &slave) {
-  disposed = false;
+  port1 = master;
+  port2 = slave;
+
+  int id1 = -1;
+  int id2 = -1;
   running = -1;
-  workRealtime = nullptr;
+  reqRealtime = nullptr;
   if (master != "") {
-    serialPorts[0] = make_shared<SerialPort>(master);
+    auto pt = ConfigPort::GetInstance().PortName(master);
+    id1 = std::get<0>(pt);
+    serialPorts[0] = make_shared<SerialPort>(std::get<1>(pt));
     thread trdMaster(&PairChannel::recvLoop, this, 0);
+    vcTrdHandle.push_back(trdMaster.native_handle());
     trdMaster.detach();
   }
   if (slave != "") {
-    serialPorts[1] = make_shared<SerialPort>(slave);
+    auto pt = ConfigPort::GetInstance().PortName(slave);
+    id2 = std::get<0>(pt);
+    serialPorts[1] = make_shared<SerialPort>(std::get<1>(pt));
     thread trdSlave(&PairChannel::recvLoop, this, 1);
+    vcTrdHandle.push_back(trdSlave.native_handle());
     trdSlave.detach();
+  }
+  if (id2 < 0) {
+    id2 = id1;
+  }
+
+  if (id2 < id1) {
+    id = std::to_string(id2 + 1) + "-" + std::to_string(id1 + 1);
+  } else {
+    id = std::to_string(id1 + 1) + "-" + std::to_string(id2 + 1);
   }
 
   thread trdWork(&PairChannel::workLoop, this);
+  vcTrdHandle.push_back(trdWork.native_handle());
   trdWork.detach();
 }
 
-PairChannel::~PairChannel() { disposed = true; }
+PairChannel::~PairChannel() {
+  for (auto handle : vcTrdHandle) {
+    pthread_cancel(handle);
+  }
+
+  std::this_thread::sleep_for(200ms);  // must sleep
+}
 
 int PairChannel::Start() {
   running = 1;
@@ -41,19 +69,28 @@ int PairChannel ::Stop() {
   running = 0;
   return 0;
 }
+string PairChannel::ID() { return id; }
+
+int PairChannel::Match(const string &com1, const string &com2) {
+  if (com2 == "") {
+    if (port1 == com1) return 0;  // match
+    return 2;                     // dismatch
+  }
+  if ((port1 == com1) && (port2 == com2)) return 0;
+  if ((port1 == com2) && (port2 == com1)) return 0;
+
+  if (port1 == com1) return 1;  // has party
+  if (port1 == com2) return 1;
+  if (port2 == com1) return 1;
+  if (port2 == com2) return 1;
+  return 2;
+}
 
 void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
   for (;;) {
-    if (disposed) {
-      if (serialPorts[index] != nullptr) {
-        serialPorts[index] = nullptr;
-      }
-      break;
-    }
-
     if (running == 1) {
       serialPorts[index]->SetBaudRate(9600);
       serialPorts[index]->Open();
@@ -63,7 +100,7 @@ void PairChannel::recvLoop(int index) {
       running = -1;
     }
     if (running == -1) {
-      std::this_thread::sleep_for(100ms);
+      std::this_thread::sleep_for(10ms);
       continue;
     }
 
@@ -114,18 +151,15 @@ void PairChannel::recvLoop(int index) {
 
 void PairChannel::workLoop() {
   for (;;) {
-    if (disposed) {
-      break;
-    }
-
-    auto doNothing = true;
     if (running == 2) {
-      unique_lock<mutex> lk(rMtx);
+      if (reqRealtime != nullptr) {
+        std::unique_lock<mutex> lk(mtxReq);
+        serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
 
-      if (workRealtime != nullptr) {
-        workRealtime->DO();
-        workRealtime = nullptr;
-        doNothing = false;
+        reqs[reqRealtime->Address()] = reqRealtime;
+        reqRealtime->Wait(200);
+        reqRealtime = nullptr;
+        cndReq.notify_all();
       }
     }
 
@@ -138,13 +172,11 @@ void PairChannel::workLoop() {
 
         tran->DO();
         lstPeriod.push_back(tran);
-        doNothing = false;
+
         continue;
       }
     }
-    if (doNothing) {
-      std::this_thread::sleep_for(50ms);
-    }
+    std::this_thread::sleep_for(5ms);
   }
 }
 
@@ -158,6 +190,17 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   return req->Wait(200);
 }
 
+shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
+                                            int num) {
+  std::unique_lock<mutex> lk(mtxReq);
+  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  if (reqRealtime == nullptr) {
+    auto req = make_shared<Request>(addr, cmd, reg, num);
+    reqRealtime = req;
+    return req;
+  }
+  return nullptr;
+}
 void PairChannel::AddPeriod(shared_ptr<Transaction> trans) {
   unique_lock<mutex> lk(lstMtx);
   lstPeriod.push_back(trans);

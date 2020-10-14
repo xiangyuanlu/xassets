@@ -2,6 +2,8 @@
 
 #include <XAssets/Config/Config.h>
 
+#include <tuple>
+using namespace std;
 namespace xassets {
 namespace config {
 
@@ -10,8 +12,8 @@ class ConfigPort : public Config {
   static ConfigPort& GetInstance();
 
   int PortNum();
-  string PortName(int index);
-  string PortName(string name);
+  string PortAlias(int index);
+  tuple<int, string> PortName(string name);
   string PortPair(int index);
 
   string AddPair(const string& master, const string& slave);

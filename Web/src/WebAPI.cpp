@@ -2,6 +2,7 @@
 #include <XAssets/Web/Auth/Auth.h>
 #include <XAssets/Web/Debug/Debug.h>
 #include <XAssets/Web/NetManager/NetManager.h>
+#include <XAssets/Web/Realtime/Realtime.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 #include <XAssets/Web/WebAPI.h>
 
@@ -64,10 +65,13 @@ WebAPI::WebAPI() {
     // session->
     res.redirect("/index.html");
   });
+
+  InitAuth(server);
+  InitRealtime(server);
   InitStripManager(server);
+
   InitHttpNetManager(server);
   InitHttpDebug(server);
-  InitAuth(server);
 
   std::thread trdHttp([&] { server->run(); });
 

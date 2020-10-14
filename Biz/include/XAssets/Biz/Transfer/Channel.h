@@ -17,6 +17,7 @@ class Channel {
  public:
   virtual int Start() = 0;
   virtual int Stop() = 0;
+  virtual string ID() = 0;
   virtual int Match(const string& com1, const string& com2) = 0;
   virtual shared_ptr<Response> Query(int addr, int cmd, int reg, int num) = 0;
   virtual shared_ptr<Request> QueryAsync(int addr, int cmd, int reg,

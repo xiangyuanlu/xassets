@@ -17,22 +17,30 @@ PairChannel::PairChannel(const string &master, const string &slave) {
   port1 = master;
   port2 = slave;
 
+  int id1 = -1;
+  int id2 = -1;
   running = -1;
   reqRealtime = nullptr;
   if (master != "") {
-    serialPorts[0] =
-        make_shared<SerialPort>(ConfigPort::GetInstance().PortName(master));
+    auto pt = ConfigPort::GetInstance().PortName(master);
+    id1 = std::get<0>(pt);
+    serialPorts[0] = make_shared<SerialPort>(std::get<1>(pt));
     thread trdMaster(&PairChannel::recvLoop, this, 0);
     vcTrdHandle.push_back(trdMaster.native_handle());
     trdMaster.detach();
   }
   if (slave != "") {
-    serialPorts[1] =
-        make_shared<SerialPort>(ConfigPort::GetInstance().PortName(slave));
+    auto pt = ConfigPort::GetInstance().PortName(slave);
+    id2 = std::get<0>(pt);
+    serialPorts[1] = make_shared<SerialPort>(std::get<1>(pt));
     thread trdSlave(&PairChannel::recvLoop, this, 1);
     vcTrdHandle.push_back(trdSlave.native_handle());
     trdSlave.detach();
   }
+  if (id2 < 0) {
+    id2 = id1;
+  }
+  id = std::to_string(id1) + "-" + std::to_string(id2);
 
   thread trdWork(&PairChannel::workLoop, this);
   vcTrdHandle.push_back(trdWork.native_handle());
@@ -56,6 +64,7 @@ int PairChannel ::Stop() {
   running = 0;
   return 0;
 }
+string PairChannel::ID() { return id; }
 
 int PairChannel::Match(const string &com1, const string &com2) {
   if (com2 == "") {

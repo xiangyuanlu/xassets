@@ -31,6 +31,7 @@ class PairChannel : public Channel {
   ~PairChannel();
   int Start() override;
   int Stop() override;
+  string ID() override;
   int Match(const string& com1, const string& com2) override;
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
@@ -41,7 +42,7 @@ class PairChannel : public Channel {
  private:
   std::string port1;
   std::string port2;
-
+  std::string id;
   vector<pthread_t> vcTrdHandle;
 
   int running;  //

@@ -4,6 +4,8 @@
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Config/ConfigStrip.h>
 
+#include <thread>
+
 using namespace xassets::biz::transfer;
 using namespace xassets::config;
 namespace xassets {
@@ -99,6 +101,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
     if (channel == nullptr) {
       channel = make_shared<PairChannel>(com1, com2);
       channel->Start();
+      std::this_thread::sleep_for(200ms);
     }
 
     auto req = channel->QueryAsync(addr, 3, 4, 1);  // query version
@@ -107,8 +110,13 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr) {
     }
     auto res = req->Wait(200);
     if (res == nullptr) return -3;
+
+    if (mapChannel.count(channel->ID()) == 0) {
+      mapChannel[channel->ID()] = channel;
+    }
   }
 
+  std::cout << "add strip ok " << std::endl;
   return 0;
 }
 }  // namespace biz

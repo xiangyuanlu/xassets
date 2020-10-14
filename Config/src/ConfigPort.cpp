@@ -32,18 +32,20 @@ string ConfigPort::PortAlias(int index) {
   return "";
 }
 
-string ConfigPort::PortName(string alias) {
-  if (alias == "") return "";
+tuple<int, string> ConfigPort::PortName(string alias) {
+  if (alias == "") return {-1, ""};
   auto pNode = nodeYml["ports"];
   if (pNode) {
+    int index = 0;
     for (auto port : pNode) {
       auto pAlias = port["alias"].as<string>();
       if (pAlias == alias) {
-        return port["name"].as<string>();
+        return {index, port["name"].as<string>()};
       }
+      index++;
     }
   }
-  return "";
+  return {-1, ""};
 }
 string ConfigPort::PortPair(int index) {
   auto pNode = nodeYml["ports"];

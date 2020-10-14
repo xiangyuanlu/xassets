@@ -8,9 +8,71 @@ using namespace cinatra;
 using namespace xassets::biz;
 using json = nlohmann::json;
 
-void handleDevStatus(request& req, response& res) {}
+void handleDevStatus(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+    json js;
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+
+    js["data"]["power1"] = 1;
+    js["data"]["power2"] = 1;
+    js["data"]["power_status"] = 0;
+    js["data"]["do1"] = 1;
+    js["data"]["do2"] = 1;
+    js["data"]["lan1"] = 1;
+    js["data"]["lan2"] = 1;
+
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+  }
+}
+
+void handleStripSummary(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+    json js;
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+
+    js["data"]["power1"] = 1;
+    js["data"]["power2"] = 1;
+    js["data"]["power_status"] = 0;
+    js["data"]["do1"] = 1;
+    js["data"]["do2"] = 1;
+    js["data"]["lan1"] = 1;
+    js["data"]["lan2"] = 1;
+
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+  }
+}
+
+void handleStripDetial(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+    json js;
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+
+    json jsBase;
+    jsBase["id"] = 1;
+    jsBase["name"] = "";
+    jsBase["type"] = 1;
+    jsBase["primary_port"] = 1;
+    jsBase["standby_port"] = 1;
+    jsBase["addr"] = "1";
+    js["data"]["base_info"] = jsBase;
+
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+  }
+}
 
 void InitRealtime(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, POST, DEL>("/api/v1/realtime/dev_status",
-                                           handleDevStatus);
+  server->set_http_handler<GET>("/api/v1/realtime/dev_status", handleDevStatus);
+  server->set_http_handler<GET>("/api/v1/realtime/strip/summary",
+                                handleStripSummary);
+  server->set_http_handler<GET>("/api/v1/realtime/strip/detail",
+                                handleStripDetial);
 }

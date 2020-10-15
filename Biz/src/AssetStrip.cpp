@@ -90,6 +90,15 @@ json AssetStrip::JsonDetial() {
   return js;
 }
 
+vector<shared_ptr<ETag>> AssetStrip::GetTags() {
+  vector<shared_ptr<ETag>> vect;
+
+  for (int i = 0; i < UNum; i++) {
+    vect.push_back(etags[i]);
+  }
+  return vect;
+}
+
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
@@ -125,6 +134,12 @@ int AssetStrip::DO() {
       auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 1);
       if (resp != nullptr) {
         UNum = resp->GetUint16(0);
+        if (UNum > 64) {
+          UNum = 64;
+        }
+        for (int i = 0; i < UNum; i++) {
+          etags[i] = make_shared<ETag>(i);
+        }
         state = QueryUStatus;
       }
     } break;

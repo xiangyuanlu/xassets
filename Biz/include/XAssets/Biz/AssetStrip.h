@@ -7,6 +7,8 @@
 #include <cinatra/nlohmann_json.hpp>
 #include <iostream>
 #include <memory>
+#include <vector>
+
 using namespace std;
 using namespace xassets::biz::transfer;
 using json = nlohmann::json;
@@ -31,6 +33,8 @@ class AssetStrip : public Transaction {
  public:
   json ToJson();
   json JsonDetial();
+
+  vector<shared_ptr<ETag>> GetTags();
 
  protected:
   int DO() override;

@@ -77,10 +77,43 @@ void handleStripDetial(request& req, response& res) {
   }
 }
 
+void handleStripUinfo(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+    json js;
+
+    auto esn = req.get_query_value("id");
+    if (esn != "") {
+      js["error_code"] = "01";
+      js["error_msg"] = "no such strip";
+      auto strip = AssetsManager::GetInstance().GetStrip(string(esn));
+      if (strip != nullptr) {
+        js["error_code"] = "00";
+        js["error_msg"] = "Okay";
+
+        json jsList;
+        auto etags = strip->GetTags();
+        for (auto tag : etags) {
+          jsList.push_back(tag->ToJson());
+        }
+        js["data"]["list"] = jsList;
+        js["data"]["total"] = jsList.size();
+      }
+    } else {
+      js["error_code"] = "02";
+      js["error_msg"] = "esn == null";
+    }
+
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+  }
+}
+
 void InitRealtime(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET>("/api/v1/realtime/dev_status", handleDevStatus);
   server->set_http_handler<GET>("/api/v1/realtime/strip/summary",
                                 handleStripSummary);
   server->set_http_handler<GET>("/api/v1/realtime/strip/detail",
                                 handleStripDetial);
+  server->set_http_handler<GET>("/api/v1/realtime/u/detail", handleStripUinfo);
 }

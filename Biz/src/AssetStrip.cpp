@@ -46,6 +46,50 @@ json AssetStrip::ToJson() {
   return j;
 }
 
+json AssetStrip::JsonDetial() {
+  json js;
+
+  json jsBase;
+  jsBase["id"] = esn;
+  jsBase["name"] = name;
+  jsBase["type"] = 0;
+  auto port = channel->PortInfo();
+  jsBase["primary_port"] = std::get<0>(port);
+  jsBase["standby_port"] = std::get<1>(port);
+  jsBase["addr"] = addr;
+  jsBase["u_length"] = UNum;
+
+  json jsDevice;
+  jsDevice["comm_status"] = 0;
+  jsDevice["signal"] = 0;
+  jsDevice["power_status"] = 0;
+  jsDevice["self_status"] = 0;
+  jsDevice["red_status"] = 0;
+  jsDevice["blue_status"] = 0;
+  jsDevice["green_status"] = 0;
+  jsDevice["time"] = 0;
+
+  json jsEnv;
+  jsEnv["inner_up"]["temperature"] = 0;
+  jsEnv["inner_up"]["humidity"] = 10;
+  jsEnv["inner_mid"]["temperature"] = 0;
+  jsEnv["inner_mid"]["humidity"] = 10;
+  jsEnv["inner_down"]["temperature"] = 0;
+  jsEnv["inner_down"]["humidity"] = 10;
+  jsEnv["out_up"]["temperature"] = 0;
+  jsEnv["out_up"]["humidity"] = 10;
+  jsEnv["out_mid"]["temperature"] = 0;
+  jsEnv["out_mid"]["humidity"] = 10;
+  jsEnv["out_down"]["temperature"] = 0;
+  jsEnv["out_down"]["humidity"] = 10;
+
+  js["base_info"] = jsBase;
+  js["dev_status"] = jsDevice;
+  js["temp_humi"] = jsEnv;
+
+  return js;
+}
+
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;

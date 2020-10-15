@@ -19,6 +19,7 @@ class AssetsManager {
   static AssetsManager& GetInstance();
 
  public:
+  shared_ptr<AssetStrip> GetStrip(const string& esn);
   vector<shared_ptr<AssetStrip>> GetStrips();
 
   int AddStrip(const string& com1, const string& com2, int addr, string name,

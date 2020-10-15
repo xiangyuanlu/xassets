@@ -55,17 +55,22 @@ void handleStripDetial(request& req, response& res) {
   auto method = req.get_method();
   if (method == method_name(GET)) {
     json js;
-    js["error_code"] = "00";
-    js["error_msg"] = "Okay";
 
-    json jsBase;
-    jsBase["id"] = 1;
-    jsBase["name"] = "";
-    jsBase["type"] = 1;
-    jsBase["primary_port"] = 1;
-    jsBase["standby_port"] = 1;
-    jsBase["addr"] = "1";
-    js["data"]["base_info"] = jsBase;
+    auto esn = req.get_query_value("id");
+    if (esn != "") {
+      js["error_code"] = "01";
+      js["error_msg"] = "no such strip";
+      auto strip = AssetsManager::GetInstance().GetStrip(string(esn));
+      if (strip != nullptr) {
+        js["error_code"] = "00";
+        js["error_msg"] = "Okay";
+
+        js["data"] = strip->JsonDetial();
+      }
+    } else {
+      js["error_code"] = "02";
+      js["error_msg"] = "esn == null";
+    }
 
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);

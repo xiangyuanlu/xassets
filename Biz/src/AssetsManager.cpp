@@ -81,6 +81,14 @@ AssetsManager& AssetsManager::GetInstance() {
   return mng;
 }
 
+shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& esn) {
+  unique_lock<mutex> lk(mtxStrip);
+  if (mapStripESN.count(esn)) {
+    return mapStripESN[esn];
+  }
+  return nullptr;
+}
+
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   vector<shared_ptr<AssetStrip>> vectStrip;
 

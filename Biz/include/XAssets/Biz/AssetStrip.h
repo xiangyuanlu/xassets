@@ -30,6 +30,7 @@ class AssetStrip : public Transaction {
 
  public:
   json ToJson();
+  json JsonDetial();
 
  protected:
   int DO() override;

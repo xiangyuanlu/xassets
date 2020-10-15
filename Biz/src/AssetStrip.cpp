@@ -144,18 +144,54 @@ int AssetStrip::DO() {
       }
     } break;
     case QueryUStatus: {
-      auto resp = pc->Query(addr, 0x04, 0x00, 32);
-      if (resp != nullptr) {
-        // for (int i = 0; i < UNum; i++) {
-        //   if (resp->GetBit(i) == 1) {
-        //   }
-        // }
-        // std::cout << resp->Dump() << std::endl;
-        // state = CheckUChange;
-      }
+      int leftNum = UNum;
+      int index = 0;
+      while (leftNum > 0) {
+        int qNum = BulkNum;
+        if (qNum > leftNum) {
+          qNum = leftNum;
+        }
 
+        if (version.find("4.8") == 0) {
+          auto resp =
+              pc->Query(addr, 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
+          if (resp != nullptr) {
+            std::cout << resp->Dump() << std::endl << std::endl;
+            for (int i = 0; i < qNum; i++) {
+              auto tag = etags[index * BulkNum + i];
+              if (tag != nullptr) {
+                tag->Update(
+                    resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
+                    resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
+                    resp->GetUint16(4 + i * 5));
+              }
+            }
+          }
+        } else {
+          auto resp = pc->Query(addr, 4, 0 + index * 4 * BulkNum, qNum * 4);
+          if (resp != nullptr) {
+            std::cout << resp->Dump() << std::endl << std::endl;
+            for (int i = 0; i < qNum; i++) {
+              auto tag = etags[index * BulkNum + i];
+              if (tag != nullptr) {
+                tag->Update(
+                    resp->GetUint16(0 + i * 4), resp->GetUint16(1 + i * 4),
+                    resp->GetUint16(2 + i * 4), resp->GetUint16(3 + i * 4), 0);
+              }
+            }
+          }
+        }
+
+        leftNum -= qNum;
+        index++;
+      }
+      state = CheckUChange;
     } break;
     case CheckUChange: {
+      auto resp = pc->Query(addr, 02, 0x100, UNum);
+      if (resp != nullptr) {
+        // std::cout << resp->Dump() << std::endl;
+      }
     } break;
     default:
       break;

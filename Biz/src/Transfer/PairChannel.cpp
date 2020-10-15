@@ -192,7 +192,7 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
 
   reqs[addr] = req;
 
-  return req->Wait(200);
+  return req->Wait(300);
 }
 
 shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,

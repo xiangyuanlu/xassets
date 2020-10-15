@@ -23,6 +23,7 @@ enum StripState {
   QueryUStatus,
   CheckUChange,
 };
+
 class AssetStrip : public Transaction {
  public:
   AssetStrip(int index, int addr, int tryCnt, string esn, string name,
@@ -40,6 +41,7 @@ class AssetStrip : public Transaction {
   int DO() override;
 
  private:
+  const int BulkNum = 16;
   int index;
   int addr;
   int tryCnt;

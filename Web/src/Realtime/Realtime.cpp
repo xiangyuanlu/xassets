@@ -15,14 +15,16 @@ void handleDevStatus(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
-    js["data"]["power1"] = 1;
-    js["data"]["power2"] = 1;
-    js["data"]["power_status"] = 0;
-    js["data"]["do1"] = 1;
-    js["data"]["do2"] = 1;
-    js["data"]["lan1"] = 1;
-    js["data"]["lan2"] = 1;
+    json jsData;
+    jsData["power1"] = 1;
+    jsData["power2"] = 1;
+    jsData["power_status"] = 0;
+    jsData["do1"] = 1;
+    jsData["do2"] = 1;
+    jsData["lan1"] = 1;
+    jsData["lan2"] = 1;
 
+    js["data"] = jsData;
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
   }
@@ -35,13 +37,14 @@ void handleStripSummary(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
-    js["data"]["power1"] = 1;
-    js["data"]["power2"] = 1;
-    js["data"]["power_status"] = 0;
-    js["data"]["do1"] = 1;
-    js["data"]["do2"] = 1;
-    js["data"]["lan1"] = 1;
-    js["data"]["lan2"] = 1;
+    json jsList;
+    auto strips = AssetsManager::GetInstance().GetStrips();
+
+    for (auto s : strips) {
+      jsList.push_back(s->ToJson());
+    }
+    js["data"]["list"] = jsList;
+    js["data"]["totoal"] = jsList.size();
 
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);

@@ -33,12 +33,16 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
 json AssetStrip::ToJson() {
   json j;
 
+  auto portInfo = channel->PortInfo();
   j["esn"] = esn;
   j["name"] = name;
   j["protocol_v"] = "V" + version;
-  j["primary_port"] = "COM1";
-  j["standby_port"] = "";
+  j["primary_port"] = std::get<0>(portInfo);
+  j["standby_port"] = std::get<1>(portInfo);
+  j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
+  j["comm_status"] = 0;
+  j["time"] = std::time(nullptr);
   return j;
 }
 

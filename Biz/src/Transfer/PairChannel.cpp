@@ -86,6 +86,10 @@ int PairChannel::Match(const string &com1, const string &com2) {
   return 2;
 }
 
+tuple<string, string, string> PairChannel::PortInfo() {
+  return {port1, port2, ""};
+}
+
 void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];

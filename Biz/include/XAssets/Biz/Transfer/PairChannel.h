@@ -33,6 +33,8 @@ class PairChannel : public Channel {
   int Stop() override;
   string ID() override;
   int Match(const string& com1, const string& com2) override;
+  tuple<string, string, string> PortInfo() override;
+
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
   void AddRealWork(shared_ptr<Transaction> trans);

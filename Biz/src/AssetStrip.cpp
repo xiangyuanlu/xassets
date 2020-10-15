@@ -190,7 +190,19 @@ int AssetStrip::DO() {
     case CheckUChange: {
       auto resp = pc->Query(addr, 02, 0x100, UNum);
       if (resp != nullptr) {
-        // std::cout << resp->Dump() << std::endl;
+        for (int index = 0; index < UNum; index++) {
+          if (resp->GetBit(index)) {  // etag changed
+            auto tag = etags[index];
+            if (tag != nullptr) {
+              auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
+              if (resp1 != nullptr) {
+                std::cout << resp1->Dump() << std::endl << std::endl;
+                tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
+                            resp1->GetUint16(2), resp1->GetUint16(3), 0);
+              }
+            }
+          }
+        }
       }
     } break;
     default:

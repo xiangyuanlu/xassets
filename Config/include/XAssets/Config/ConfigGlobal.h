@@ -16,7 +16,8 @@ class ConfigGlobal : public Config {
   int GetLogSize();
   int GetLogFileNum();
 
-  string GetAuthPath();
+  int GetMode();
+  bool SetMode(int mode);
 
  private:
   ConfigGlobal();

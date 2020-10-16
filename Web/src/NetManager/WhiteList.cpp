@@ -10,7 +10,7 @@ using namespace nlohmann;
 using namespace xassets::config;
 
 void handleWhiteList(request& req, response& res) {
-  nlohmann::json rJs;
+  json rJs;
   ConfigWhiteList& confWhl = ConfigWhiteList::GetInstance();
   if (req.get_method() == "GET") {
     json data;
@@ -51,7 +51,7 @@ void handleWhiteList(request& req, response& res) {
       } catch (const std::exception& e) {
       }
       bRet = confWhl.DelWhiteList(start_ip, end_ip);
-        }
+    }
     if (bRet) {
       rJs["error_code"] = "00";
       rJs["error_msg"] = "Seccessed";

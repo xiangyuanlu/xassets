@@ -64,12 +64,18 @@ string ConfigGlobal::GetWebIP() {
   return itm.as<string>();
 }
 
-string ConfigGlobal::GetAuthPath() {
-  auto itm = nodeYml["auth"]["path"];
+int ConfigGlobal::GetMode() {
+  auto itm = nodeYml["mode"];
   if (itm.IsNull()) {
-    return "";
+    return 0;
   }
-  return itm.as<string>();
+  return itm.as<int>();
+}
+
+bool ConfigGlobal::SetMode(int mode) {
+  nodeYml["mode"] = mode;
+  Save();
+  return true;
 }
 
 }  // namespace config

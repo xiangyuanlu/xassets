@@ -7,9 +7,10 @@ target_include_directories(${TARGET_NAME} PUBLIC "include")
 target_sources(${TARGET_NAME} PRIVATE 
 "src/SerialPort.cpp"
 "src/CRC16.cpp"
-"src/UUID.cpp"
 "src/Gpio.cpp"
 "src/Exec.cpp"
+"src/Time.cpp"
+"src/UtilString.cpp"
 )
 
 

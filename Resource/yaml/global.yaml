@@ -3,6 +3,9 @@ log:
   path: "/xbrother/data/log"
   file_num: 10
   file_size: 1048576 #1MB
+
+mode: 1 #1:wired, 2:wireless
+
 web:
   ip: 0.0.0.0
   port: 8080

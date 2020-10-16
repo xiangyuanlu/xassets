@@ -4,6 +4,7 @@
 #include <XAssets/Web/NetManager/NetManager.h>
 #include <XAssets/Web/Realtime/Realtime.h>
 #include <XAssets/Web/StripManager/StripManager.h>
+#include <XAssets/Web/System/System.h>
 #include <XAssets/Web/WebAPI.h>
 
 #include <cinatra/nlohmann_json.hpp>
@@ -72,6 +73,7 @@ WebAPI::WebAPI() {
 
   InitHttpNetManager(server);
   InitHttpDebug(server);
+  InitHttpSystem(server);
 
   std::thread trdHttp([&] { server->run(); });
 

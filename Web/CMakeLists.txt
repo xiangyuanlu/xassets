@@ -29,5 +29,5 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/StripManager/StripManager.cpp"
 "src/Realtime/Realtime.cpp"
 "src/Auth/Auth.cpp"
-"src/Auth/AuthManager.cpp"
+"src/System/System.cpp"
 )

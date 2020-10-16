@@ -15,6 +15,8 @@ cmrc_add_resource_library(
   "yaml/user.yaml"
   "yaml/gpio.yaml"
   "yaml/whitelist.yaml"
+  "yaml/timezone.yaml"
+  "yaml/ntp.yaml"
   )
 
   cmrc_add_resource_library(

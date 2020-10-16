@@ -71,5 +71,12 @@
         "valarray": "cpp",
         "bit": "cpp",
         "source_location": "cpp"
+    },
+    "protoc": {
+        "path": "protoc",
+        "compile_on_save": true,
+        "options": [
+            "--cpp_out=${workspaceRoot}"
+        ]
     }
 }

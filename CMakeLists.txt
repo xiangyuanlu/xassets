@@ -27,7 +27,7 @@ add_subdirectory(Resource)
 add_subdirectory(Util)
 add_subdirectory(Biz)
 add_subdirectory(Web)
-
+add_subdirectory(North)
 
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 

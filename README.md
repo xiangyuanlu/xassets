@@ -33,5 +33,20 @@ mkdir build && cd build && cmake ../ && make && make install
 ## 3.3 yaml-cpp 
 mkdir build && cd build && cmake ../ && make && make install
 
+## 3.4 mosquitto
+mkdir build && cd build && cmake -DDOCUMENTATION=OFF ../ && make && make install  
+
+
+usage in cmake :
+
+find_package(PkgConfig REQUIRED)
+pkg_search_module(PKG_MOSQUITTO REQUIRED  libmosquitto)
+
+
+target_include_directories(
+  ${TARGET_NAME}
+  PUBLIC "include"
+  ${PKG_MOSQUITTO_INCLUDE_DIRS}
+  )
 
 

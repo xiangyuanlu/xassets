@@ -1,0 +1,35 @@
+set(TARGET_NAME north)
+
+add_library(${TARGET_NAME})
+
+
+
+
+find_package(PkgConfig REQUIRED)
+pkg_search_module(PKG_MOSQUITTO REQUIRED  libmosquitto)
+
+
+target_include_directories(
+  ${TARGET_NAME}
+  PUBLIC "include"
+  ${PKG_MOSQUITTO_INCLUDE_DIRS}
+  )
+
+
+
+target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
+target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
+target_link_libraries(
+  ${TARGET_NAME}
+  PUBLIC 
+  ${DROGON_LIBRARIES}
+  config
+  biz
+  ${PKG_MOSQUITTO_LIBRARIES}
+         pthread
+         uuid
+         -lstdc++fs
+         -latomic)
+target_sources(${TARGET_NAME} PRIVATE 
+"src/KE/KEMQTT.cpp"
+)

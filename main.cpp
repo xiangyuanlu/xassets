@@ -31,10 +31,7 @@ static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
   return succeeded;
 }
 // 触发crash来测试
-void crash() {
-  volatile int* a = (int*)(NULL);
-  *a = 1;
-}
+
 
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
@@ -62,8 +59,6 @@ int main(int argc, char** argv) {
   google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
                                        true, -1);
 
-  crash();
-  // spdlog init
 
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
   auto max_size = confGbl.GetLogSize();

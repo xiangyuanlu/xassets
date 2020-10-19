@@ -12,6 +12,7 @@ class ConfigGlobal : public Config {
   string GetWebPort();
   string GetWebIP();
   string GetLogDir();
+  string GetVersion();
   int GetLogLevel();
   int GetLogSize();
   int GetLogFileNum();

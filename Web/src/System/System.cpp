@@ -14,239 +14,229 @@ using namespace std;
 using namespace xassets::util;
 using namespace xassets::config;
 
-string CurrentDir() {
-  char buffer[128];
-  int i;
-  int rslt = readlink("/proc/self/exe", buffer, 128);
-  if (rslt < 0 || (rslt >= 128)) {
-    return nullptr;
-  }
-  buffer[rslt] = '\0';
-  for (i = rslt; i >= 0; i--) {
-    if (buffer[i] == '/') {
-      buffer[i + 1] = '\0';
-      break;
+const string VERSION = "@VERSION@";
+
+void handleSystem(request &req, response &res) {
+    json rJs;
+    if (req.get_method() == "GET") {
+        string model = "FAU-A3000-I0404-Dx";        //设备型号
+        string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+        string sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print $2}'");  //操作系统版本
+        string sw_version = ConfigGlobal::GetInstance().GetVersion();   //应用软件版本
+
+        json data;
+        data["model"] = model;
+        data["hw_version"] = hw_version;
+        data["sys_version"] = sys_version;
+        data["sw_version"] = sw_version;
+        rJs["data"] = data;
+    } else {
+        auto action = req.get_query_value("action");
+        if (action == "reboot") {
+            //等待超时再重启
+            auto rebootHandler = [&]() {
+                std::this_thread::sleep_for(
+                        std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
+                system("reboot");
+            };
+            std::thread rebootThread(rebootHandler);
+            rebootThread.join();
+        } else if (action == "restroe") {
+        }
     }
-  }
-
-  return string(buffer);
-}
-
-void handleSystem(request& req, response& res) {
-  json rJs;
-  if (req.get_method() == "GET") {
-    string model = "";        //设备型号
-    string hw_version = "";   //硬件版本
-    string sys_version = "";  //操作系统版本
-    string sw_version = "";   //应用软件版本
-
-    string tempStr = Exec::Run("");
-    json data;
-    data["model"] = model;
-    data["hw_version"] = hw_version;
-    data["sys_version"] = sys_version;
-    data["sw_version"] = sw_version;
-    rJs["data"] = data;
-  } else {
-    auto action = req.get_query_value("action");
-    if (action == "reboot") {
-      //等待超时再重启
-      auto rebootHandler = [&]() {
-        std::this_thread::sleep_for(
-            std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
-        system("reboot");
-      };
-      std::thread rebootThread(rebootHandler);
-      rebootThread.join();
-    } else if (action == "restroe") {
-    }
-  }
-
-  rJs["error_code"] = "00";
-  rJs["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, rJs.dump(),
-                             req_content_type::json);
-}
-
-void handleUpdate(request& req, response& res) {
-  json rJs;
-  if (req.get_content_type() == content_type::multipart) {
-    auto& files = req.get_upload_files();
-    for (auto& file : files) {
-      std::cout << file.get_file_path() << " " << file.get_file_size() << endl;
-    }
-
-    //等待超时再重启
-    auto rebootHandler = [&]() {
-      //将升级包解压并将里面的升级脚本覆盖
-
-      std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
-      // system("reboot");
-    };
-    std::thread rebootThread(rebootHandler);
-    rebootThread.detach();
 
     rJs["error_code"] = "00";
     rJs["error_msg"] = "Seccessed";
-  } else {
-    rJs["error_code"] = "99";
-    rJs["error_msg"] = "Failed";
-  }
-
-  res.set_status_and_content(status_type::ok, rJs.dump(),
-                             req_content_type::json);
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
 }
 
-void handleSystemTime(request& req, response& res) {
-  json rJs;
-  json data;
-  string tzPath = CurrentDir() + "/config/timezone.yaml";
-  string syncPath = CurrentDir() + "/config/ntp.yaml";
-  if (req.get_method() == "GET") {
-    data["current_time"] = CTime::GetSystemTime();
+void handleUpdate(request &req, response &res) {
+    json rJs;
+    if (req.get_content_type() == content_type::multipart) {
+        auto &files = req.get_upload_files();
+        for (auto &file : files) {
+            std::cout << file.get_file_path() << " " << file.get_file_size() << endl;
+        }
 
-    auto syncNode = YAML::LoadFile(syncPath);
-    if (syncNode["ntp"]["server"]) {
-      data["time_server"] = syncNode["ntp"]["server"].as<string>();
-    }
-    if (syncNode["ntp"]["last_update"]) {
-      data["last_update_time"] = syncNode["ntp"]["last_update"].as<string>();
-    }
-    if (syncNode["ntp"]["update_status"]) {
-      int status = syncNode["ntp"]["update_status"].as<int>();
-      if (status == 0 || status == 1) {
-        data["time_server"] = status;
-      }
-    }
-    if (syncNode["ntp"]["auto_update"]) {
-      data["auto_update"] = syncNode["ntp"]["auto_update"].as<int>();
+        //等待超时再重启
+        auto rebootHandler = [&]() {
+            //将升级包解压并将里面的升级脚本覆盖
+
+            std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
+            // system("reboot");
+        };
+        std::thread rebootThread(rebootHandler);
+        rebootThread.detach();
+
+        rJs["error_code"] = "00";
+        rJs["error_msg"] = "Seccessed";
+    } else {
+        rJs["error_code"] = "99";
+        rJs["error_msg"] = "Failed";
     }
 
-    data["time_zone"] = CTime::GetTimeZone(tzPath);
-    rJs["data"] = data;
-  } else {
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
+}
+
+void handleSystemTime(request &req, response &res) {
+    json rJs;
+    json data;
+    ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
+    string tzPath = confGbl.CurrentDir() + "/config/timezone.yaml";
+    string syncPath = confGbl.CurrentDir() + "/config/ntp.yaml";
+    confGbl.PeelFile("timezone.yaml");
+    confGbl.PeelFile("ntp.yaml");
+    if (req.get_method() == "GET") {
+        data["current_time"] = CTime::GetSystemTime();
+
+        auto syncNode = YAML::LoadFile(syncPath);
+
+        auto getParam = [&](const string &s1, const string& s2, int type) {
+            auto itm = syncNode["ntp"][s1.c_str()];
+            if (!itm.IsNull()) {
+                if (type = 0) {
+                    data[s2.c_str()] = itm.as<string>();
+                } else {
+                    data[s2.c_str()] = itm.as<int>();
+                }
+            }
+        };
+
+        getParam("server", "time_server", 0);
+        getParam("last_update", "last_update_time", 0);
+        getParam("update_status", "update_status", 1);
+        getParam("auto_update", "auto_update", 1);
+
+        data["time_zone"] = CTime::GetTimeZone(tzPath);
+        rJs["data"] = data;
+    } else {
+        auto sv = req.body();
+        string bodyStr = string(sv.begin(), sv.end());
+        nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
+        string time = "";
+        int time_zone = -1;
+
+        try {
+            body.at("time").get_to(time);
+            body.at("time_zone").get_to(time_zone);
+        } catch (const std::exception &e) {
+        }
+        CTime::SetSysTime(time);
+        CTime::SetTimeZone(tzPath, time_zone);
+    }
+
+    rJs["error_code"] = "00";
+    rJs["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
+}
+
+void handleTimeNtp(request &req, response &res) {
+    nlohmann::json rJs;
     auto sv = req.body();
     string bodyStr = string(sv.begin(), sv.end());
     nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
-    string time = "";
-    int time_zone = -1;
+    string time_server = "";
+    int auto_update = 0;
+    int now_update = 0;
 
     try {
-      body.at("time").get_to(time);
-      body.at("time_zone").get_to(time_zone);
-    } catch (const std::exception& e) {
+        body.at("time_server").get_to(time_server);
+        body.at("auto_update").get_to(auto_update);
+        body.at("now_update").get_to(now_update);
+    } catch (const std::exception &e) {
     }
-    CTime::SetSysTime(time);
-    CTime::SetTimeZone(tzPath, time_zone);
-  }
 
-  rJs["error_code"] = "00";
-  rJs["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, rJs.dump(),
-                             req_content_type::json);
-}
+    ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
+    string fullPath = confGbl.CurrentDir() + "/config/ntp.yaml";
+    confGbl.PeelFile("ntp.yaml");
+    auto nodeYml = YAML::LoadFile(fullPath);
+    nodeYml["ntp"]["server"] = time_server;
+    nodeYml["ntp"]["auto_update"] = auto_update;
 
-void handleTimeNtp(request& req, response& res) {
-  nlohmann::json rJs;
-  auto sv = req.body();
-  string bodyStr = string(sv.begin(), sv.end());
-  nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
-  string time_server = "";
-  int auto_update = 0;
-  int now_update = 0;
-
-  try {
-    body.at("time_server").get_to(time_server);
-    body.at("auto_update").get_to(auto_update);
-    body.at("now_update").get_to(now_update);
-  } catch (const std::exception& e) {
-  }
-
-  string fullPath = CurrentDir() + "/config/ntp.yaml";
-  auto nodeYml = YAML::LoadFile(fullPath);
-  nodeYml["ntp"]["server"] = time_server;
-  nodeYml["ntp"]["auto_update"] = auto_update;
-
-  if (now_update == 1) {
-    string strCmd = "/usr/bin/ntpdate -b " + time_server + " && hwclock -uw";
-    string strRet = Exec::Run(strCmd);
-    if (1) {
-      nodeYml["ntp"]["update_status"] = 1;
-    } else {
-      nodeYml["ntp"]["update_status"] = 0;
-    }
-    nodeYml["ntp"]["last_update"] = CTime::GetSystemTime();
-  }
-
-  if (auto_update == 1) {  // start thread sync time
-    do {
-      auto thread_status = nodeYml["ntp"]["thread_status"];
-      if (thread_status && thread_status.as<int>() == 1) {
-        break;
-      }
-      nodeYml["ntp"]["thread_status"] = 1;
-
-      auto syncTimeHandler = [&]() {
-        std::chrono::seconds(2);
-        string filePath = CurrentDir() + "/config/ntp.yaml";
-        while (true) {
-          auto ntpYml = YAML::LoadFile(filePath);
-          int auto_u = ntpYml["ntp"]["auto_update"].as<int>();
-          if (!auto_u) {
-            ntpYml["ntp"]["thread_status"] = 0;
-            std::ofstream fo(filePath);
-            fo << ntpYml;
-            break;
-          }
-          string server = ntpYml["ntp"]["server"].as<string>();
-
-          string strCmd = "/usr/bin/ntpdate -b " + server + " && hwclock -uw";
-          string strRet = Exec::Run(strCmd);
-          if (1) {
-            ntpYml["ntp"]["update_status"] = 1;
-          } else {
-            ntpYml["ntp"]["update_status"] = 0;
-          }
-          ntpYml["ntp"]["last_update"] = CTime::GetSystemTime();
-          std::ofstream fo(filePath);
-          fo << ntpYml;
-          std::chrono::seconds(3600);  // 1h sync time
+    if (now_update == 1) {
+        string strCmd = "/usr/bin/ntpdate -b " + time_server + " && hwclock -uw";
+        string strRet = Exec::Run(strCmd);
+        if (1) {
+            nodeYml["ntp"]["update_status"] = 1;
+        } else {
+            nodeYml["ntp"]["update_status"] = 0;
         }
-      };
-      std::thread syncTimeThread(syncTimeHandler);
-      syncTimeThread.detach();
-    } while (false);
-  }
+        nodeYml["ntp"]["last_update"] = CTime::GetSystemTime();
+    }
 
-  std::ofstream fout(fullPath);
-  fout << nodeYml;
-  rJs["error_code"] = "00";
-  rJs["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, rJs.dump(),
-                             req_content_type::json);
+    if (auto_update == 1) {  // start thread sync time
+        do {
+            auto thread_status = nodeYml["ntp"]["thread_status"];
+            if (thread_status && thread_status.as<int>() == 1) {
+                break;
+            }
+            nodeYml["ntp"]["thread_status"] = 1;
+
+            auto syncTimeHandler = [&]() {
+                std::chrono::seconds(2);
+                string filePath =
+                        ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
+                while (true) {
+                    auto ntpYml = YAML::LoadFile(filePath);
+                    int auto_u = ntpYml["ntp"]["auto_update"].as<int>();
+                    if (!auto_u) {
+                        ntpYml["ntp"]["thread_status"] = 0;
+                        std::ofstream fo(filePath);
+                        fo << ntpYml;
+                        break;
+                    }
+                    string server = ntpYml["ntp"]["server"].as<string>();
+
+                    string strCmd = "/usr/bin/ntpdate -b " + server + " && hwclock -uw";
+                    string strRet = Exec::Run(strCmd);
+                    if (1) {
+                        ntpYml["ntp"]["update_status"] = 1;
+                    } else {
+                        ntpYml["ntp"]["update_status"] = 0;
+                    }
+                    ntpYml["ntp"]["last_update"] = CTime::GetSystemTime();
+                    std::ofstream fo(filePath);
+                    fo << ntpYml;
+                    std::chrono::seconds(3600);  // 1h sync time
+                }
+            };
+            std::thread syncTimeThread(syncTimeHandler);
+            syncTimeThread.detach();
+        } while (false);
+    }
+
+    std::ofstream fout(fullPath);
+    fout << nodeYml;
+    rJs["error_code"] = "00";
+    rJs["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
 }
 
-void handleMode(request& req, response& res) {
-  nlohmann::json rJs;
-  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
+void handleMode(request &req, response &res) {
+    nlohmann::json rJs;
+    ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
 
-  if (req.get_method() == "GET") {
-    rJs["type"] = confGbl.GetMode();
-  } else {
-    auto type = req.get_query_value("type");
-    string tempStr = string(type.begin(), type.end());
-    confGbl.SetMode(atoi(tempStr.c_str()));
-  }
-  rJs["error_code"] = "00";
-  rJs["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, rJs.dump(),
-                             req_content_type::json);
+    if (req.get_method() == "GET") {
+        rJs["type"] = confGbl.GetMode();
+    } else {
+        auto type = req.get_query_value("type");
+        string tempStr = string(type.begin(), type.end());
+        confGbl.SetMode(atoi(tempStr.c_str()));
+    }
+    rJs["error_code"] = "00";
+    rJs["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
 }
 
-void InitHttpSystem(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, POST>("/api/v1/system", handleSystem);
-  server->set_http_handler<POST>("/api/v1/system/update", handleUpdate);
-  server->set_http_handler<GET, PUT>("/api/v1/system/time", handleSystemTime);
-  server->set_http_handler<PUT>("/api/v1/system/ntp", handleTimeNtp);
-  server->set_http_handler<GET, PUT, POST>("/api/v1/product", handleMode);
+void InitHttpSystem(std::shared_ptr <cinatra::http_server> server) {
+    server->set_http_handler<GET, POST>("/api/v1/system", handleSystem);
+    server->set_http_handler<POST>("/api/v1/system/update", handleUpdate);
+    server->set_http_handler<GET, PUT>("/api/v1/system/time", handleSystemTime);
+    server->set_http_handler<PUT>("/api/v1/system/ntp", handleTimeNtp);
+    server->set_http_handler<GET, PUT, POST>("/api/v1/product", handleMode);
 }

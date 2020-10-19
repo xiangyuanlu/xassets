@@ -6,6 +6,8 @@ log:
 
 mode: 1 #1:wired, 2:wireless
 
+version: V1.0.0
+
 web:
   ip: 0.0.0.0
-  port: 8080
+  port: 80

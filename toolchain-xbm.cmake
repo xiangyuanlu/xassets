@@ -13,7 +13,7 @@ set(SDK_ROOT "/usr/local/sdk-xbm/arm-xbrother-linux-gnueabi/sysroot")
 #set(CMAKE_SYSROOT ${SDK_ROOT})
 set(CMAKE_FIND_ROOT_PATH ${SDK_ROOT})
 
-set(ENV{PKG_CONFIG_PATH} ${SDK_ROOT}/usr/lib/pkgconfig)
+set(ENV{PKG_CONFIG_PATH} "${SDK_ROOT}/usr/lib/pkgconfig")
 set(PKG_CONFIG_EXECUTABLE "/usr/local/sdk-xbm/bin/pkg-config" CACHE PATH "" FORCE)
  
 #指明C和C++编译器

@@ -46,16 +46,6 @@ WebAPI::WebAPI() {
     return true;
   });
 
-  server->set_http_handler<GET>(
-      "/api/v1/product", [](request& req, response& res) {
-        nlohmann::json jsRes;
-        jsRes["type"] = 1;
-        jsRes["error_code"] = "00";
-        jsRes["error_msg"] = "Seccessed";
-
-        res.set_status_and_content(status_type::ok, jsRes.dump(),
-                                   req_content_type::json);
-      });
   server->set_http_handler<GET>("/", [](request& req, response& res) {
     auto ptr = req.get_session();
     auto session = ptr.lock();

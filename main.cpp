@@ -3,6 +3,7 @@
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Web/WebAPI.h>
+#include <breakpad/client/linux/handler/exception_handler.h>
 #include <fcntl.h>
 #include <getopt.h>
 #include <gflags/gflags.h>
@@ -23,13 +24,25 @@ using namespace xassets::config;
 using namespace xassets::biz;
 using namespace xassets::util;
 
+// 写完minidump后的回调函数
+static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
+                         void* context, bool succeeded) {
+  printf("Dump path: %s\n", descriptor.path());
+  return succeeded;
+}
+// 触发crash来测试
+void crash() {
+  volatile int* a = (int*)(NULL);
+  *a = 1;
+}
+
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
   google::SetVersionString("1.0.0");
 
   google::ParseCommandLineFlags(&argc, &argv, true);
 
-   // file lock
+  // file lock
   const char* lockName = "/var/lock/xassets.lock";
   int lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
   if (-1 == lockfd) {
@@ -43,6 +56,13 @@ int main(int argc, char** argv) {
     return EXIT_FAILURE;
   }
 
+  // 初始化ExceptionHandler
+  google_breakpad::MinidumpDescriptor descriptor(
+      "/tmp");  // minidump文件写入到的目录
+  google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
+                                       true, -1);
+
+  crash();
   // spdlog init
 
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();

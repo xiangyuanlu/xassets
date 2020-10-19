@@ -70,7 +70,8 @@
         "typeinfo": "cpp",
         "valarray": "cpp",
         "bit": "cpp",
-        "source_location": "cpp"
+        "source_location": "cpp",
+        "*.inc": "cpp"
     },
     "protoc": {
         "path": "protoc",

@@ -18,7 +18,7 @@
 #include <iostream>
 #include <thread>
 
-#include "version.h>"
+#include "Version/version.h"
 
 using namespace std;
 using namespace xassets::web;
@@ -34,12 +34,17 @@ static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
 }
 // 触发crash来测试
 
+DEFINE_bool(git, false, "show git version");
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
   google::SetVersionString("1.0.0");
 
   google::ParseCommandLineFlags(&argc, &argv, true);
 
+  if (FLAGS_git) {
+    printf("git %s:%s\n", branch_name.c_str(), commit_hash.c_str());
+    return 0;
+  }
   // file lock
   const char* lockName = "/var/lock/xassets.lock";
   int lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);

@@ -1,5 +1,5 @@
 ntp:
-  server: 192.168.2.75
+  server:
   last_update:
   update_status:
   auto_update:

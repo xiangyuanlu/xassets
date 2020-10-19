@@ -90,6 +90,22 @@ tuple<string, string, string> PairChannel::PortInfo() {
   return {port1, port2, ""};
 }
 
+shared_ptr<Request> PairChannel::getReq(int addr) {
+  std::unique_lock<mutex> lk(mtxAllReqs);
+
+  if (addr < 0 || addr >= 256) return nullptr;
+
+  return reqs[addr];
+}
+int PairChannel::setReq(int addr, shared_ptr<Request> reqNew) {
+  std::unique_lock<mutex> lk(mtxAllReqs);
+
+  if (addr < 0 || addr >= 256) return 1;
+
+  reqs[addr] = nullptr;
+  reqs[addr] = reqNew;
+  return 0;
+}
 void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
@@ -119,7 +135,7 @@ void PairChannel::recvLoop(int index) {
 
           if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
               (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
-            auto req = reqs[frm[0]];
+            auto req = getReq(frm[0]);
             if (req != nullptr) {
               req->Ack(frm, frmLen);
             }
@@ -141,7 +157,7 @@ void PairChannel::recvLoop(int index) {
 
           if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
               (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
-            auto req = reqs[frm[0]];
+            auto req = getReq(frm[0]);
             if (req != nullptr) {
               req->Ack(frm, frmLen);
             }
@@ -159,7 +175,7 @@ void PairChannel::workLoop() {
       while (reqRealtime != nullptr) {
         serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
 
-        reqs[reqRealtime->Address()] = reqRealtime;
+        setReq(reqRealtime->Address(), reqRealtime);
         reqRealtime->Wait(200);
 
         reqRealtime = nullptr;
@@ -190,7 +206,7 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
 
   serialPorts[0]->Write(req->frm, req->frmLen);
 
-  reqs[addr] = req;
+  setReq(addr, req);
 
   return req->Wait(300);
 }

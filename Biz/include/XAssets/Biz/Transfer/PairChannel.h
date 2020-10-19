@@ -50,6 +50,7 @@ class PairChannel : public Channel {
   int running;  //
   std::shared_ptr<SerialPort> serialPorts[2];
 
+  std::mutex mtxAllReqs;
   shared_ptr<Request> reqs[256];
 
   std::mutex mtxReq;
@@ -61,6 +62,8 @@ class PairChannel : public Channel {
   std::list<shared_ptr<Transaction>> lstFault;   // fault query
 
  private:
+  shared_ptr<Request> getReq(int addr);
+  int setReq(int addr, shared_ptr<Request> reqNew);
   void recvLoop(int index);
   void workLoop();
 };

@@ -71,7 +71,9 @@
         "valarray": "cpp",
         "bit": "cpp",
         "source_location": "cpp",
-        "*.inc": "cpp"
+        "*.inc": "cpp",
+        "hash_map": "cpp",
+        "hash_set": "cpp"
     },
     "protoc": {
         "path": "protoc",

@@ -18,6 +18,8 @@
 #include <iostream>
 #include <thread>
 
+#include "version.h>"
+
 using namespace std;
 using namespace xassets::web;
 using namespace xassets::config;
@@ -31,7 +33,6 @@ static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
   return succeeded;
 }
 // 触发crash来测试
-
 
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
@@ -58,7 +59,6 @@ int main(int argc, char** argv) {
       "/tmp");  // minidump文件写入到的目录
   google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
                                        true, -1);
-
 
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
   auto max_size = confGbl.GetLogSize();

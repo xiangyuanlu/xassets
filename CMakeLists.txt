@@ -5,6 +5,34 @@ project(Xbro)
 add_executable(${TARGET_NAME})
 
 
+set(COMMIT_HASH "")
+set(BRANCH_NAME "")
+find_package(Git QUIET)
+if(GIT_FOUND)
+execute_process(
+    COMMAND ${GIT_EXECUTABLE} log -1 --pretty=format:%H
+    OUTPUT_VARIABLE COMMIT_HASH
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+)
+execute_process(
+    COMMAND ${GIT_EXECUTABLE} symbolic-ref --short -q HEAD
+    OUTPUT_VARIABLE BRANCH_NAME
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+)
+endif()
+message(STATUS "Git version is ${BRANCH_NAME}:${COMMIT_HASH}")
+
+
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/version.h.tmpl
+  ${CMAKE_CURRENT_SOURCE_DIR}/version.h
+  @ONLY
+  )
+
 find_package(PkgConfig REQUIRED)
 pkg_search_module(PKG_BREAKPAD REQUIRED  "breakpad")
 

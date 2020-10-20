@@ -10,79 +10,39 @@ using namespace nlohmann;
 using namespace xassets::util;
 
 void getNetwork(request& req, response& res) {
-  json rJs;
-  json data;
-  bool bRet = false;
-  do {
-    if (access("/etc/network/interfaces", F_OK) != 0) {
-      break;
-    }
+  string ipJs = Exec::Run("ip -j addr");
 
-    string result = Exec::Run("cat /etc/network/interfaces");
-    if (result.size() == 0) {
-      break;
-    }
-    vector<string> vctResult = UtilString::splitString(result, "auto ");
+  json jsIP = json::parse(ipJs);
 
-    if (vctResult.size() < 2) {
-      break;
-    }
-    for (auto& ethString : vctResult) {
-      string sInterfaceId = "";
-      string address = "";
-      string netmask = "";
-      string gateway = "";
+  json jsResp;
 
-      //非eth0 eth1的内容，不采用
-      if (ethString.find("eth0") == string::npos &&
-          ethString.find("eth1") == string::npos) {
-        continue;
-      }
-      //分析每一行内容
-      vector<string> vctEthString = UtilString::splitString(ethString, "\n");
-      for (int idx = 0; idx < vctEthString.size(); idx++) {
-        string tempString = vctEthString[idx];
-        if (tempString.find("eth0") != string::npos) {
-          sInterfaceId = "eth0";
-        } else if (tempString.find("eth1") != string::npos) {
-          sInterfaceId = "eth1";
+  if (jsIP.size() > 0) {
+    jsResp["error_code"] = "00";
+    jsResp["error_msg"] = "Okay";
+
+    json jsData;
+
+    for (int i = 0; i < jsIP.size(); i++) {
+      string linkType = jsIP[i]["link_type"];
+      if (linkType == "ether") {
+        json jsEth;
+        string ifname = jsIP[i]["ifname"];
+        jsEth["name"] = ifname;
+        jsEth["mac"] = jsIP[i]["address"];
+        if (jsIP[i]["addr_info"].size() > 0) {
+          jsEth["ip"] = jsIP[i]["addr_info"][0]["local"];
+          jsEth["mask"] = "255.255.255.0";
         }
-
-        //以下的判断，都是基于先判断是否存在#，再判断正常存在
-        auto getParam = [&](const string& patten, string& result) {
-          if (tempString.find("#" + patten + " ") != string::npos) {
-            result = "";
-          } else if (tempString.find(patten + " ") != string::npos) {
-            result = UtilString::splitString(tempString, patten + " ")[0];
-          }
-        };
-
-        getParam("address", address);
-        getParam("netmask", netmask);
-        getParam("gateway", gateway);
+        jsData.push_back(jsEth);
       }
-      string sHwaddr =
-          Exec::Run("ifconfig -a " + sInterfaceId +
-                    " | grep HWaddr | awk -F 'HWaddr ' '{print $2}'");
-
-      json ethJs;
-      ethJs["name"] = sInterfaceId;
-      ethJs["mac"] = sHwaddr;
-      ethJs["ip"] = address;
-      ethJs["mask"] = netmask;
-      ethJs["gateway"] = gateway;
-      data.push_back(ethJs);
     }
-    bRet = true;
-    rJs["data"] = data;
-    rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
-  } while (false);
-  if (!bRet) {
-    rJs["error_code"] = "99";
-    rJs["error_msg"] = "Failed";
+
+    jsResp["data"] = jsData;
+  } else {
+    jsResp["error_code"] = "99";
+    jsResp["error_msg"] = "Failed";
   }
-  res.set_status_and_content(status_type::ok, rJs.dump(),
+  res.set_status_and_content(status_type::ok, jsResp.dump(),
                              req_content_type::json);
 }
 

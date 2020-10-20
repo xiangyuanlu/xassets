@@ -7,6 +7,7 @@ add_executable(${TARGET_NAME})
 
 set(COMMIT_HASH "")
 set(BRANCH_NAME "")
+set(TAG_NAME "")
 find_package(Git QUIET)
 if(GIT_FOUND)
 execute_process(
@@ -23,8 +24,15 @@ execute_process(
     ERROR_QUIET
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 )
+execute_process(
+    COMMAND ${GIT_EXECUTABLE} describe --tags HEAD
+    OUTPUT_VARIABLE TAG_NAME
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+)
 endif()
-message(STATUS "Git version is ${BRANCH_NAME}:${COMMIT_HASH}")
+message(STATUS "Git version is ${BRANCH_NAME}:${COMMIT_HASH}:${TAG_NAME}")
 
 
 configure_file(

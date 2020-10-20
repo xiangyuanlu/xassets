@@ -53,7 +53,12 @@ void getNetwork(request& req, response& res) {
           if (tempString.find("#" + patten + " ") != string::npos) {
             result = "";
           } else if (tempString.find(patten + " ") != string::npos) {
-            result = UtilString::splitString(tempString, patten + " ")[0];
+              vector tv = UtilString::splitString(tempString, patten + " ");
+              if (tv.size()>0) {
+                  result = tv[0];
+              } else {
+                  result = "";
+              }
           }
         };
 

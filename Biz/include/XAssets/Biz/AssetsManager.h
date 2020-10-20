@@ -15,6 +15,8 @@ namespace xassets {
 namespace biz {
 
 class AssetsManager {
+  friend class AssetStrip;
+
  public:
   static AssetsManager& GetInstance();
 

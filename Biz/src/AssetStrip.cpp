@@ -1,5 +1,6 @@
 
 #include <XAssets/Biz/AssetStrip.h>
+#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigStrip.h>
 
@@ -139,6 +140,13 @@ int AssetStrip::DO() {
         }
         for (int i = 0; i < UNum; i++) {
           etags[i] = make_shared<ETag>(i);
+        }
+
+        {
+          auto& am = AssetsManager::GetInstance();
+
+          std::unique_lock<mutex> lk(am.mtxStrip);
+          am.mapStripESN[esn] = shared_from_this();
         }
         state = QueryUStatus;
       }

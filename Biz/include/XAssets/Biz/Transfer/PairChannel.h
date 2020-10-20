@@ -42,6 +42,7 @@ class PairChannel : public Channel {
   void RemovePeriod(shared_ptr<Transaction> trans);
 
  private:
+  int workPortIndex = 0;
   std::string port1;
   std::string port2;
   std::string id;
@@ -50,6 +51,7 @@ class PairChannel : public Channel {
   int running;  //
   std::shared_ptr<SerialPort> serialPorts[2];
 
+  int portNice[256];
   std::mutex mtxAllReqs;
   shared_ptr<Request> reqs[256];
 

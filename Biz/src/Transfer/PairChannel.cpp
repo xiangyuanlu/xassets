@@ -128,6 +128,7 @@ void PairChannel::recvLoop(int index) {
 
       int length = serialPorts[index]->Read(buffer, 128);
 
+      if (workPortIndex != index) continue;
       if (length <= 0) {
         if (frmLen >= 5) {
           auto crc =
@@ -204,11 +205,23 @@ void PairChannel::workLoop() {
 shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   auto req = make_shared<Request>(addr, cmd, reg, num);
 
-  serialPorts[0]->Write(req->frm, req->frmLen);
+  if (portNice[addr] <= 0 && (serialPorts[1] != nullptr)) {
+    workPortIndex = 1;
+    serialPorts[1]->Write(req->frm, req->frmLen);
+  } else {
+    workPortIndex = 0;
+    serialPorts[0]->Write(req->frm, req->frmLen);
+  }
 
   setReq(addr, req);
 
-  return req->Wait(300);
+  auto resp = req->Wait(300);
+
+  if (resp == nullptr) {
+    portNice[addr] = !portNice[addr];
+  }
+
+  return resp;
 }
 
 shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,

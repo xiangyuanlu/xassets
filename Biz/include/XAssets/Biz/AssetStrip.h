@@ -5,10 +5,10 @@
 #include <XAssets/Biz/Transfer/Transaction.h>
 
 #include <cinatra/nlohmann_json.hpp>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <vector>
-
 using namespace std;
 using namespace xassets::biz::transfer;
 using json = nlohmann::json;
@@ -24,7 +24,8 @@ enum StripState {
   CheckUChange,
 };
 
-class AssetStrip : public Transaction {
+class AssetStrip : public Transaction,
+                   std::enable_shared_from_this<AssetStrip> {
  public:
   AssetStrip(int index, int addr, int tryCnt, string esn, string name,
              string version,

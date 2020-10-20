@@ -64,7 +64,7 @@ AssetsManager::AssetsManager() {
     }
     auto strip =
         make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
-    mapStripESN[esn] = strip;
+    // mapStripESN[esn] = strip;
     mapStripID[chan->ID() + ":" + std::to_string(addr)] = strip;
   }
 

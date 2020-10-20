@@ -64,14 +64,6 @@ string ConfigGlobal::GetWebIP() {
   return itm.as<string>();
 }
 
-string ConfigGlobal::GetVersion() {
-    auto itm = nodeYml["version"];
-    if (itm.IsNull()) {
-        return "V1.0";
-    }
-    return itm.as<string>();
-}
-
 int ConfigGlobal::GetMode() {
   auto itm = nodeYml["mode"];
   if (itm.IsNull()) {

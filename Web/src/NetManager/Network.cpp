@@ -66,9 +66,11 @@ void getNetwork(request& req, response& res) {
         getParam("netmask", netmask);
         getParam("gateway", gateway);
       }
-      string sHwaddr =
-          Exec::Run("ifconfig -a " + sInterfaceId +
-                    " | grep HWaddr | awk -F 'HWaddr ' '{print $2}'");
+      string sHwaddr = Exec::Run("ifconfig -a " + sInterfaceId + " | grep HWaddr | awk -F 'HWaddr ' '{print $2}'");
+      auto pos = sHwaddr.find(" ");
+      if (pos != 0 && pos != string::npos) {
+          sHwaddr = sHwaddr.substr(0, pos);
+      }
 
       json ethJs;
       ethJs["name"] = sInterfaceId;

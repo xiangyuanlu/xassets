@@ -64,7 +64,8 @@ AssetsManager::AssetsManager() {
     }
     auto strip =
         make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
-    // mapStripESN[esn] = strip;
+    EnableCollect(chan, strip, true);
+
     mapStripID[chan->ID() + ":" + std::to_string(addr)] = strip;
   }
 
@@ -142,22 +143,60 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
         make_shared<AssetStrip>(0, addr, 3, "", name, version, "", channel);
     mapStripID[stripID] = strip;
 
+    EnableCollect(channel, strip, true);
+
     ConfigPort::GetInstance().UpdatePair(channel->ID());
   }
 
   return 0;
 }
 
+int AssetsManager::EnableCollect(shared_ptr<Channel> chan,
+                                 shared_ptr<AssetStrip> strip, bool enable) {
+  if (chan != nullptr) {
+    auto pc = std::dynamic_pointer_cast<PairChannel>(chan);
+    if (pc != nullptr) {
+      if (enable) {
+        pc->AddPeriod(strip);
+      } else {
+        pc->RemovePeriod(strip);
+      }
+    }
+  }
+}
 int AssetsManager::EnableCollect(const vector<string>& strips, bool enable) {
   std::unique_lock<mutex> lk(mtxStrip);
 
   for (auto s : strips) {
     for (auto itm : mapStripID) {
       if (itm.second->ESN() == s) {
-        itm.second->EnableCollect(enable);
+        EnableCollect(itm.second->Channel(), itm.second, enable);
+
         break;
       }
     }
+  }
+
+  return 0;
+}
+
+int AssetsManager::DeleteStrips(const vector<string>& strips) {
+  std::unique_lock<mutex> lk(mtxStrip);
+
+  std::vector<string> stripsID;
+
+  for (auto s : strips) {
+    for (auto itm : mapStripID) {
+      if (itm.second->ESN() == s) {
+        stripsID.push_back(itm.first);
+        break;
+      }
+    }
+  }
+
+  for (auto id : stripsID) {
+    // mapStripID[id]->EnableCollect(false);
+    mapStripID.erase(id);
   }
 
   return 0;

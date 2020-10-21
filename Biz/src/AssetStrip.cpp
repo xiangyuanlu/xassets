@@ -25,12 +25,8 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
     index =
         ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
   }
-  if (channel != nullptr) {
-    if (auto pc = dynamic_pointer_cast<PairChannel>(channel)) {
-      pc->AddPeriod(shared_ptr<Transaction>(this));
-    }
-  }
 }
+void AssetStrip::Dispose() {}
 
 json AssetStrip::ToJson() {
   json j;
@@ -96,7 +92,7 @@ json AssetStrip::JsonDetial() {
 
 string AssetStrip::ESN() { return esn; }
 
-void AssetStrip::EnableCollect(bool enable) { collection = (enable ? 0 : 1); }
+shared_ptr<Channel> AssetStrip::Channel() { return channel; }
 vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
 

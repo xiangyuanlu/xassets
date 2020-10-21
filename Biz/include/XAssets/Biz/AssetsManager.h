@@ -27,7 +27,11 @@ class AssetsManager {
   int AddStrip(const string& com1, const string& com2, int addr, string name,
                string version);
 
+  int EnableCollect(shared_ptr<Channel> chan, shared_ptr<AssetStrip> strip,
+                    bool enable);
   int EnableCollect(const vector<string>& strips, bool enable);
+
+  int DeleteStrips(const vector<string>& strips);
 
  private:
   mutex mtxChannel;

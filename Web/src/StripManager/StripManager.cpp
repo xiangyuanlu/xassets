@@ -47,6 +47,22 @@ void handleStrip(request& req, response& res) {
                                req_content_type::json);
 
   } else if (method == method_name(DEL)) {
+    auto jsReq = json::parse(req.body());
+
+    vector<string> esns;
+
+    auto jsesns = jsReq["esn"];
+    for (int i = 0; i < jsesns.size(); i++) {
+      esns.push_back(jsesns[i].get<string>());
+    }
+    auto& mng = AssetsManager::GetInstance();
+
+    mng.DeleteStrips(esns);
+    json js;
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
   }
 }
 

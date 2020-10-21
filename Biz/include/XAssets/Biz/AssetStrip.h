@@ -9,6 +9,7 @@
 #include <iostream>
 #include <memory>
 #include <vector>
+
 using namespace std;
 using namespace xassets::biz::transfer;
 using json = nlohmann::json;
@@ -29,6 +30,7 @@ class AssetStrip : public Transaction {
              string version,
              string insMod,  // instal mode
              shared_ptr<transfer::Channel> channel);
+  void Dispose();
 
  public:
   json ToJson();
@@ -36,8 +38,7 @@ class AssetStrip : public Transaction {
 
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
-
-  void EnableCollect(bool enable);
+  shared_ptr<transfer::Channel> Channel();
 
  protected:
   int DO() override;

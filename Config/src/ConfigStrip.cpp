@@ -125,5 +125,22 @@ int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
   return 0;
 }
 
+int ConfigStrip::DeleteStrip(int index) {
+  if (index <= 0) return 0;
+  index--;
+  bool changed = false;
+  auto pNode = nodeYml["strips"];
+
+  pNode[index]["id"] = 0;
+
+  pNode[index]["esn"] = "";
+
+  pNode[index]["inst"] = "";
+  pNode[index]["ver"] = "";
+  changed = true;
+
+  return 0;
+}
+
 }  // namespace config
 }  // namespace xassets

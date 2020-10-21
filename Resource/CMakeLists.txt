@@ -27,7 +27,9 @@ cmrc_add_resource_library(
     misc
     PREFIX
     misc
-    "misc/S30bond.sh"
+    "misc/S30bond"
+    "misc/interfaces_bond"
+    "misc/interfaces_normal"
     )
 
   

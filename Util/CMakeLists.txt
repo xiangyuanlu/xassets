@@ -3,7 +3,7 @@ set(TARGET_NAME util)
 add_library(${TARGET_NAME})
 
 
-target_include_directories(${TARGET_NAME} PUBLIC "include")
+target_include_directories(${TARGET_NAME} PUBLIC "include"  "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/cinatra/include")
 target_sources(${TARGET_NAME} PRIVATE 
 "src/SerialPort.cpp"
 "src/CRC16.cpp"
@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/Exec.cpp"
 "src/Time.cpp"
 "src/UtilString.cpp"
+"src/Network.cpp"
 )
 
 

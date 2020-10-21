@@ -19,7 +19,7 @@ void handleSystem(request &req, response &res) {
         string model = "FAU-A3000-I0404-Dx";        //设备型号
         string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
         string sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print $2}'");  //操作系统版本
-        string sw_version = tag_name.substr(0, tag_name.rfind("-"));   //应用软件版本
+        string sw_version = tag_name.substr(0, tag_name.rfind("-1-"));   //应用软件版本
 
         json data;
         data["model"] = model;

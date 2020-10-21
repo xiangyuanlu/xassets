@@ -44,6 +44,7 @@ json AssetStrip::ToJson() {
   j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
   j["comm_status"] = 0;
+  j["collect_status"] = collection;
   j["time"] = std::time(nullptr);
   return j;
 }
@@ -94,6 +95,7 @@ json AssetStrip::JsonDetial() {
 
 string AssetStrip::ESN() { return esn; }
 
+void AssetStrip::EnableCollect(bool enable) { collection = (enable ? 0 : 1); }
 vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
 
@@ -104,6 +106,10 @@ vector<shared_ptr<ETag>> AssetStrip::GetTags() {
 }
 
 int AssetStrip::DO() {
+  if (collection != 0) {
+    std::this_thread::sleep_for(10ms);
+    return 0;
+  }
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
   switch (state) {

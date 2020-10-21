@@ -147,5 +147,20 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
 
   return 0;
 }
+
+int AssetsManager::EnableCollect(const vector<string>& strips, bool enable) {
+  std::unique_lock<mutex> lk(mtxStrip);
+
+  for (auto s : strips) {
+    for (auto itm : mapStripID) {
+      if (itm.second->ESN() == s) {
+        itm.second->EnableCollect(enable);
+        break;
+      }
+    }
+  }
+
+  return 0;
+}
 }  // namespace biz
 }  // namespace xassets

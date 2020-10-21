@@ -38,6 +38,8 @@ class AssetStrip : public Transaction {
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
 
+  void EnableCollect(bool enable);
+
  protected:
   int DO() override;
 
@@ -51,6 +53,8 @@ class AssetStrip : public Transaction {
   string version;
   string insMod;  // instal mode
   shared_ptr<transfer::Channel> channel;
+
+  int collection = 0;  // 0 collect 1,stop
 
  private:
   StripState state = QueryESN;

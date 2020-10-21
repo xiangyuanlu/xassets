@@ -1,24 +1,131 @@
 #include <XAssets/Web/NetManager/IpBond.h>
-
+#include <XAssets/Util/Exec.h>
+#include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Util/UtilString.h>
+#include <XAssets/Util/Network.h>
+#include <cmrc/cmrc.hpp>
 #include <cinatra/nlohmann_json.hpp>
+
+#include <fcntl.h>
 #include <fstream>
+#include <thread>
 
+using namespace std;
+using namespace xassets::util;
 using namespace nlohmann;
-void handleIpBondStatus(request& req, response& res) {
-  json jsResp;
-  jsResp["error_code"] = "00";
-  jsResp["error_msg"] = "Okay";
-  jsResp["switch"] = 0;
-  res.set_status_and_content(status_type::ok, jsResp.dump(),
-                             req_content_type::json);
+
+CMRC_DECLARE(script);
+CMRC_DECLARE(misc);
+
+void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
+    json rJs;
+    if (req.get_method() == "GET") {//获取ip bond 状态
+        string result = Exec::Run("ip r s | grep default");
+        if (result.find("bond") != string::npos) {
+            rJs["switch"] = 1;
+        } else {
+            rJs["switch"] = 0;
+        }
+        rJs["error_code"] = "00";
+        rJs["error_msg"] = "Seccessed";
+        res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+        return;
+    }
+
+    //设置ip bond开启或关闭
+    auto tv = req.get_query_value("switch");
+    string temp = string(tv.begin(), tv.end());
+    int req_sw = atoi(temp.c_str());
+    int cur_sw = Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1 : 0;
+    if (req_sw == cur_sw) {
+        rJs["error_code"] = "00";
+        rJs["error_msg"] = "Seccessed";
+        res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+        return;
+    }
+
+    auto checkFile = [&](const string& srcPath, const string& dstPath) {
+        if (access(dstPath.c_str(), F_OK) != 0) {
+            auto fs = cmrc::misc::get_filesystem();
+            auto cfgMisc = fs.open(srcPath.c_str());
+            int fd = open(dstPath.c_str(), O_RDWR | O_CREAT, 0660);
+            if (fd >= 0) {
+                int r = write(fd, cfgMisc.cbegin(), cfgMisc.size());
+                close(fd);
+            }
+        }
+    };
+
+    if (req_sw == 1) {//切换到bond
+        checkFile("script/S30bond", "/etc/init.d/S30bond");
+        Exec::Run("chmod +x /etc/init.d/S30bond");
+
+        checkFile("script/interfaces_bond", "/etc/network/interfaces_bond");
+        Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
+    } else if (req_sw == 0) {//切换到normal
+        Exec::Run("rm -rf /etc/init.d/S30bond");
+        Exec::Run("rm -rf /etc/network/interfaces_normal");
+        checkFile("script/interfaces_normal", "/etc/network/interfaces_normal");
+        Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
+    } else {
+        rJs["error_code"] = "99";
+        rJs["error_msg"] = "Failed";
+        res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+        return;
+    }
+
+    //等待超时再重启
+    auto rebootHandler = [&]() {
+        std::this_thread::sleep_for(std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
+        system("reboot");
+    };
+    std::thread rebootThread(rebootHandler);
+    rebootThread.join();
+
+    rJs["error_code"] = "00";
+    rJs["error_msg"] = "Seccessed";
+    res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
 }
 
-void handleIpBond(request& req, response& res) {
-  res.set_status_and_content(status_type::ok, "hello world");
+void handleIpBond(cinatra::request &req, cinatra::response &res) {
+    json rJs;
+    json data;
+    if (req.get_method() == "GET") {
+        data["name"] = "bond0";
+        data["ip"] = Network::GetIpByName("bond0");
+        data["mask"] = Network::GetMaskByName("bond0");
+        data["gateway"] = Network::GetGatewayName("bond0");
+        data["mac"] = Network::GetMacByName("bond0");
+        rJs["data"] = data;
+        rJs["error_code"] = "00";
+        rJs["error_msg"] = "Seccessed";
+        res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+        return;
+    } else {
+        auto sv = req.body();
+        string bodyStr = string(sv.begin(), sv.end());
+        json body = nlohmann::json::parse(bodyStr.c_str());
+        try {
+            string sInterfaceId = "bond0";
+            string address = body["ip"];
+            string netmask = body["mask"];
+            string gateway = body["gateway"];
+            if (Network::SetNetwork(sInterfaceId, address, netmask, gateway)) {
+                rJs["error_code"] = "00";
+                rJs["error_msg"] = "Seccessed";
+                res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+                return;
+            }
+        } catch (const std::exception &e) {
+        }
+
+        rJs["error_code"] = "99";
+        rJs["error_msg"] = "Failed";
+        res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+    }
 }
 
-void InitHttpIpBond(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, PUT>("/api/v1/network/ipbonding/status",
-                                     handleIpBondStatus);
-  server->set_http_handler<GET, PUT>("api/v1/network/ipbonding", handleIpBond);
+void InitHttpIpBond(std::shared_ptr <cinatra::http_server> server) {
+    server->set_http_handler<cinatra::GET, cinatra::PUT>("/api/v1/network/ipbonding/status", handleIpBondStatus);
+    server->set_http_handler<cinatra::GET, cinatra::PUT>("/api/v1/network/ipbonding", handleIpBond);
 }

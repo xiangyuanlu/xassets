@@ -18,8 +18,7 @@ namespace biz {
 enum StripState {
   IDLE,
   QueryESN,
-  QueryVersion,
-  QueryUNum,
+  QueryInfo,
   QueryUStatus,
   CheckUChange,
 };
@@ -59,7 +58,7 @@ class AssetStrip : public Transaction {
  private:
   StripState state = QueryESN;
   int UNum = -1;  // U number
-
+  int timeout = 0;
   shared_ptr<ETag> etags[64] = {nullptr};
 };
 }  // namespace biz

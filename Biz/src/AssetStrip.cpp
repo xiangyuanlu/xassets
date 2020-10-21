@@ -43,8 +43,9 @@ json AssetStrip::ToJson() {
   j["standby_port"] = std::get<1>(portInfo);
   j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
-  j["comm_status"] = 0;
+  j["comm_status"] = timeout > 3 ? 1 : 0;
   j["collect_status"] = collection;
+  j["instal_mode"] = insMod == "U" ? "上安装" : "下安装";
   j["time"] = std::time(nullptr);
   return j;
 }
@@ -117,16 +118,29 @@ int AssetStrip::DO() {
 
       auto resp = pc->Query(addr, ModbusReadBytes, 0x200, 10);
       if (resp != nullptr) {
+        timeout = 0;
         esn = resp->GetString();
         SPDLOG_DEBUG("QueryESN:{0}:{1} esn:{2}", channel->ID(), addr, esn);
-        state = QueryVersion;
+        state = QueryInfo;
+      } else {
+        timeout++;
       }
     } break;
-    case QueryVersion: {  // query version
+    case QueryInfo: {  // query ,u ,version
 
-      auto resp = pc->Query(addr, ModbusReadBytes, 0x04, 1);
+      auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 7);
       if (resp != nullptr) {
-        auto verNum = resp->GetUint16(0);
+        timeout = 0;
+
+        UNum = resp->GetUint16(0);
+        if (UNum > 64) {
+          UNum = 64;
+        }
+        for (int i = 0; i < UNum; i++) {
+          etags[i] = make_shared<ETag>(i);
+        }
+
+        auto verNum = resp->GetUint16(1);
         switch (verNum >> 8) {
           case 0x3c:
             version = "4.6." + to_string(verNum & 0xff);
@@ -138,26 +152,24 @@ int AssetStrip::DO() {
             version = "4.6." + to_string(verNum & 0xff);
             break;
         }
-        SPDLOG_DEBUG("QueryVersion:{0}:{1} esn:{2} ver:{3}", channel->ID(),
-                     addr, esn, version);
-        state = QueryUNum;
-        ConfigStrip::GetInstance().UpdateStrip(index, esn, "U", version);
-      }
-    } break;
-    case QueryUNum: {  // U num
 
-      auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 1);
-      if (resp != nullptr) {
-        UNum = resp->GetUint16(0);
-        if (UNum > 64) {
-          UNum = 64;
+        auto insV = resp->GetUint16(6);
+
+        if (insV == 0xeeee) {
+          insMod = "U";
+        } else if (insV == 0x1111) {
+          insMod = "L";
+        } else {
+          insMod = "";
         }
-        for (int i = 0; i < UNum; i++) {
-          etags[i] = make_shared<ETag>(i);
-        }
-        SPDLOG_DEBUG("QueryUNum:{0}:{1} esn:{2} U:{3}", channel->ID(), addr,
-                     esn, UNum);
+        SPDLOG_DEBUG("QueryInfo:{0}:{1} esn:{2} ver:{3} ins:{4}", channel->ID(),
+                     addr, esn, version, insMod);
+
         state = QueryUStatus;
+
+        ConfigStrip::GetInstance().UpdateStrip(index, esn, insMod, version);
+      } else {
+        timeout++;
       }
     } break;
     case QueryUStatus: {
@@ -174,7 +186,7 @@ int AssetStrip::DO() {
           auto resp =
               pc->Query(addr, 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
           if (resp != nullptr) {
-            // std::cout << resp->Dump() << std::endl << std::endl;
+            timeout = 0;
             for (int i = 0; i < qNum; i++) {
               auto tag = etags[index * BulkNum + i];
               if (tag != nullptr) {
@@ -184,11 +196,13 @@ int AssetStrip::DO() {
                     resp->GetUint16(4 + i * 5));
               }
             }
+          } else {
+            timeout++;
           }
         } else {
           auto resp = pc->Query(addr, 4, 0 + index * 4 * BulkNum, qNum * 4);
           if (resp != nullptr) {
-            // std::cout << resp->Dump() << std::endl << std::endl;
+            timeout = 0;
             for (int i = 0; i < qNum; i++) {
               auto tag = etags[index * BulkNum + i];
               if (tag != nullptr) {
@@ -197,6 +211,8 @@ int AssetStrip::DO() {
                     resp->GetUint16(2 + i * 4), resp->GetUint16(3 + i * 4), 0);
               }
             }
+          } else {
+            timeout++;
           }
         }
 
@@ -208,6 +224,7 @@ int AssetStrip::DO() {
     case CheckUChange: {
       auto resp = pc->Query(addr, 02, 0x100, UNum);
       if (resp != nullptr) {
+        timeout = 0;
         for (int index = 0; index < UNum; index++) {
           if (resp->GetBit(index)) {  // etag changed
             auto tag = etags[index];
@@ -221,6 +238,8 @@ int AssetStrip::DO() {
             }
           }
         }
+      } else {
+        timeout++;
       }
     } break;
     default:

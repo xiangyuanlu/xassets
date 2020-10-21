@@ -27,7 +27,6 @@ cmrc_add_resource_library(
     misc
     PREFIX
     misc
-    "misc/example.txt"
     "misc/S30bond"
     "misc/interfaces_bond"
     "misc/interfaces_normal"

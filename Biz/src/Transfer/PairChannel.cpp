@@ -32,6 +32,7 @@ PairChannel::PairChannel(const string &master, const string &slave) {
   if (slave != "") {
     auto pt = ConfigPort::GetInstance().PortName(slave);
     id2 = std::get<0>(pt);
+
     serialPorts[1] = make_shared<SerialPort>(std::get<1>(pt));
     thread trdSlave(&PairChannel::recvLoop, this, 1);
     vcTrdHandle.push_back(trdSlave.native_handle());
@@ -61,6 +62,15 @@ PairChannel::~PairChannel() {
 }
 
 int PairChannel::Start() {
+  if (running <= 0) {
+    for (int i = 0; i < 2; i++) {
+      if (serialPorts[i] != nullptr) {
+        serialPorts[i]->SetBaudRate(9600);
+        serialPorts[i]->Open();
+      }
+    }
+  }
+
   running = 1;
   return 0;
 }
@@ -110,60 +120,47 @@ void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
+
   for (;;) {
-    if (running == 1) {
-      serialPorts[index]->SetBaudRate(9600);
-      serialPorts[index]->Open();
-      running = 2;
-    } else if (running == 0) {
-      serialPorts[index]->Close();
-      running = -1;
-    }
-    if (running == -1) {
+    if (running <= 0) {
       std::this_thread::sleep_for(10ms);
       continue;
     }
+    int length = serialPorts[index]->Read(buffer, 128);
 
-    if (running == 2) {  // serial already open
+    if (workPortIndex != index) continue;
+    if (length <= 0) {
+      if (frmLen >= 5) {
+        auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
 
-      int length = serialPorts[index]->Read(buffer, 128);
-
-      if (workPortIndex != index) continue;
-      if (length <= 0) {
-        if (frmLen >= 5) {
-          auto crc =
-              util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
-
-          if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
-              (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
-            auto req = getReq(frm[0]);
-            if (req != nullptr) {
-              req->Ack(frm, frmLen);
-            }
+        if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
+            (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+          auto req = getReq(frm[0]);
+          if (req != nullptr) {
+            req->Ack(frm, frmLen);
           }
         }
-        frmLen = 0;
-        continue;
       }
-      for (int i = 0; i < length; i++) {
-        frm[frmLen++] = buffer[i];
+      frmLen = 0;
+      continue;
+    }
+    for (int i = 0; i < length; i++) {
+      frm[frmLen++] = buffer[i];
 
-        if (frmLen >= sizeof(frm)) {
-          frmLen = 0;
-        }
+      if (frmLen >= sizeof(frm)) {
+        frmLen = 0;
+      }
 
-        if (frmLen >= 5) {
-          auto crc =
-              util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
+      if (frmLen >= 5) {
+        auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
 
-          if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
-              (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
-            auto req = getReq(frm[0]);
-            if (req != nullptr) {
-              req->Ack(frm, frmLen);
-            }
-            frmLen = 0;
+        if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
+            (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+          auto req = getReq(frm[0]);
+          if (req != nullptr) {
+            req->Ack(frm, frmLen);
           }
+          frmLen = 0;
         }
       }
     }
@@ -172,7 +169,7 @@ void PairChannel::recvLoop(int index) {
 
 void PairChannel::workLoop() {
   for (;;) {
-    if (running == 2) {
+    if (running == 1) {
       while (reqRealtime != nullptr) {
         serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
 
@@ -185,7 +182,7 @@ void PairChannel::workLoop() {
       }
     }
 
-    if (running == 2) {
+    if (running == 1) {
       unique_lock<mutex> lk(lstMtx);
 
       if (lstPeriod.empty() == false) {
@@ -205,7 +202,7 @@ void PairChannel::workLoop() {
 shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   auto req = make_shared<Request>(addr, cmd, reg, num);
 
-  if (portNice[addr] <= 0 && (serialPorts[1] != nullptr)) {
+  if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
     workPortIndex = 1;
     serialPorts[1]->Write(req->frm, req->frmLen);
   } else {

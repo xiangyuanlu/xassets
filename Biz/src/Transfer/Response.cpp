@@ -41,6 +41,12 @@ int Response::GetUint16(int index) {
 string Response::GetString() {
   if ((frame[1] & 0x80) != 0) return "";
   frame[3 + frame[2]] = '\0';
+  int cnt = frame[2] >> 1;
+  for (int i = 0; i < cnt; i++) {
+    char t = frame[3 + i * 2 + 1];
+    frame[3 + i * 2 + 1] = frame[3 + i * 2];
+    frame[3 + i * 2] = t;
+  }
   return string(frame + 3, frame[2]);
 }
 

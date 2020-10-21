@@ -48,7 +48,7 @@ class PairChannel : public Channel {
   std::string id;
   vector<pthread_t> vcTrdHandle;
 
-  int running;  //
+  int running = -1;  //
   std::shared_ptr<SerialPort> serialPorts[2];
 
   int portNice[256];

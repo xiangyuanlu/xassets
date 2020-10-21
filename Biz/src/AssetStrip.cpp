@@ -3,6 +3,7 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigStrip.h>
+#include <spdlog/spdlog.h>
 
 using namespace xassets::config;
 namespace xassets {
@@ -91,6 +92,8 @@ json AssetStrip::JsonDetial() {
   return js;
 }
 
+string AssetStrip::ESN() { return esn; }
+
 vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
 
@@ -105,14 +108,16 @@ int AssetStrip::DO() {
   auto rc = 0;
   switch (state) {
     case QueryESN: {  // query esn
+
       auto resp = pc->Query(addr, ModbusReadBytes, 0x200, 10);
       if (resp != nullptr) {
         esn = resp->GetString();
-        std::cout << esn << std::endl;
+        SPDLOG_DEBUG("QueryESN:{0}:{1} esn:{2}", channel->ID(), addr, esn);
         state = QueryVersion;
       }
     } break;
     case QueryVersion: {  // query version
+
       auto resp = pc->Query(addr, ModbusReadBytes, 0x04, 1);
       if (resp != nullptr) {
         auto verNum = resp->GetUint16(0);
@@ -127,11 +132,14 @@ int AssetStrip::DO() {
             version = "4.6." + to_string(verNum & 0xff);
             break;
         }
+        SPDLOG_DEBUG("QueryVersion:{0}:{1} esn:{2} ver:{3}", channel->ID(),
+                     addr, esn, version);
         state = QueryUNum;
         ConfigStrip::GetInstance().UpdateStrip(index, esn, "U", version);
       }
     } break;
     case QueryUNum: {  // U num
+
       auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 1);
       if (resp != nullptr) {
         UNum = resp->GetUint16(0);
@@ -141,17 +149,13 @@ int AssetStrip::DO() {
         for (int i = 0; i < UNum; i++) {
           etags[i] = make_shared<ETag>(i);
         }
-
-        {
-          auto& am = AssetsManager::GetInstance();
-
-          std::unique_lock<mutex> lk(am.mtxStrip);
-          am.mapStripESN[esn] = shared_from_this();
-        }
+        SPDLOG_DEBUG("QueryUNum:{0}:{1} esn:{2} U:{3}", channel->ID(), addr,
+                     esn, UNum);
         state = QueryUStatus;
       }
     } break;
     case QueryUStatus: {
+      SPDLOG_DEBUG("QueryUStatus:{0}", channel->ID());
       int leftNum = UNum;
       int index = 0;
       while (leftNum > 0) {
@@ -164,7 +168,7 @@ int AssetStrip::DO() {
           auto resp =
               pc->Query(addr, 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
           if (resp != nullptr) {
-            std::cout << resp->Dump() << std::endl << std::endl;
+            // std::cout << resp->Dump() << std::endl << std::endl;
             for (int i = 0; i < qNum; i++) {
               auto tag = etags[index * BulkNum + i];
               if (tag != nullptr) {
@@ -178,7 +182,7 @@ int AssetStrip::DO() {
         } else {
           auto resp = pc->Query(addr, 4, 0 + index * 4 * BulkNum, qNum * 4);
           if (resp != nullptr) {
-            std::cout << resp->Dump() << std::endl << std::endl;
+            // std::cout << resp->Dump() << std::endl << std::endl;
             for (int i = 0; i < qNum; i++) {
               auto tag = etags[index * BulkNum + i];
               if (tag != nullptr) {

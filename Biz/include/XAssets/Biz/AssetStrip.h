@@ -24,8 +24,7 @@ enum StripState {
   CheckUChange,
 };
 
-class AssetStrip : public Transaction,
-                   std::enable_shared_from_this<AssetStrip> {
+class AssetStrip : public Transaction {
  public:
   AssetStrip(int index, int addr, int tryCnt, string esn, string name,
              string version,
@@ -37,6 +36,7 @@ class AssetStrip : public Transaction,
   json JsonDetial();
 
   vector<shared_ptr<ETag>> GetTags();
+  string ESN();
 
  protected:
   int DO() override;

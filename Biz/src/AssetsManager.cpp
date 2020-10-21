@@ -83,16 +83,21 @@ AssetsManager& AssetsManager::GetInstance() {
 
 shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& esn) {
   unique_lock<mutex> lk(mtxStrip);
-  if (mapStripESN.count(esn)) {
-    return mapStripESN[esn];
+
+  shared_ptr<AssetStrip> strip = nullptr;
+  for (auto itm : mapStripID) {
+    if (itm.second->ESN() == esn) {
+      strip = itm.second;
+      break;
+    }
   }
-  return nullptr;
+  return strip;
 }
 
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   vector<shared_ptr<AssetStrip>> vectStrip;
 
-  for (auto itm : mapStripESN) {
+  for (auto itm : mapStripID) {
     vectStrip.push_back(itm.second);
   }
   return vectStrip;
@@ -125,7 +130,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     if (req == nullptr) {
       return -2;
     }
-    auto res = req->Wait(200);
+    auto res = req->Wait(300);
     if (res == nullptr) return -3;
 
     if (mapChannel.count(channel->ID()) == 0) {

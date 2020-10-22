@@ -19,6 +19,7 @@ namespace biz {
 enum StripState {
   IDLE,
   QueryESN,
+  QueryRID,
   QueryInfo,
   QueryUStatus,
   CheckUChange,
@@ -41,6 +42,9 @@ class AssetStrip : public Transaction {
 
   int Collection(bool enable);
 
+  bool Match(const string& pPort, const string& sPort, const string& cSts,
+             const string& addr);
+
  protected:
   int DO() override;
 
@@ -49,7 +53,8 @@ class AssetStrip : public Transaction {
   int index;
   int addr;
   int tryCnt;
-  string esn;
+  string esn;  // strip id
+  string rid;  // assets id
   string name;
   string version;
   string insMod;  // instal mode

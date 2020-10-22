@@ -39,6 +39,7 @@ json AssetStrip::ToJson() {
 
   auto portInfo = channel->PortInfo();
   j["esn"] = esn;
+  j["rid"] = rid;
   j["name"] = name;
   j["protocol_v"] = "V" + version;
   j["primary_port"] = std::get<0>(portInfo);
@@ -56,7 +57,7 @@ json AssetStrip::JsonDetial() {
   json js;
 
   json jsBase;
-  jsBase["id"] = esn;
+  jsBase["id"] = rid;
   jsBase["name"] = name;
   jsBase["type"] = 0;
   auto port = channel->PortInfo();
@@ -123,6 +124,28 @@ vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   return vect;
 }
 
+bool AssetStrip::Match(const string& pPort, const string& sPort,
+                       const string& cSts, const string& addrTxt) {
+  if (pPort != "" || sPort != "") {
+    auto portInfo = channel->PortInfo();
+    if (pPort != "" && pPort != std::get<0>(portInfo)) return false;
+
+    if (sPort != "" && sPort != std::get<1>(portInfo)) return false;
+  }
+
+  if (cSts == "true") {
+    if (collection != 0) return false;
+  } else if (cSts == "false") {
+    if (collection != 1) return false;
+  }
+
+  if (addrTxt != "") {
+    if (std::to_string(addr) != addrTxt) return false;
+  }
+
+  return true;
+}
+
 int AssetStrip::DO() {
   if (collection != 0) {
     std::this_thread::sleep_for(10ms);
@@ -137,11 +160,24 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         esn = resp->GetString();
-        state = QueryInfo;
+
+        state = QueryRID;
       } else {
         timeout++;
       }
     } break;
+    case QueryRID: {
+      auto resp = pc->Query(addr, ModbusReadBytes, 0x250, 10);
+      if (resp != nullptr) {
+        timeout = 0;
+        rid = resp->GetString();
+
+        state = QueryInfo;
+      } else {
+        timeout++;
+      }
+      break;
+    }
     case QueryInfo: {  // query ,u ,version
 
       auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 7);
@@ -264,8 +300,6 @@ int AssetStrip::DO() {
   }
 
   return rc;
-
-  return 0;
 }
 }  // namespace biz
 }  // namespace xassets

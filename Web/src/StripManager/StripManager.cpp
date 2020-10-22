@@ -15,8 +15,16 @@ void handleStrip(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
+    // primary_port=&standby_port=&collect_status=&device_addr=
+
+    auto pPort = string(req.get_query_value("primary_port"));
+    auto sPort = string(req.get_query_value("standby_port"));
+    auto cSts = string(req.get_query_value("collect_status"));
+    auto devAddr = string(req.get_query_value("device_addr"));
+
     json jsList;
-    auto strips = AssetsManager::GetInstance().GetStrips();
+    auto strips =
+        AssetsManager::GetInstance().GetStrips(pPort, sPort, cSts, devAddr);
 
     for (auto s : strips) {
       jsList.push_back(s->ToJson());

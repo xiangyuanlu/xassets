@@ -104,6 +104,22 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   return vectStrip;
 }
 
+vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips(const string& pPort,
+                                                        const string& sPort,
+                                                        const string& cSts,
+                                                        const string& addr) {
+  vector<shared_ptr<AssetStrip>> vectStrip;
+
+  for (auto itm : mapStripID) {
+    auto strip = itm.second;
+
+    if (strip->Match(pPort, sPort, cSts, addr)) {
+      vectStrip.push_back(strip);
+    }
+  }
+  return vectStrip;
+}
+
 int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
                             string name, string version) {
   shared_ptr<Channel> channel = nullptr;

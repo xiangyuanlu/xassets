@@ -22,7 +22,10 @@ class Config {
 
   void Save();
 
+  void FileChange();
+
  protected:
+  bool fileChanged = false;
   string fullPath;
   YAML::Node nodeYml;
   std::mutex mtxFile;

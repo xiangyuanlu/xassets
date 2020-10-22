@@ -38,8 +38,8 @@ class PairChannel : public Channel {
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
   void AddRealWork(shared_ptr<Transaction> trans);
-  void AddPeriod(shared_ptr<Transaction> trans);
-  void RemovePeriod(shared_ptr<Transaction> trans);
+  void AddPeriod(weak_ptr<Transaction> trans);
+  void RemovePeriod(weak_ptr<Transaction> trans);
 
  private:
   int workPortIndex = 0;
@@ -60,8 +60,8 @@ class PairChannel : public Channel {
   shared_ptr<Request> reqRealtime;
 
   std::mutex lstMtx;
-  std::list<shared_ptr<Transaction>> lstPeriod;  // period query
-  std::list<shared_ptr<Transaction>> lstFault;   // fault query
+  std::list<weak_ptr<Transaction>> lstPeriod;  // period query
+  std::list<weak_ptr<Transaction>> lstFault;   // fault query
 
  private:
   shared_ptr<Request> getReq(int addr);

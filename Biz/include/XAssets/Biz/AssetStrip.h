@@ -38,7 +38,8 @@ class AssetStrip : public Transaction {
 
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
-  shared_ptr<transfer::Channel> Channel();
+
+  int Collection(bool enable);
 
  protected:
   int DO() override;
@@ -54,12 +55,12 @@ class AssetStrip : public Transaction {
   string insMod;  // instal mode
   shared_ptr<transfer::Channel> channel;
 
-  int collection = 0;  // 0 collect 1,stop
+  int collection = -1;  // 0 collect 1,stop
 
  private:
   StripState state = QueryESN;
   int UNum = -1;  // U number
-  int timeout = 0;
+  int timeout = 5;
   shared_ptr<ETag> etags[64] = {nullptr};
 };
 }  // namespace biz

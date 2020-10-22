@@ -26,7 +26,13 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
         ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
   }
 }
-void AssetStrip::Dispose() {}
+void AssetStrip::Dispose() {
+  collection = 1;
+
+  ConfigStrip::GetInstance().DeleteStrip(index);
+  SPDLOG_DEBUG("strip delete: id:[{0}:{1}] esn:[{2}]", channel->ID(), addr,
+               esn);
+}
 
 json AssetStrip::ToJson() {
   json j;
@@ -92,7 +98,22 @@ json AssetStrip::JsonDetial() {
 
 string AssetStrip::ESN() { return esn; }
 
-shared_ptr<Channel> AssetStrip::Channel() { return channel; }
+int AssetStrip::Collection(bool enable) {
+  int sts = enable ? 0 : 1;
+
+  if (collection != sts) {
+    if (collection < 0) {
+      if (channel != nullptr) {
+        auto pc = dynamic_pointer_cast<PairChannel>(channel);
+        if (pc != nullptr) {
+          pc->AddPeriod(
+              std::dynamic_pointer_cast<Transaction>(shared_from_this()));
+        }
+      }
+    }
+    collection = sts;
+  }
+}
 vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
 
@@ -116,7 +137,6 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         esn = resp->GetString();
-        SPDLOG_DEBUG("QueryESN:{0}:{1} esn:{2}", channel->ID(), addr, esn);
         state = QueryInfo;
       } else {
         timeout++;
@@ -158,8 +178,9 @@ int AssetStrip::DO() {
         } else {
           insMod = "";
         }
-        SPDLOG_DEBUG("QueryInfo:{0}:{1} esn:{2} ver:{3} ins:{4}", channel->ID(),
-                     addr, esn, version, insMod);
+        SPDLOG_DEBUG(
+            "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
+            channel->ID(), addr, esn, version, UNum, insMod);
 
         state = QueryUStatus;
 
@@ -169,7 +190,7 @@ int AssetStrip::DO() {
       }
     } break;
     case QueryUStatus: {
-      SPDLOG_DEBUG("QueryUStatus:{0}", channel->ID());
+      // SPDLOG_DEBUG("strip status:{0}", channel->ID());
       int leftNum = UNum;
       int index = 0;
       while (leftNum > 0) {

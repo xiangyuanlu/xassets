@@ -103,42 +103,44 @@ int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
   auto idxO = pNode[index]["id"].as<int>();
   if (idxO <= 0) {
     pNode[index]["id"] = index + 1;
-    changed = true;
+    FileChange();
   }
 
   auto esnO = pNode[index]["esn"].as<string>();
   if (esnO != esn) {
     pNode[index]["esn"] = esn;
-    changed = true;
+    FileChange();
   }
   auto insMdO = pNode[index]["inst"].as<string>();
   if (insMdO != insMd) {
     pNode[index]["inst"] = insMd;
-    changed = true;
+    FileChange();
   }
   auto versionO = pNode[index]["ver"].as<string>();
   if (versionO != version) {
     pNode[index]["ver"] = version;
-    changed = true;
+    FileChange();
   }
-  if (changed) Save();
+  Save();
   return 0;
 }
 
 int ConfigStrip::DeleteStrip(int index) {
   if (index <= 0) return 0;
   index--;
-  bool changed = false;
+
   auto pNode = nodeYml["strips"];
 
   pNode[index]["id"] = 0;
-
+  pNode[index]["addr"] = -1;
   pNode[index]["esn"] = "";
-
+  pNode[index]["name"] = "";
+  pNode[index]["pair"] = "";
   pNode[index]["inst"] = "";
   pNode[index]["ver"] = "";
-  changed = true;
 
+  FileChange();
+  // Save();
   return 0;
 }
 

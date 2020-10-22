@@ -189,8 +189,10 @@ void PairChannel::workLoop() {
         auto tran = lstPeriod.front();
         lstPeriod.pop_front();
 
-        tran->DO();
-        lstPeriod.push_back(tran);
+        if (auto stran = tran.lock()) {
+          stran->DO();
+          lstPeriod.push_back(tran);
+        }
 
         continue;
       }
@@ -232,13 +234,13 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
   }
   return nullptr;
 }
-void PairChannel::AddPeriod(shared_ptr<Transaction> trans) {
+void PairChannel::AddPeriod(weak_ptr<Transaction> trans) {
   unique_lock<mutex> lk(lstMtx);
   lstPeriod.push_back(trans);
 }
-void PairChannel::RemovePeriod(shared_ptr<Transaction> trans) {
-  unique_lock<mutex> lk(lstMtx);
-  lstPeriod.remove(trans);
+void PairChannel::RemovePeriod(weak_ptr<Transaction> trans) {
+  // unique_lock<mutex> lk(lstMtx);
+  // lstPeriod.remove(trans);
 }
 
 }  // namespace transfer

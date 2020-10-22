@@ -69,11 +69,18 @@ void Config::PeelFile(const string& fileName) {
     }
   }
 }
-
+void Config::FileChange() {
+  std::unique_lock<mutex> lk(mtxFile);
+  fileChanged = true;
+}
 void Config::Save() {
-  std::ofstream fout(fullPath);
+  std::unique_lock<mutex> lk(mtxFile);
+  if (fileChanged) {
+    std::ofstream fout(fullPath);
 
-  fout << nodeYml;
+    fout << nodeYml;
+    fileChanged = false;
+  }
 }
 
 }  // namespace config

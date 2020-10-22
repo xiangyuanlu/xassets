@@ -234,6 +234,19 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
   }
   return nullptr;
 }
+
+shared_ptr<Request> PairChannel::SetAsync(int addr, int cmd, int reg, int num,
+                                          char *buffer, int len) {
+  std::unique_lock<mutex> lk(mtxReq);
+  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  if (reqRealtime == nullptr) {
+    auto req = make_shared<Request>(addr, cmd, reg, num, buffer, len);
+    reqRealtime = req;
+    return req;
+  }
+  return nullptr;
+}
+
 void PairChannel::AddPeriod(weak_ptr<Transaction> trans) {
   unique_lock<mutex> lk(lstMtx);
   lstPeriod.push_back(trans);

@@ -98,6 +98,7 @@ json AssetStrip::JsonDetial() {
 }
 
 string AssetStrip::ESN() { return esn; }
+string AssetStrip::RID() { return rid; }
 
 int AssetStrip::Collection(bool enable) {
   int sts = enable ? 0 : 1;
@@ -145,6 +146,8 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
 
   return true;
 }
+
+int AssetStrip::UpdateAsset(const string& rid) { return 0; }
 
 int AssetStrip::DO() {
   if (collection != 0) {

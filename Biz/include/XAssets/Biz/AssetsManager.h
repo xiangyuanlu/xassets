@@ -35,6 +35,8 @@ class AssetsManager {
 
   int DeleteStrips(const vector<string>& strips);
 
+  int UpdateAssetID(const string& rid);
+
  private:
   mutex mtxChannel;
   std::map<string, shared_ptr<Channel>> mapChannel;

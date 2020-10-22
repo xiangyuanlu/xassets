@@ -203,5 +203,23 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
 
   return 0;
 }
+
+int AssetsManager::UpdateAssetID(const string& rid) {
+  shared_ptr<AssetStrip> strip = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxStrip);
+
+    for (auto itm : mapStripID) {
+      if (itm.second->RID() == rid) {
+        strip = itm.second;
+        break;
+      }
+    }
+  }
+  if (strip == nullptr) return -1;
+
+  return strip->UpdateAsset(rid);
+}
+
 }  // namespace biz
 }  // namespace xassets

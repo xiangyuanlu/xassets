@@ -94,9 +94,27 @@ void handleStripStatus(request& req, response& res) {
   res.set_status_and_content(status_type::ok, js.dump(),
                              req_content_type::json);
 }
+void handleStripReplace(request& req, response& res) {
+  auto jsReq = json::parse(req.body());
+
+  string rid = jsReq["id"].get<string>();
+  auto& mng = AssetsManager::GetInstance();
+  mng.UpdateAssetID(rid);
+  json js;
+  js["error_code"] = "00";
+  js["error_msg"] = "Okay";
+  res.set_status_and_content(status_type::ok, js.dump(),
+                             req_content_type::json);
+}
+void handleStripUpdate(request& req, response& res) {}
 
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip);
   server->set_http_handler<PUT>("/api/v1/manage/strip/status",
                                 handleStripStatus);
+
+  server->set_http_handler<PUT>("/api/v1/manage/strip/replace",
+                                handleStripReplace);
+  server->set_http_handler<PUT>("/api/v1/manage/strip/update",
+                                handleStripUpdate);
 }

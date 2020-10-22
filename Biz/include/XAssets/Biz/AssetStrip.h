@@ -39,11 +39,13 @@ class AssetStrip : public Transaction {
 
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
-
+  string RID();
   int Collection(bool enable);
 
   bool Match(const string& pPort, const string& sPort, const string& cSts,
              const string& addr);
+
+  int UpdateAsset(const string& rid);
 
  protected:
   int DO() override;

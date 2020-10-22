@@ -22,6 +22,25 @@ Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
   frm[7] = (crc >> 8) & 0xff;
 }
 
+Request::Request(char addr, char cmd, int reg, int num, char *args, int len) {
+  frmLen = 9 + len;
+  frm = new char[frmLen];
+
+  frm[0] = addr;
+  frm[1] = cmd;
+  frm[2] = (reg >> 8) & 0xff;
+  frm[3] = (reg >> 0) & 0xff;
+  frm[4] = (num >> 8) & 0xff;
+  frm[5] = (num >> 0) & 0xff;
+  frm[6] = len;
+  for (int i = 0; i < len; i++) {
+    frm[7 + i] = args[i];
+  }
+  auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 7 + len);
+  frm[7 + len] = (crc >> 0) & 0xff;
+  frm[8 + len] = (crc >> 8) & 0xff;
+}
+
 shared_ptr<Response> Request::Wait(int to) {
   std::unique_lock<std::mutex> lk(mtx);
 

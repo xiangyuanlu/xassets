@@ -236,7 +236,7 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
 }
 
 shared_ptr<Request> PairChannel::SetAsync(int addr, int cmd, int reg, int num,
-                                          char *buffer, int len) {
+                                          const char *buffer, int len) {
   std::unique_lock<mutex> lk(mtxReq);
   cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
   if (reqRealtime == nullptr) {

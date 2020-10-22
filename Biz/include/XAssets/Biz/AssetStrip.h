@@ -69,6 +69,8 @@ class AssetStrip : public Transaction {
   int UNum = -1;  // U number
   int timeout = 5;
   shared_ptr<ETag> etags[64] = {nullptr};
+
+  time_t timeUpdate = 0;
 };
 }  // namespace biz
 }  // namespace xassets

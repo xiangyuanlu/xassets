@@ -5,6 +5,9 @@
 #include <XAssets/Config/ConfigStrip.h>
 #include <spdlog/spdlog.h>
 
+#include <chrono>
+#include <iomanip>
+
 using namespace xassets::config;
 namespace xassets {
 namespace biz {
@@ -49,7 +52,9 @@ json AssetStrip::ToJson() {
   j["comm_status"] = timeout > 3 ? 1 : 0;
   j["collect_status"] = collection;
   j["instal_mode"] = insMod == "U" ? "上安装" : "下安装";
-  j["time"] = std::time(nullptr);
+  std::stringstream ss;
+  ss << std::put_time(std::gmtime(&timeUpdate), "%H:%M:%S");
+  j["time"] = ss.str();  // std::time(nullptr);
   return j;
 }
 
@@ -147,7 +152,22 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
   return true;
 }
 
-int AssetStrip::UpdateAsset(const string& rid) { return 0; }
+int AssetStrip::UpdateAsset(const string& rid) {
+  auto txtBuf = rid.c_str();
+  int len = rid.length();
+  char buffer[len];
+  for (int i = 0; i < len; i++) {
+    buffer[i] = txtBuf[i - (((i & 0x01) >> 1) - 1)];
+  }
+  auto req =
+      channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);
+  if (req == nullptr) return 1;
+
+  if (req->Wait(500) == nullptr) {
+    return 2;
+  }
+  return 0;
+}
 
 int AssetStrip::DO() {
   if (collection != 0) {
@@ -280,6 +300,7 @@ int AssetStrip::DO() {
     case CheckUChange: {
       auto resp = pc->Query(addr, 02, 0x100, UNum);
       if (resp != nullptr) {
+        timeUpdate = std::time(nullptr);
         timeout = 0;
         for (int index = 0; index < UNum; index++) {
           if (resp->GetBit(index)) {  // etag changed

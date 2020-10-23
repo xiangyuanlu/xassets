@@ -71,6 +71,16 @@ class AssetStrip : public Transaction {
   shared_ptr<ETag> etags[64] = {nullptr};
 
   time_t timeUpdate = 0;
+  int qcUSts = 0;  // u status query count
+  int envVal[12] = {
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+  };
+
+  time_t timeEnvUpdate = 0;
+
+ private:
+  string EnvTxt(int val);
 };
 }  // namespace biz
 }  // namespace xassets

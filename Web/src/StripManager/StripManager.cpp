@@ -99,14 +99,29 @@ void handleStripReplace(request& req, response& res) {
 
   string rid = jsReq["id"].get<string>();
   auto& mng = AssetsManager::GetInstance();
-  mng.UpdateAssetID(rid);
+  int rc = mng.UpdateAssetID(rid);
   json js;
-  js["error_code"] = "00";
-  js["error_msg"] = "Okay";
+  if (rc == 0) {
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+  } else {
+    js["error_code"] = "99";
+    js["error_msg"] = "error code:" + std::to_string(rc);
+  }
+
   res.set_status_and_content(status_type::ok, js.dump(),
                              req_content_type::json);
 }
 void handleStripUpdate(request& req, response& res) {}
+
+void handleStripFirmware(request& req, response& res) {
+  auto& files = req.get_upload_files();
+  for (auto& file : files) {
+    std::cout << file.get_file_path() << " " << file.get_file_size()
+              << std::endl;
+  }
+  res.set_status_and_content(status_type::ok, "octet-stream finished");
+}
 
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip);
@@ -117,4 +132,6 @@ void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
                                 handleStripReplace);
   server->set_http_handler<PUT>("/api/v1/manage/strip/update",
                                 handleStripUpdate);
+  server->set_http_handler<POST>("/api/v1/manage/strip/firmware",
+                                 handleStripFirmware);
 }

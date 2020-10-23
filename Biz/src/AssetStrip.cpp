@@ -28,6 +28,8 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
     index =
         ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
   }
+
+  timeUpdate = std::time(nullptr);
 }
 void AssetStrip::Dispose() {
   collection = 1;
@@ -53,7 +55,7 @@ json AssetStrip::ToJson() {
   j["collect_status"] = collection;
   j["instal_mode"] = insMod == "U" ? "上安装" : "下安装";
   std::stringstream ss;
-  ss << std::put_time(std::gmtime(&timeUpdate), "%H:%M:%S");
+  ss << std::put_time(std::localtime(&timeUpdate), "%H:%M:%S");
   j["time"] = ss.str();  // std::time(nullptr);
   return j;
 }
@@ -79,21 +81,25 @@ json AssetStrip::JsonDetial() {
   jsDevice["red_status"] = 0;
   jsDevice["blue_status"] = 0;
   jsDevice["green_status"] = 0;
-  jsDevice["time"] = 0;
+
+  std::stringstream ss;
+  ss << std::put_time(std::localtime(&timeUpdate), "%H:%M:%S");
+  jsDevice["time"] = ss.str();
 
   json jsEnv;
-  jsEnv["inner_up"]["temperature"] = 0;
-  jsEnv["inner_up"]["humidity"] = 10;
-  jsEnv["inner_mid"]["temperature"] = 0;
-  jsEnv["inner_mid"]["humidity"] = 10;
-  jsEnv["inner_down"]["temperature"] = 0;
-  jsEnv["inner_down"]["humidity"] = 10;
-  jsEnv["out_up"]["temperature"] = 0;
-  jsEnv["out_up"]["humidity"] = 10;
-  jsEnv["out_mid"]["temperature"] = 0;
-  jsEnv["out_mid"]["humidity"] = 10;
-  jsEnv["out_down"]["temperature"] = 0;
-  jsEnv["out_down"]["humidity"] = 10;
+  jsEnv["inner_up"]["temperature"] = EnvTxt(envVal[0]);
+  jsEnv["inner_up"]["humidity"] = EnvTxt(envVal[6]);
+  jsEnv["inner_mid"]["temperature"] = EnvTxt(envVal[1]);
+  jsEnv["inner_mid"]["humidity"] = EnvTxt(envVal[7]);
+  jsEnv["inner_down"]["temperature"] = EnvTxt(envVal[2]);
+  jsEnv["inner_down"]["humidity"] = EnvTxt(envVal[8]);
+  jsEnv["out_up"]["temperature"] = EnvTxt(envVal[3]);
+  jsEnv["out_up"]["humidity"] = EnvTxt(envVal[9]);
+  jsEnv["out_mid"]["temperature"] = EnvTxt(envVal[4]);
+  jsEnv["out_mid"]["humidity"] = EnvTxt(envVal[10]);
+  jsEnv["out_down"]["temperature"] = EnvTxt(envVal[5]);
+  jsEnv["out_down"]["humidity"] = EnvTxt(envVal[11]);
+  jsEnv["time"] = ss.str();
 
   js["base_info"] = jsBase;
   js["dev_status"] = jsDevice;
@@ -169,6 +175,13 @@ int AssetStrip::UpdateAsset(const string& rid) {
   return 0;
 }
 
+string AssetStrip::EnvTxt(int val) {
+  if (val >= 0x7fff) return "";
+  if (val == 0x7fee) return "Error";
+  stringstream ss;
+  ss << fixed << setprecision(2) << val * 0.01f;
+  return ss.str();
+}
 int AssetStrip::DO() {
   if (collection != 0) {
     std::this_thread::sleep_for(10ms);
@@ -298,26 +311,39 @@ int AssetStrip::DO() {
       state = CheckUChange;
     } break;
     case CheckUChange: {
-      auto resp = pc->Query(addr, 02, 0x100, UNum);
-      if (resp != nullptr) {
-        timeUpdate = std::time(nullptr);
-        timeout = 0;
-        for (int index = 0; index < UNum; index++) {
-          if (resp->GetBit(index)) {  // etag changed
-            auto tag = etags[index];
-            if (tag != nullptr) {
-              auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
-              if (resp1 != nullptr) {
-                std::cout << resp1->Dump() << std::endl << std::endl;
-                tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
-                            resp1->GetUint16(2), resp1->GetUint16(3), 0);
+      if (qcUSts < 20) {
+        qcUSts++;
+        auto resp = pc->Query(addr, 02, 0x100, UNum);
+        if (resp != nullptr) {
+          timeUpdate = std::time(nullptr);
+          timeout = 0;
+          for (int index = 0; index < UNum; index++) {
+            if (resp->GetBit(index)) {  // etag changed
+              auto tag = etags[index];
+              if (tag != nullptr) {
+                auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
+                if (resp1 != nullptr) {
+                  std::cout << resp1->Dump() << std::endl << std::endl;
+                  tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
+                              resp1->GetUint16(2), resp1->GetUint16(3), 0);
+                }
               }
             }
           }
+        } else {
+          timeout++;
         }
       } else {
-        timeout++;
+        qcUSts = 0;
+        auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
+        if (resp != nullptr) {
+          timeEnvUpdate = std::time(nullptr);
+          for (int i = 0; i < 12; i++) {
+            envVal[i] = resp->GetUint16(i);
+          }
+        }
       }
+
     } break;
     default:
       break;

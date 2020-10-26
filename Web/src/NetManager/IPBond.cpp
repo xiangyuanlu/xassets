@@ -89,13 +89,17 @@ void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
 
 void handleIpBond(cinatra::request &req, cinatra::response &res) {
     json rJs;
-    json data;
     if (req.get_method() == "GET") {
-        data["name"] = "bond0";
-        data["ip"] = Network::GetIpByName("bond0");
-        data["mask"] = Network::GetMaskByName("bond0");
-        data["gateway"] = Network::GetGatewayName("bond0");
-        data["mac"] = Network::GetMacByName("bond0");
+        json data;
+        json ethJs;
+
+        ethJs["name"] = "bond0";
+        ethJs["ip"] = Network::GetIpByName("bond0");
+        ethJs["mask"] = Network::GetMaskByName("bond0");
+        ethJs["gateway"] = Network::GetGatewayName("bond0");
+        ethJs["mac"] = Network::GetMacByName("bond0");
+        data.push_back(ethJs);
+
         rJs["data"] = data;
         rJs["error_code"] = "00";
         rJs["error_msg"] = "Seccessed";

@@ -56,7 +56,7 @@ void handleOrderAutoAddr(request& req, response& res) {
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
-void handleOrderAutoAddr(request& req, response& res) {
+void handleOrderULen(request& req, response& res) {
     if (req.get_method() == "GET") {
         nlohmann::json js;
         res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);

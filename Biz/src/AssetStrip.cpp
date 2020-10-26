@@ -169,7 +169,8 @@ int AssetStrip::UpdateAsset(const string& rid) {
       channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);
   if (req == nullptr) return 1;
 
-  if (req->Wait(500) == nullptr) {
+  auto res = req->Wait(500);
+  if (res == nullptr) {
     return 2;
   }
   return 0;

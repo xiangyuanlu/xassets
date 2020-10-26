@@ -21,21 +21,21 @@ ConfigGlobal& ConfigGlobal::GetInstance() {
 
 string ConfigGlobal::GetWebPort() {
   auto itm = nodeYml["web"]["port"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return "";
   }
   return itm.as<string>();
 }
 int ConfigGlobal::GetLogLevel() {
   auto itm = nodeYml["log"]["level"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return 6;
   }
   return itm.as<int>();
 }
 int ConfigGlobal::GetLogFileNum() {
   auto itm = nodeYml["log"]["file_num"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return 10;
   }
   return itm.as<int>();
@@ -43,14 +43,14 @@ int ConfigGlobal::GetLogFileNum() {
 
 int ConfigGlobal::GetLogSize() {
   auto itm = nodeYml["log"]["file_size"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return 1024 * 1024;
   }
   return itm.as<int>();
 }
 string ConfigGlobal::GetLogDir() {
   auto itm = nodeYml["log"]["path"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return CurrentDir() + "/log";
   }
   return itm.as<string>();
@@ -58,15 +58,33 @@ string ConfigGlobal::GetLogDir() {
 
 string ConfigGlobal::GetWebIP() {
   auto itm = nodeYml["web"]["ip"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return "";
+  }
+  return itm.as<string>();
+}
+
+string ConfigGlobal::GetUploadPath() {
+  auto itm = nodeYml["web"]["upload_path"];
+
+  if (!itm.IsDefined()) {
+    return "/xbrother/data/upload";
+  }
+  return itm.as<string>();
+}
+
+string ConfigGlobal::GetDumpPath() {
+  auto itm = nodeYml["breakpad"]["dump_path"];
+
+  if (!itm.IsDefined()) {
+    return "/xbrother/data/dump";
   }
   return itm.as<string>();
 }
 
 int ConfigGlobal::GetMode() {
   auto itm = nodeYml["mode"];
-  if (itm.IsNull()) {
+  if (!itm.IsDefined()) {
     return 0;
   }
   return itm.as<int>();

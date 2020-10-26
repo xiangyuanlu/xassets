@@ -1,11 +1,14 @@
 
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
+#include <cstdio>
 
 using namespace cinatra;
 using namespace xassets::biz;
+using namespace xassets::config;
 using json = nlohmann::json;
 
 void handleStrip(request& req, response& res) {
@@ -116,11 +119,14 @@ void handleStripUpdate(request& req, response& res) {}
 
 void handleStripFirmware(request& req, response& res) {
   auto& files = req.get_upload_files();
+
   for (auto& file : files) {
-    std::cout << file.get_file_path() << " " << file.get_file_size()
-              << std::endl;
-  }
-  res.set_status_and_content(status_type::ok, "octet-stream finished");
+    rename(
+        file.get_file_path().c_str(),
+        (ConfigGlobal::GetInstance().GetUploadPath() + "/strip.firm").c_str());
+    }
+
+  res.set_status_and_content(status_type::ok, "file uploaded");
 }
 
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {

@@ -16,6 +16,8 @@ class ConfigGlobal : public Config {
   int GetLogSize();
   int GetLogFileNum();
 
+  string GetUploadPath();
+  string GetDumpPath();
   int GetMode();
   bool SetMode(int mode);
 

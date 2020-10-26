@@ -59,14 +59,14 @@ int main(int argc, char** argv) {
     ::close(lockfd);
     return EXIT_FAILURE;
   }
+  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
 
   // 初始化ExceptionHandler
   google_breakpad::MinidumpDescriptor descriptor(
-      "/tmp");  // minidump文件写入到的目录
+      confGbl.GetDumpPath());  // minidump文件写入到的目录
   google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
                                        true, -1);
 
-  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
   auto max_size = confGbl.GetLogSize();
   auto max_files = confGbl.GetLogFileNum();
   auto log_level = confGbl.GetLogLevel();

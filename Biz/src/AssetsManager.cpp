@@ -52,16 +52,15 @@ AssetsManager::AssetsManager() {
 
     if (mapStripESN.count(esn)) continue;
 
+    string pair = cfgStrip.StringPair(i);
+    if (mapChannel.count(pair) <= 0) continue;
     int addr = cfgStrip.StripAddress(i);
     string name = cfgStrip.StripName(i);
     string ver = cfgStrip.StripVersion(i);
     string insMod = cfgStrip.StripInsMod(i);
-    string pair = cfgStrip.StringPair(i);
 
-    shared_ptr<Channel> chan = nullptr;
-    if (mapChannel.count(pair)) {
-      chan = mapChannel[pair];
-    }
+    shared_ptr<Channel> chan = mapChannel[pair];
+
     auto strip =
         make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
     // EnableCollect(chan, strip, true);

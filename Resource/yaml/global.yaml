@@ -6,6 +6,9 @@ log:
 
 mode: 1 #1:wired, 2:wireless
 
+breakpad:
+  dump_path: "/xbrother/data/dump"
 web:
   ip: 0.0.0.0
   port: 80
+  upload_path: "/xbrother/data/upload"

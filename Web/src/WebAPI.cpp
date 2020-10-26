@@ -19,42 +19,20 @@ namespace web {
 WebAPI::WebAPI() {
   server = std::make_shared<http_server>(4);
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
-  bool r = server->listen(confGbl.GetWebIP(), confGbl.GetWebPort());
-  if (!r) {
-    return;
-  }
 
   server->enable_http_cache(false);  // set global cache
   server->set_res_cache_max_age(86400);
   server->set_cache_max_age(86400);
 
-  server->set_download_check([](request& req, response& res) -> bool {
-    auto ptr = req.get_session();
-    auto session = ptr.lock();
-    if (session != nullptr) {
-      return true;
-    }
+  server->set_upload_dir(confGbl.GetUploadPath());
+
+  server->set_upload_check([](request& req, response& res) -> bool {
     auto url = req.get_url();
 
-    if (url.compare(url.length() - 4, 4, "html") != 0) {
+    if (url == "/api/v1/manage/strip/firmware") {
       return true;
     }
-    if (url == "/index.html") {
-      return true;
-    }
-    res.redirect("/index.html");
-    return true;
-  });
-
-  server->set_http_handler<GET>("/", [](request& req, response& res) {
-    auto ptr = req.get_session();
-    auto session = ptr.lock();
-    if (session == nullptr) {
-      res.redirect("/index.html");
-      return;
-    }
-    // session->
-    res.redirect("/index.html");
+    return false;
   });
 
   InitAuth(server);
@@ -65,9 +43,10 @@ WebAPI::WebAPI() {
   InitHttpDebug(server);
   InitHttpSystem(server);
 
-  std::thread trdHttp([&] { server->run(); });
-
-  trdHttp.detach();
+  if (server->listen(confGbl.GetWebIP(), confGbl.GetWebPort())) {
+    std::thread trdHttp([&] { server->run(); });
+    trdHttp.detach();
+  }
 }
 
 WebAPI::~WebAPI() {}

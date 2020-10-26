@@ -4,8 +4,12 @@
 #include <XAssets/Biz/Transfer/Request.h>
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Util/CRC16.h>
+#include <spdlog/spdlog.h>
 
+#include <array>
 #include <thread>
+
+#include "spdlog/fmt/bin_to_hex.h"
 
 using namespace xassets::config;
 using namespace std;
@@ -156,6 +160,15 @@ void PairChannel::recvLoop(int index) {
 
         if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
             (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+            std::array<char, 256> hex;
+
+            std::memcpy(hex.data(), frm, frmLen);
+
+            SPDLOG_TRACE(
+                "{0} {1:n}", index ? port2 : port1,
+                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+          }
           auto req = getReq(frm[0]);
           if (req != nullptr) {
             req->Ack(frm, frmLen);
@@ -171,7 +184,24 @@ void PairChannel::workLoop() {
   for (;;) {
     if (running == 1) {
       while (reqRealtime != nullptr) {
-        serialPorts[0]->Write(reqRealtime->frm, reqRealtime->frmLen);
+        int addr = reqRealtime->frm[0];
+        if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
+          workPortIndex = 1;
+        } else {
+          workPortIndex = 0;
+        }
+        if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+          std::array<char, 256> hex;
+
+          std::memcpy(hex.data(), reqRealtime->frm, reqRealtime->frmLen);
+
+          SPDLOG_TRACE("{0} {1:n}", workPortIndex ? port2 : port1,
+                       spdlog::to_hex(std::begin(hex),
+                                      std::begin(hex) + reqRealtime->frmLen));
+        }
+
+        serialPorts[workPortIndex]->Write(reqRealtime->frm,
+                                          reqRealtime->frmLen);
 
         setReq(reqRealtime->Address(), reqRealtime);
         reqRealtime->Wait(200);
@@ -206,11 +236,20 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
 
   if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
     workPortIndex = 1;
-    serialPorts[1]->Write(req->frm, req->frmLen);
   } else {
     workPortIndex = 0;
-    serialPorts[0]->Write(req->frm, req->frmLen);
   }
+  if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+    std::array<char, 256> hex;
+
+    std::memcpy(hex.data(), req->frm, req->frmLen);
+
+    SPDLOG_TRACE(
+        "{0} {1:n}", workPortIndex ? port2 : port1,
+        spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+  }
+
+  serialPorts[workPortIndex]->Write(req->frm, req->frmLen);
 
   setReq(addr, req);
 

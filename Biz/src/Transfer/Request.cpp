@@ -23,7 +23,8 @@ Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
 }
 
 Request::Request(char addr, char cmd, int reg, int num, const char *args,
-                 int len) {
+                 int len)
+    : address(addr) {
   frmLen = 9 + len;
   frm = new char[frmLen];
 

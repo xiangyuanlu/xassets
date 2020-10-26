@@ -220,5 +220,23 @@ int AssetsManager::UpdateAssetID(const string& rid) {
   return strip->UpdateAsset(rid);
 }
 
+int AssetsManager::UpdateAssetID(const string& esn, const string& rid,
+                                 int indMOd) {
+  shared_ptr<AssetStrip> strip = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxStrip);
+
+    for (auto itm : mapStripID) {
+      if (itm.second->ESN() == esn) {
+        strip = itm.second;
+        break;
+      }
+    }
+  }
+  if (strip == nullptr) return -1;
+
+  return strip->UpdateAsset(rid, indMOd);
+}
+
 }  // namespace biz
 }  // namespace xassets

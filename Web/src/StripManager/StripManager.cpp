@@ -115,7 +115,26 @@ void handleStripReplace(request& req, response& res) {
   res.set_status_and_content(status_type::ok, js.dump(),
                              req_content_type::json);
 }
-void handleStripUpdate(request& req, response& res) {}
+void handleStripUpdate(request& req, response& res) {
+  auto jsReq = json::parse(req.body());
+
+  string rid = jsReq["id"].get<string>();
+  string ens = jsReq["esn"].get<string>();
+  int insMod = jsReq["install_mode"].get<int>();
+  auto& mng = AssetsManager::GetInstance();
+  int rc = mng.UpdateAssetID(ens, rid, insMod);
+  json js;
+  if (rc == 0) {
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+  } else {
+    js["error_code"] = "99";
+    js["error_msg"] = "error code:" + std::to_string(rc);
+  }
+
+  res.set_status_and_content(status_type::ok, js.dump(),
+                             req_content_type::json);
+}
 
 void handleStripFirmware(request& req, response& res) {
   auto& files = req.get_upload_files();
@@ -124,7 +143,7 @@ void handleStripFirmware(request& req, response& res) {
     rename(
         file.get_file_path().c_str(),
         (ConfigGlobal::GetInstance().GetUploadPath() + "/strip.firm").c_str());
-    }
+  }
 
   res.set_status_and_content(status_type::ok, "file uploaded");
 }

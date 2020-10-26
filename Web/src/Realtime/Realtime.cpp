@@ -1,8 +1,8 @@
 
 #include <XAssets/Biz/AssetsManager.h>
-#include <XAssets/Web/StripManager/StripManager.h>
 #include <XAssets/Config/ConfigGpio.h>
 #include <XAssets/Util/Exec.h>
+#include <XAssets/Web/StripManager/StripManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 
@@ -20,20 +20,26 @@ void handleDevStatus(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
-        json jsData;
-        ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
-        jsData["power1"] = cfgGpio.IN("DI1");
-        jsData["power2"] = cfgGpio.IN("DI2");
-        jsData["power_status"] = cfgGpio.IN("DI1");
-        if (cfgGpio.IN("DI2")) {
-            jsData["power_status"] = cfgGpio.GetInstance().IN("DI2");
-        }
-        jsData["do1"] = cfgGpio.IN("DO1");
-        jsData["do2"] = cfgGpio.IN("DO2");
-        jsData["lan1"] = atoi(Exec::Run("cat /sys/class/net/eth0/carrier").c_str());
-        jsData["lan2"] = atoi(Exec::Run("cat /sys/class/net/eth1/carrier").c_str());
+    json jsData;
+    ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
+    jsData["power1"] = cfgGpio.IN("DI1");
+    jsData["power2"] = cfgGpio.IN("DI2");
+    jsData["power_status"] = cfgGpio.IN("DI1");
+    if (cfgGpio.IN("DI2")) {
+      jsData["power_status"] = cfgGpio.GetInstance().IN("DI2");
+    }
+    jsData["do1"] = cfgGpio.IN("DO1");
+    jsData["do2"] = cfgGpio.IN("DO2");
+    jsData["lan1"] = atoi(Exec::Run("cat /sys/class/net/eth0/carrier").c_str());
+    jsData["lan2"] = atoi(Exec::Run("cat /sys/class/net/eth1/carrier").c_str());
 
-        js["data"] = jsData;
+    std::stringstream ss;
+    time_t tmNow = std::time(nullptr);
+    ss << std::put_time(std::localtime(&tmNow), "%H:%M:%S");
+    jsData["time"] = ss.str();
+
+    js["data"] = jsData;
+
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
   }

@@ -163,10 +163,30 @@ int AssetStrip::UpdateAsset(const string& rid) {
   int len = rid.length();
   char buffer[len];
   for (int i = 0; i < len; i++) {
-    buffer[i] = txtBuf[i - (((i & 0x01) >> 1) - 1)];
+    buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
   }
   auto req =
       channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);
+  if (req == nullptr) return 1;
+
+  auto res = req->Wait(500);
+  if (res == nullptr) {
+    return 2;
+  }
+  return 0;
+}
+
+int AssetStrip::UpdateAsset(const string& rid, int insMOd) {
+  auto rc = UpdateAsset(rid);
+  if (rc != 0) return rc;
+
+  char args[2] = {0xee, 0xee};
+  if (insMOd != 0) {
+    args[0] = 0x11;
+    args[1] = 0x11;
+  }
+  auto req =
+      channel->SetAsync(addr, 0x06, 0x0009, 1, const_cast<char*>(args), 2);
   if (req == nullptr) return 1;
 
   auto res = req->Wait(500);

@@ -36,6 +36,7 @@ class AssetsManager {
   int DeleteStrips(const vector<string>& strips);
 
   int UpdateAssetID(const string& rid);
+  int UpdateAssetID(const string& esn, const string& rid, int indMOd);
 
  private:
   mutex mtxChannel;

@@ -7,18 +7,23 @@
 namespace xassets {
 namespace biz {
 
+const string ETag::UStatus[] = {
+    "告警", "空闲", "占用", "预占用", "查找定位", "下架", "上架",
+};
 ETag::ETag(int idx) : index(idx) {}
 
 json ETag::ToJson() {
   json js;
   js["index"] = index + 1;
-  js["has_eic"] = uStat;
+  js["has_eic"] = hasEic;
   js["id"] = tID;
   js["u_pos"] = uNum;
-  js["bus_status"] = "good";
+  js["bus_status"] = uStat < UStatus->length() ? UStatus[uStat] : "-";
   js["red"] = 1;
   js["blue"] = 1;
-  js["time"] = updateTime;
+  std::stringstream ss;
+  ss << std::put_time(std::localtime(&updateTime), "%H:%M:%S");
+  js["time"] = ss.str();
   return js;
 }
 
@@ -39,9 +44,13 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
   tID = ss.str();
-  uNum = status & 0xff;
-  uStat = (status >> 8) & 0xff;
+  uStat = status & 0xff;
+  uNum = (status >> 8) & 0xff;
 
+  hasEic = 1;
+  if (ida == 0xffff && idb == 0xffff && idc == 0xffff && idd == 0xffff) {
+    hasEic = 0;
+  }
   updateTime = std::time(nullptr);
 }
 }  // namespace biz

@@ -20,9 +20,11 @@ class ETag {
               uint16_t status);
 
  private:
+  static const string UStatus[];
   time_t updateTime = 0;
   int index;
   string tID;
+  int hasEic = 0;
   int uNum = 0;
   int uStat = 0;
 };

@@ -366,6 +366,9 @@ int AssetStrip::DO() {
       }
 
     } break;
+    case UpgradePending: {
+      state = Upgrade;
+    } break;
     default:
       break;
   }

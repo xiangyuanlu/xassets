@@ -1,5 +1,6 @@
 
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/Firmware.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 
@@ -145,7 +146,13 @@ void handleStripFirmware(request& req, response& res) {
         (ConfigGlobal::GetInstance().GetUploadPath() + "/strip.firm").c_str());
   }
 
-  res.set_status_and_content(status_type::ok, "file uploaded");
+  Firmware::GetInstance().Reload();
+  json js;
+
+  js["error_code"] = "00";
+  js["error_msg"] = "Okay";
+  res.set_status_and_content(status_type::ok, js.dump(),
+                             req_content_type::json);
 }
 
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {

@@ -24,6 +24,7 @@ class Channel {
   virtual shared_ptr<Response> Query(int addr, int cmd, int reg, int num) = 0;
   virtual shared_ptr<Request> QueryAsync(int addr, int cmd, int reg,
                                          int num) = 0;
+  virtual shared_ptr<Response> Set(int addr, int cmd, char* args, int len) = 0;
   virtual shared_ptr<Request> SetAsync(int addr, int cmd, int reg, int num,
                                        const char* buffer, int len) = 0;
 };

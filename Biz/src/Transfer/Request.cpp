@@ -22,6 +22,21 @@ Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
   frm[7] = (crc >> 8) & 0xff;
 }
 
+Request::Request(char addr, char cmd, const char *args, int length) {
+  frm = new char[4 + length];
+  frmLen = 4 + length;
+  frm[0] = addr;
+  frm[1] = cmd;
+  for (int i = 0; i < length; i++) {
+    frm[2 + i] = args[i];
+  }
+
+  auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 2 + length);
+
+  frm[2 + length] = (crc >> 0) & 0xff;
+  frm[3 + length] = (crc >> 8) & 0xff;
+}
+
 Request::Request(char addr, char cmd, int reg, int num, const char *args,
                  int len)
     : address(addr) {

@@ -280,7 +280,36 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
   }
   return nullptr;
 }
+shared_ptr<Response> PairChannel::Set(int addr, int cmd, char *args, int len) {
+  auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
 
+  if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
+    workPortIndex = 1;
+  } else {
+    workPortIndex = 0;
+  }
+  if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+    std::array<char, 256> hex;
+
+    std::memcpy(hex.data(), req->frm, req->frmLen);
+
+    SPDLOG_TRACE(
+        "{0} {1:n}", workPortIndex ? port2 : port1,
+        spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+  }
+
+  serialPorts[workPortIndex]->Write(req->frm, req->frmLen);
+
+  setReq(addr, req);
+
+  auto resp = req->Wait(500);
+
+  if (resp == nullptr) {
+    portNice[addr] = !portNice[addr];
+  }
+
+  return resp;
+}
 shared_ptr<Request> PairChannel::SetAsync(int addr, int cmd, int reg, int num,
                                           const char *buffer, int len) {
   std::unique_lock<mutex> lk(mtxReq);

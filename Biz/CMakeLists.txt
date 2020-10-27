@@ -16,6 +16,7 @@ target_sources(
   "src/AssetsManager.cpp"
   "src/AssetStrip.cpp"
   "src/ETag.cpp"
+  "src/Firmware.cpp"
   "src/StripTest.cpp"
   "src/Transfer/Channel.cpp"
   "src/Transfer/PairChannel.cpp"

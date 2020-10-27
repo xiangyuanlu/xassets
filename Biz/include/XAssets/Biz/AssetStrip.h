@@ -46,7 +46,7 @@ class AssetStrip : public Transaction {
              const string& addr);
 
   int UpdateAsset(const string& rid);
-int UpdateAsset(const string& rid,int insMOd);
+  int UpdateAsset(const string& rid,int insMOd);
  protected:
   int DO() override;
 

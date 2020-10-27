@@ -80,6 +80,13 @@ int PairChannel::Start() {
 }
 
 int PairChannel ::Stop() {
+  if (running > 0) {
+    for (int i = 0; i < 2; i++) {
+      if (serialPorts[i] != nullptr) {
+        serialPorts[i]->Close();
+      }
+    }
+  }
   running = 0;
   return 0;
 }

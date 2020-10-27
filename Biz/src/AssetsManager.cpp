@@ -191,6 +191,7 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
       if (itm.second->ESN() == s) {
         itm.second->Dispose();
         stripsID.push_back(itm.first);
+        //TODO 检查资产条所属PairChannel下是否还有其他资产条，如果没有应该删除PairChannel
         break;
       }
     }
@@ -238,5 +239,72 @@ int AssetsManager::UpdateAssetID(const string& esn, const string& rid,
   return strip->UpdateAsset(rid, indMOd);
 }
 
+bool AssetsManager::CheckPairChannel(const string& com1, const string& com2) {
+    shared_ptr<Channel> channel = nullptr;
+    {
+        std::unique_lock <mutex> lk(mtxChannel);
+        for (auto itm : mapChannel) {
+            auto match = itm.second->Match(com1, com2);
+            if (match == 1) return false;  // conflit with pairchannel
+            if (match == 0) {
+                channel = itm.second;
+                break;
+            }
+        }
+    }
+    return true;
+}
+
+//指令测试时临时添加PairChannel，不更新配置文件
+shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1, const string& com2) {
+    shared_ptr<Channel> channel = nullptr;
+    {
+        std::unique_lock <mutex> lk(mtxChannel);
+        for (auto itm : mapChannel) {
+            auto match = itm.second->Match(com1, com2);
+            if (match == 1) return nullptr;  // conflit with pairchannel
+            if (match == 0) {
+                channel = itm.second;
+                break;
+            }
+        }
+        if (channel == nullptr) {
+            channel = make_shared<PairChannel>(com1, com2);
+            channel->Start();
+            std::this_thread::sleep_for(200ms);
+        }
+
+        if (mapChannel.count(channel->ID()) == 0) {
+            mapChannel[channel->ID()] = channel;  // add channel
+        }
+    }
+    return channel;
+}
+
+bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
+    //查询PairChannel下是否还有资产条，如果有则删除失败
+    auto strips = GetStrips(com1, com2, "", "");
+    if (strips.size() > 0) {
+        return false;
+    }
+    shared_ptr<Channel> channel = nullptr;
+    {
+        std::unique_lock <mutex> lk(mtxChannel);
+        for (auto itm : mapChannel) {
+            auto match = itm.second->Match(com1, com2);
+            if (match == 1) return false;  // conflit with pairchannel
+            if (match == 0) {
+                channel = itm.second;
+                mapChannel.erase(channel->ID());
+                break;
+            }
+        }
+        if (channel == nullptr) {
+            return true;
+        }
+        channel->Stop();
+    }
+    return true;
+}
 }  // namespace biz
 }  // namespace xassets

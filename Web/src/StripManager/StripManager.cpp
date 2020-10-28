@@ -49,12 +49,26 @@ void handleStrip(request& req, response& res) {
     auto name = jsReq["name_prefix"].get<std::string>();
     auto& assetsMng = AssetsManager::GetInstance();
 
+    int okNUm = 0;
+    int failNum = 0;
     for (auto addr = addrStart; addr <= addrEnd; addr++) {
-      assetsMng.AddStrip(com1, com2, addr,
-                         name + std::to_string(addr - addrStart + 1), "");
+      auto rc = assetsMng.AddStrip(
+          com1, com2, addr, name + std::to_string(addr - addrStart + 1), "");
+      if (rc == 0) {
+        okNUm++;
+      } else {
+        failNum++;
+      }
     }
     json js;
-    js["error_code"] = "00";
+    js["data"]["ok_num"] = okNUm;
+    js["data"]["fail_num"] = failNum;
+    if (okNUm > 0) {
+      js["error_code"] = "00";
+    } else {
+      js["error_code"] = "99";
+    }
+
     js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);

@@ -3,8 +3,11 @@
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Config/ConfigStrip.h>
+#include <spdlog/spdlog.h>
 
 #include <thread>
+
+#include "spdlog/fmt/bin_to_hex.h"
 
 using namespace xassets::biz::transfer;
 using namespace xassets::config;
@@ -138,6 +141,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
       std::this_thread::sleep_for(200ms);
     }
     string stripID = channel->ID() + ":" + std::to_string(addr);
+    SPDLOG_DEBUG("add new strip {0}", stripID);
     if (mapStripID.count(stripID) > 0) {
       return 0;
     }
@@ -160,6 +164,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
 
     strip->Collection(true);
 
+    SPDLOG_DEBUG("detect new strip {0}", stripID);
     ConfigPort::GetInstance().UpdatePair(channel->ID());
   }
 
@@ -191,7 +196,7 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
       if (itm.second->ESN() == s) {
         itm.second->Dispose();
         stripsID.push_back(itm.first);
-        //TODO ¼ì²é×Ê²úÌõËùÊôPairChannelÏÂÊÇ·ñ»¹ÓÐÆäËû×Ê²úÌõ£¬Èç¹ûÃ»ÓÐÓ¦¸ÃÉ¾³ýPairChannel
+        // TODO ï¿½ï¿½ï¿½ï¿½Ê²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½PairChannelï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½Ó¦ï¿½ï¿½É¾ï¿½ï¿½PairChannel
         break;
       }
     }
@@ -240,71 +245,72 @@ int AssetsManager::UpdateAssetID(const string& esn, const string& rid,
 }
 
 bool AssetsManager::CheckPairChannel(const string& com1, const string& com2) {
-    shared_ptr<Channel> channel = nullptr;
-    {
-        std::unique_lock <mutex> lk(mtxChannel);
-        for (auto itm : mapChannel) {
-            auto match = itm.second->Match(com1, com2);
-            if (match == 1) return false;  // conflit with pairchannel
-            if (match == 0) {
-                channel = itm.second;
-                break;
-            }
-        }
+  shared_ptr<Channel> channel = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+      auto match = itm.second->Match(com1, com2);
+      if (match == 1) return false;  // conflit with pairchannel
+      if (match == 0) {
+        channel = itm.second;
+        break;
+      }
     }
-    return true;
+  }
+  return true;
 }
 
-//Ö¸Áî²âÊÔÊ±ÁÙÊ±Ìí¼ÓPairChannel£¬²»¸üÐÂÅäÖÃÎÄ¼þ
-shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1, const string& com2) {
-    shared_ptr<Channel> channel = nullptr;
-    {
-        std::unique_lock <mutex> lk(mtxChannel);
-        for (auto itm : mapChannel) {
-            auto match = itm.second->Match(com1, com2);
-            if (match == 1) return nullptr;  // conflit with pairchannel
-            if (match == 0) {
-                channel = itm.second;
-                break;
-            }
-        }
-        if (channel == nullptr) {
-            channel = make_shared<PairChannel>(com1, com2);
-            channel->Start();
-            std::this_thread::sleep_for(200ms);
-        }
-
-        if (mapChannel.count(channel->ID()) == 0) {
-            mapChannel[channel->ID()] = channel;  // add channel
-        }
+//Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½PairChannelï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
+shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
+                                                  const string& com2) {
+  shared_ptr<Channel> channel = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+      auto match = itm.second->Match(com1, com2);
+      if (match == 1) return nullptr;  // conflit with pairchannel
+      if (match == 0) {
+        channel = itm.second;
+        break;
+      }
     }
-    return channel;
+    if (channel == nullptr) {
+      channel = make_shared<PairChannel>(com1, com2);
+      channel->Start();
+      std::this_thread::sleep_for(200ms);
+    }
+
+    if (mapChannel.count(channel->ID()) == 0) {
+      mapChannel[channel->ID()] = channel;  // add channel
+    }
+  }
+  return channel;
 }
 
 bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
-    //²éÑ¯PairChannelÏÂÊÇ·ñ»¹ÓÐ×Ê²úÌõ£¬Èç¹ûÓÐÔòÉ¾³ýÊ§°Ü
-    auto strips = GetStrips(com1, com2, "", "");
-    if (strips.size() > 0) {
-        return false;
+  //ï¿½ï¿½Ñ¯PairChannelï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½Ê²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É¾ï¿½ï¿½Ê§ï¿½ï¿½
+  auto strips = GetStrips(com1, com2, "", "");
+  if (strips.size() > 0) {
+    return false;
+  }
+  shared_ptr<Channel> channel = nullptr;
+  {
+    std::unique_lock<mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+      auto match = itm.second->Match(com1, com2);
+      if (match == 1) return false;  // conflit with pairchannel
+      if (match == 0) {
+        channel = itm.second;
+        mapChannel.erase(channel->ID());
+        break;
+      }
     }
-    shared_ptr<Channel> channel = nullptr;
-    {
-        std::unique_lock <mutex> lk(mtxChannel);
-        for (auto itm : mapChannel) {
-            auto match = itm.second->Match(com1, com2);
-            if (match == 1) return false;  // conflit with pairchannel
-            if (match == 0) {
-                channel = itm.second;
-                mapChannel.erase(channel->ID());
-                break;
-            }
-        }
-        if (channel == nullptr) {
-            return true;
-        }
-        channel->Stop();
+    if (channel == nullptr) {
+      return true;
     }
-    return true;
+    channel->Stop();
+  }
+  return true;
 }
 }  // namespace biz
 }  // namespace xassets

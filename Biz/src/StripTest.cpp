@@ -1,112 +1,114 @@
 //
 // Created by wuzhixi on 2020/10/27.
 //
-#include <XAssets/Biz/StripTest.h>
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/StripTest.h>
 
 namespace xassets {
-    namespace biz {
-        StripTest::StripTest() {
-            port1 = "";
-            port2 = "";
-            channel = nullptr;
-        }
+namespace biz {
+StripTest::StripTest() {
+  port1 = "";
+  port2 = "";
+  channel = nullptr;
+}
 
-        StripTest::~StripTest() {
+StripTest::~StripTest() {}
 
-        }
+StripTest& StripTest::GetInstance() {
+  static StripTest stt;
+  return stt;
+}
 
-        StripTest& StripTest::GetInstance() {
-            static StripTest stt;
-            return stt;
-        }
+int StripTest::Start(const string& master, const string& slave) {
+  //如果已经启动测试
+  if (channel != nullptr && (master != port1 || slave != port2)) {
+    return -2;
+  }
 
-        int StripTest::Start(const string& master, const string& slave) {
-            //如果已经启动测试
-            if (channel != nullptr && (master != port1 || slave != port2)) {
-                return -2;
-            }
+  //检查端口是否被占用采集
+  AssetsManager& asMg = AssetsManager::GetInstance();
+  vector<shared_ptr<AssetStrip>> strips =
+      asMg.GetStrips(master, slave, "true", "");
+  if (strips.size() > 0) {
+    return -1;
+  }
 
-            //检查端口是否被占用采集
-            AssetsManager& asMg = AssetsManager::GetInstance();
-            vector<shared_ptr<AssetStrip>> strips = asMg.GetStrips(master, slave, "true", "");
-            if (strips.size() > 0) {
-                return -1;
-            }
+  //查询AssetsManager map中是否有对应Pair
+  channel = asMg.GetPairChannel(master, slave);
+  port1 = master;
+  port2 = slave;
 
-            //查询AssetsManager map中是否有对应Pair
-            channel = asMg.GetPairChannel(master, slave);
-            port1 = master;
-            port2 = slave;
+  // TODO 启动线程定时检查是否超时关闭测试并删除
+}
 
-            //TODO 启动线程定时检查是否超时关闭测试并删除
-        }
+bool StripTest::Stop() {
+  if (channel != nullptr) {
+    AssetsManager::GetInstance().DelPairChannel(port1, port2);
+  }
+  channel = nullptr;
+  port1 = "";
+  port2 = "";
+  return true;
+}
 
-        bool StripTest::Stop() {
-            if (channel != nullptr) {
-                AssetsManager::GetInstance().DelPairChannel(port1, port2);
-            }
-            channel = nullptr;
-            port1 = "";
-            port2 = "";
-            return true;
-        }
+bool StripTest::CheckPort(const string& master, const string& slave) {
+  if (channel == nullptr || master != port1 || slave != port2) {
+    return false;
+  }
+  return true;
+}
 
-        bool StripTest::CheckPort (const string& master, const string& slave) {
-            if (channel == nullptr || master != port1 || slave != port2) {
-                return false;
-            }
-            return true;
-        }
+int StripTest::ReadULen(const string& master, const string& slave, int addr) {
+  if (!CheckPort(master, slave)) return -1;
+  auto resp = channel->Query(addr, ModbusReadBytes, 0x03, 1);
+  if (resp == nullptr) {
+    return -2;
+  }
+  int UNum = resp->GetUint16(0);
+  if (UNum > 64) {
+    UNum = 64;
+  }
+  return UNum;
+}
 
-        int StripTest::ReadULen(const string& master, const string& slave, int addr) {
-            if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, ModbusReadBytes, 0x03, 1);
-            if (resp == nullptr) {
-                return -2;
-            }
-            int UNum = resp->GetUint16(0);
-            if (UNum > 64) {
-                UNum = 64;
-            }
-            return UNum;
-        }
+int StripTest::SetULen(const string& master, const string& slave, int addr,
+                       int u_len) {
+  if (!CheckPort(master, slave)) return -1;
 
-        int StripTest::SetULen(const string& master, const string& slave, int addr, int u_len) {
-            if (!CheckPort(master, slave)) return -1;
+  unsigned int len = u_len;
+  char args[2] = {0};
+  memcpy(args, (void*)(&len), 2);
 
-            unsigned int len = u_len;
-            char args[2] = {0};
-            memcpy(args, (void*)(&len), 2);
+  auto req =
+      channel->SetAsync(addr, 0x06, 0x0003, 1, const_cast<char*>(args), 2);
+  if (req == nullptr || req->Wait(500) == nullptr) {
+    return -2;
+  }
+  // TODO 是否检查返回数据写入成功？
+  return 0;
+}
 
-            auto req = channel->SetAsync(addr, 0x06, 0x0003, 1, const_cast<char*>(args), 2);
-            if (req == nullptr || req->Wait(500) == nullptr) {
-                return -2;
-            }
-            //TODO 是否检查返回数据写入成功？
-            return 0;
-        }
+int StripTest::ReadESN(const string& master, const string& slave, int addr,
+                       string& esn) {
+  if (!CheckPort(master, slave)) return -1;
+  auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
+  if (resp == nullptr) {
+    return -2;
+  }
+  esn = resp->GetString();
+  return 0;
+}
 
-        int StripTest::ReadESN(const string& master, const string& slave, int addr, string& esn) {
-            if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
-            if (resp == nullptr) {
-                return -2;
-            }
-            esn = resp->GetString();
-            return 0;
-        }
+int StripTest::ReadInsMode(const string& master, const string& slave,
+                           int addr) {
+  if (!CheckPort(master, slave)) return -1;
+  auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
+  if (resp == nullptr) {
+    return -2;
+  }
+  auto esn = resp->GetString();
+  return 0;
+}
 
-        int StripTest::ReadInsMode(const string& master, const string& slave, int addr) {
-            if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
-            if (resp == nullptr) {
-                return -2;
-            }
-            esn = resp->GetString();
-            return 0;
-        }
-
-    }  // namespace biz
+}  // namespace biz
 }  // namespace xassets

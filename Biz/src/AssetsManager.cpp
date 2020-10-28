@@ -305,22 +305,23 @@ bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
         break;
       }
     }
-<<<<<<< HEAD
-    if (channel == nullptr) {
-      return true;
-=======
-    std::unique_lock <mutex> lk(mtxChannel);
-    for (auto itm : mapChannel) {
-        auto match = itm.second->Match(com1, com2);
-        if (match == 0) {
-            string id = itm.second->ID();
-            mapChannel.erase(id);
-            break;
-        }
->>>>>>> origin/master
-    }
-    channel->Stop();
   }
+  if (channel == nullptr) {
+    return true;
+  }
+  {
+    std::unique_lock<mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+      auto match = itm.second->Match(com1, com2);
+      if (match == 0) {
+        string id = itm.second->ID();
+        mapChannel.erase(id);
+        break;
+      }
+    }
+  }
+  channel->Stop();
+
   return true;
 }
 }  // namespace biz

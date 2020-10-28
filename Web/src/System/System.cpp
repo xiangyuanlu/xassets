@@ -88,24 +88,21 @@ void handleSystemTime(request &req, response &res) {
     confGbl.PeelFile("ntp.yaml");
     if (req.get_method() == "GET") {
         data["current_time"] = CTime::GetSystemTime();
-
         auto syncNode = YAML::LoadFile(syncPath);
-
-        auto getParam = [&](const string &s1, const string& s2, int type) {
-            auto itm = syncNode["ntp"][s1.c_str()];
-            if (!itm.IsNull()) {
-                if (type = 0) {
-                    data[s2.c_str()] = itm.as<string>();
+        auto getParam = [&](const string &s, int type) {
+            auto itm = syncNode[s];
+            if (itm.IsDefined() && !itm.IsNull()) {
+                if (type == 0) {
+                    data[s] = itm.as<std::string>();
                 } else {
-                    data[s2.c_str()] = itm.as<int>();
+                    data[s] = itm.as<int>();
                 }
             }
         };
-
-        getParam("server", "time_server", 0);
-        getParam("last_update", "last_update_time", 0);
-        getParam("update_status", "update_status", 1);
-        getParam("auto_update", "auto_update", 1);
+        getParam("time_server", 0);
+        getParam("last_update_time", 0);
+        getParam("update_status", 1);
+        getParam("auto_update", 1);
 
         data["time_zone"] = CTime::GetTimeZone(tzPath);
         rJs["data"] = data;

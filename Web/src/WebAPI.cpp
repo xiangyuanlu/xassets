@@ -2,6 +2,7 @@
 #include <XAssets/Web/Auth/Auth.h>
 #include <XAssets/Web/Debug/COMTest.h>
 #include <XAssets/Web/Debug/Debug.h>
+#include <XAssets/Web/Debug/OrderTest.h>
 #include <XAssets/Web/NetManager/NetManager.h>
 #include <XAssets/Web/Realtime/Realtime.h>
 #include <XAssets/Web/StripManager/StripManager.h>
@@ -46,7 +47,7 @@ WebAPI::WebAPI() {
   InitHttpNetManager(server);
   InitHttpDebug(server);
   InitHttpSystem(server);
-
+  InitHttpOrderTest(server);
   InitHttpCOMTest(server);
   if (server->listen(confGbl.GetWebIP(), confGbl.GetWebPort())) {
     std::thread trdHttp([&] { server->run(); });

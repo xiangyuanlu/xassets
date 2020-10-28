@@ -3,112 +3,193 @@
 //
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/StripTest.h>
-
+#include <iomanip>
+#include <iostream>
+#include <sstream>
 namespace xassets {
-namespace biz {
-StripTest::StripTest() {
-  port1 = "";
-  port2 = "";
-  channel = nullptr;
-}
+    namespace biz {
+        StripTest::StripTest() {
+            port1 = "";
+            port2 = "";
+            channel = nullptr;
+        }
 
-StripTest::~StripTest() {}
+        StripTest::~StripTest() {
 
-StripTest& StripTest::GetInstance() {
-  static StripTest stt;
-  return stt;
-}
+        }
 
-int StripTest::Start(const string& master, const string& slave) {
-  //如果已经启动测试
-  if (channel != nullptr && (master != port1 || slave != port2)) {
-    return -2;
-  }
+        StripTest& StripTest::GetInstance() {
+            static StripTest stt;
+            return stt;
+        }
 
-  //检查端口是否被占用采集
-  AssetsManager& asMg = AssetsManager::GetInstance();
-  vector<shared_ptr<AssetStrip>> strips =
-      asMg.GetStrips(master, slave, "true", "");
-  if (strips.size() > 0) {
-    return -1;
-  }
+        int StripTest::Start(const string& master, const string& slave) {
+            //如果已经启动测试
+            if (channel != nullptr && (master != port1 || slave != port2)) {
+                return -2;
+            }
 
-  //查询AssetsManager map中是否有对应Pair
-  channel = asMg.GetPairChannel(master, slave);
-  port1 = master;
-  port2 = slave;
+            //检查端口是否被占用采集
+            AssetsManager& asMg = AssetsManager::GetInstance();
+            vector<shared_ptr<AssetStrip>> strips = asMg.GetStrips(master, slave, "true", "");
+            if (strips.size() > 0) {
+                return -1;
+            }
 
-  // TODO 启动线程定时检查是否超时关闭测试并删除
-}
+            //查询AssetsManager map中是否有对应Pair
+            channel = asMg.GetPairChannel(master, slave);
+            port1 = master;
+            port2 = slave;
 
-bool StripTest::Stop() {
-  if (channel != nullptr) {
-    AssetsManager::GetInstance().DelPairChannel(port1, port2);
-  }
-  channel = nullptr;
-  port1 = "";
-  port2 = "";
-  return true;
-}
+            //TODO 启动线程定时检查是否超时关闭测试并删除
+        }
 
-bool StripTest::CheckPort(const string& master, const string& slave) {
-  if (channel == nullptr || master != port1 || slave != port2) {
-    return false;
-  }
-  return true;
-}
+        bool StripTest::Stop() {
+            if (channel != nullptr) {
+                AssetsManager::GetInstance().DelPairChannel(port1, port2);
+            }
+            channel = nullptr;
+            port1 = "";
+            port2 = "";
+            return true;
+        }
 
-int StripTest::ReadULen(const string& master, const string& slave, int addr) {
-  if (!CheckPort(master, slave)) return -1;
-  auto resp = channel->Query(addr, ModbusReadBytes, 0x03, 1);
-  if (resp == nullptr) {
-    return -2;
-  }
-  int UNum = resp->GetUint16(0);
-  if (UNum > 64) {
-    UNum = 64;
-  }
-  return UNum;
-}
+        bool StripTest::CheckPort (const string& master, const string& slave) {
+            if (channel == nullptr || master != port1 || slave != port2) {
+                return false;
+            }
+            return true;
+        }
 
-int StripTest::SetULen(const string& master, const string& slave, int addr,
-                       int u_len) {
-  if (!CheckPort(master, slave)) return -1;
+        int StripTest::ReadULen(const string& master, const string& slave, int addr) {
+            if (!CheckPort(master, slave)) return -1;
+            auto resp = channel->Query(addr, ModbusReadBytes, 0x03, 1);
+            if (resp == nullptr) {
+                return -2;
+            }
+            int UNum = resp->GetUint16(0);
+            if (UNum > 64) {
+                UNum = 64;
+            }
+            return UNum;
+        }
 
-  unsigned int len = u_len;
-  char args[2] = {0};
-  memcpy(args, (void*)(&len), 2);
+        int StripTest::SetULen(const string& master, const string& slave, int addr, int u_len) {
+            if (!CheckPort(master, slave)) return -1;
 
-  auto req =
-      channel->SetAsync(addr, 0x06, 0x0003, 1, const_cast<char*>(args), 2);
-  if (req == nullptr || req->Wait(500) == nullptr) {
-    return -2;
-  }
-  // TODO 是否检查返回数据写入成功？
-  return 0;
-}
+            unsigned int len = u_len;
+            char args[2] = {0};
+            memcpy(args, (void*)(&len), 2);
 
-int StripTest::ReadESN(const string& master, const string& slave, int addr,
-                       string& esn) {
-  if (!CheckPort(master, slave)) return -1;
-  auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
-  if (resp == nullptr) {
-    return -2;
-  }
-  esn = resp->GetString();
-  return 0;
-}
+            auto req = channel->SetAsync(addr, 0x06, 0x0003, 1, const_cast<char*>(args), 2);
+            if (req == nullptr || req->Wait(500) == nullptr) {
+                return -2;
+            }
+            //TODO 是否检查返回数据写入成功？
+            return 0;
+        }
 
-int StripTest::ReadInsMode(const string& master, const string& slave,
-                           int addr) {
-  if (!CheckPort(master, slave)) return -1;
-  auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
-  if (resp == nullptr) {
-    return -2;
-  }
-  auto esn = resp->GetString();
-  return 0;
-}
+        int StripTest::ReadESN(const string& master, const string& slave, int addr, string& esn) {
+            if (!CheckPort(master, slave)) return -1;
+            auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
+            if (resp == nullptr) {
+                return -2;
+            }
+            esn = resp->GetString();
+            return 0;
+        }
 
-}  // namespace biz
+        int StripTest::ReadInsMode(const string& master, const string& slave, int addr) {
+            if (!CheckPort(master, slave)) return -1;
+            auto resp = channel->Query(addr, ModbusReadBytes, 0x09, 1);
+            if (resp == nullptr) {
+                return -2;
+            }
+            return resp->GetUint16(0);
+        }
+
+        int StripTest::SetInsMode(const string& master, const string& slave, int addr, int ins_mode) {
+            if (!CheckPort(master, slave)) return -1;
+            char args[2] = {(char)(0xee), (char)(0xee)};
+            if (ins_mode != 0) {
+                args[0] = 0x11;
+                args[1] = 0x11;
+            }
+            auto req = channel->SetAsync(addr, 0x06, 0x0009, 1, const_cast<char*>(args), 2);
+            if (req == nullptr) return -2;
+
+            auto res = req->Wait(500);
+            if (res == nullptr) {
+                return -2;
+            }
+            return 0;
+        }
+
+        int StripTest::ReadUTag(const string& master, const string& slave, int addr, int u, string& id) {
+            if (!CheckPort(master, slave)) return -1;
+            string version;
+
+            {
+                auto resp = channel->Query(addr, ModbusReadBytes, 0x04, 1);
+                if (resp == nullptr) {
+                    return -2;
+                }
+                auto verNum = resp->GetUint16(0);
+                switch (verNum >> 8) {
+                    case 0x3c:
+                        version = "4.6." + to_string(verNum & 0xff);
+                        break;
+                    case 48:
+                        version = "4.8." + to_string(verNum & 0xff);
+                        break;
+                    case 46:
+                        version = "4.6." + to_string(verNum & 0xff);
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            uint16_t ida, idb, idc, idd;
+            if (version.find("4.8") == 0) {
+                auto resp = channel->Query(addr, 4, 0x2000 + (u-1) * 5, 5);
+                if (resp == nullptr) {
+                    return -2;
+                }
+                ida = resp->GetUint16(0);
+                idb = resp->GetUint16(1);
+                idb = resp->GetUint16(2);
+                idd = resp->GetUint16(3);
+            } else {
+                auto resp = channel->Query(addr, 4, 0 + (u-1) * 4, 4);
+                if (resp == nullptr) {
+                    return -2;
+                }
+                ida = resp->GetUint16(0);
+                idb = resp->GetUint16(1);
+                idc = resp->GetUint16(2);
+                idd = resp->GetUint16(3);
+            }
+
+            std::stringstream ss;
+            ss << std::setfill('0') << std::hex << std::uppercase;
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
+            id = ss.str();
+            return 0;
+        }
+
+
+
+    }  // namespace biz
 }  // namespace xassets

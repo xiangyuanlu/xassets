@@ -25,11 +25,11 @@ namespace xassets {
             int ReadESN(const string& master, const string& slave, int addr, string& esn);
 
             int ReadInsMode(const string& master, const string& slave, int addr);
-            bool SetInsMode(const string& master, const string& slave, int addr);
+            int SetInsMode(const string& master, const string& slave, int addr, int ins_mode);
 
-            bool ReadUTag(const string& master, const string& slave, int addr);
+            int ReadUTag(const string& master, const string& slave, int addr, int u, string& id);
 
-            bool SetLed(const string& master, const string& slave, int addr);
+            int SetLed(const string& master, const string& slave, int addr);
             bool SetTopLed(const string& master, const string& slave, int addr);
 
             bool SetStripInfo(const string& master, const string& slave, int addr);

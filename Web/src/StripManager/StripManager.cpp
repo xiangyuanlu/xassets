@@ -1,11 +1,12 @@
 
 #include <XAssets/Biz/AssetsManager.h>
-#include <XAssets/Biz/Firmware.h>
+#include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <cstdio>
+#include <vector>
 
 using namespace cinatra;
 using namespace xassets::biz;
@@ -48,12 +49,26 @@ void handleStrip(request& req, response& res) {
     auto name = jsReq["name_prefix"].get<std::string>();
     auto& assetsMng = AssetsManager::GetInstance();
 
+    int okNUm = 0;
+    int failNum = 0;
     for (auto addr = addrStart; addr <= addrEnd; addr++) {
-      assetsMng.AddStrip(com1, com2, addr,
-                         name + std::to_string(addr - addrStart + 1), "");
+      auto rc = assetsMng.AddStrip(
+          com1, com2, addr, name + std::to_string(addr - addrStart + 1), "");
+      if (rc == 0) {
+        okNUm++;
+      } else {
+        failNum++;
+      }
     }
     json js;
-    js["error_code"] = "00";
+    js["data"]["ok_num"] = okNUm;
+    js["data"]["fail_num"] = failNum;
+    if (okNUm > 0) {
+      js["error_code"] = "00";
+    } else {
+      js["error_code"] = "99";
+    }
+
     js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
@@ -146,9 +161,30 @@ void handleStripFirmware(request& req, response& res) {
         (ConfigGlobal::GetInstance().GetUploadPath() + "/strip.firm").c_str());
   }
 
-  Firmware::GetInstance().Reload();
+  FirmwareManager::GetInstance().Reload();
   json js;
 
+  js["error_code"] = "00";
+  js["error_msg"] = "Okay";
+  res.set_status_and_content(status_type::ok, js.dump(),
+                             req_content_type::json);
+}
+
+void handleStripUpgrade(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+  } else if (method == method_name(POST)) {
+    json jsReq = json::parse(req.body());
+    auto jsEsns = jsReq["esns"];
+    std::vector<string> vecESN;
+    for (auto jsesn : jsEsns) {
+      vecESN.push_back(jsesn.get<string>());
+    }
+
+    FirmwareManager::GetInstance().Upgrade(vecESN);
+  }
+
+  json js;
   js["error_code"] = "00";
   js["error_msg"] = "Okay";
   res.set_status_and_content(status_type::ok, js.dump(),
@@ -166,4 +202,7 @@ void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
                                 handleStripUpdate);
   server->set_http_handler<POST>("/api/v1/manage/strip/firmware",
                                  handleStripFirmware);
+
+  server->set_http_handler<GET, POST>("/api/v1/manage/strip/upgrade",
+                                      handleStripUpgrade);
 }

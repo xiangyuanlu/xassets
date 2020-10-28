@@ -23,9 +23,9 @@ enum StripState {
   QueryInfo,
   QueryUStatus,
   CheckUChange,
-  UpgradePending,
-  Upgrade,
-  UpgradeFinished,
+  // UpgradePending,
+  // Upgrade,
+  // UpgradeFinished,
 };
 
 class AssetStrip : public Transaction {
@@ -51,6 +51,8 @@ class AssetStrip : public Transaction {
   int UpdateAsset(const string& rid);
   int UpdateAsset(const string& rid, int insMOd);
 
+  int Upgrade(int state);
+
  protected:
   int DO() override;
 
@@ -67,6 +69,7 @@ class AssetStrip : public Transaction {
   shared_ptr<transfer::Channel> channel;
 
   int collection = -1;  // 0 collect 1,stop
+  int upgradeSts = -1;  // 1:start upgrade,
 
  private:
   StripState state = QueryESN;

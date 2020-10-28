@@ -18,7 +18,7 @@ namespace xassets {
 namespace web {
 
 WebAPI::WebAPI() {
-  server = std::make_shared<http_server>(4);
+  server = std::make_shared<http_server>(std::thread::hardware_concurrency());
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
 
   server->enable_http_cache(false);  // set global cache
@@ -35,6 +35,9 @@ WebAPI::WebAPI() {
     }
     return false;
   });
+
+  server->set_http_handler<GET>(
+      "/", [](request& req, response& res) { res.redirect("/index.html"); });
 
   InitAuth(server);
   InitRealtime(server);

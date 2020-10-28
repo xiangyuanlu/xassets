@@ -1,12 +1,16 @@
 
 #include <XAssets/Biz/AssetStrip.h>
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <spdlog/spdlog.h>
 
+#include <array>
 #include <chrono>
 #include <iomanip>
+
+#include "spdlog/fmt/bin_to_hex.h"
 
 using namespace xassets::config;
 namespace xassets {
@@ -197,6 +201,13 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd) {
   return 0;
 }
 
+int AssetStrip::Upgrade(int state) {
+  if (state < 0) {
+    return upgradeSts;
+  }
+  upgradeSts = state;
+}
+
 string AssetStrip::EnvTxt(int val) {
   if (val >= 0x7fff) return "";
   if (val == 0x7fee) return "Error";
@@ -205,12 +216,66 @@ string AssetStrip::EnvTxt(int val) {
   return ss.str();
 }
 int AssetStrip::DO() {
+  auto pc = dynamic_pointer_cast<PairChannel>(channel);
+  auto rc = 0;
+  if (upgradeSts == 1) {
+    auto& fm = FirmwareManager::GetInstance();
+
+    SPDLOG_DEBUG("{0} upgrade: begin", esn);
+    auto firmFrm = fm.GetBegin();
+    auto args = std::get<0>(firmFrm);
+    auto len = std::get<1>(firmFrm);
+    auto resp = pc->Set(addr, 0x41, args, len);
+    if (resp == nullptr) {
+      upgradeSts = -1;
+      return 0;
+    }
+    int frmNum = 1;
+    while (true) {
+      SPDLOG_DEBUG("{0} upgrade: frame[{1}]", esn, frmNum);
+      firmFrm = fm.GetData();
+      args = std::get<0>(firmFrm);
+      len = std::get<1>(firmFrm);
+      if (args == nullptr) {
+        break;
+      }
+      resp = pc->Set(addr, 0x41, args, len);
+      if (resp == nullptr) {
+        upgradeSts = -2;
+        break;
+      }
+      frmNum++;
+    }
+    if (upgradeSts < 0) {
+      return 0;
+    }
+
+    SPDLOG_DEBUG("{0}  upgrade: finish", esn);
+    firmFrm = fm.GetFinish();
+    args = std::get<0>(firmFrm);
+    len = std::get<1>(firmFrm);
+    resp = pc->Set(addr, 0x41, args, len);
+    if (resp == nullptr) {
+      upgradeSts = -3;
+      return 0;
+    }
+    SPDLOG_DEBUG("{0}  upgrade: active", esn);
+    firmFrm = fm.GetActive();
+    args = std::get<0>(firmFrm);
+    len = std::get<1>(firmFrm);
+    resp = pc->Set(addr, 0x41, args, len);
+    if (resp == nullptr) {
+      upgradeSts = -4;
+      return 0;
+    }
+    upgradeSts = 0;
+    return 0;
+  }
+
   if (collection != 0) {
     std::this_thread::sleep_for(10ms);
     return 0;
   }
-  auto pc = dynamic_pointer_cast<PairChannel>(channel);
-  auto rc = 0;
   switch (state) {
     case QueryESN: {  // query esn
 
@@ -367,9 +432,7 @@ int AssetStrip::DO() {
       }
 
     } break;
-    case UpgradePending: {
-      state = Upgrade;
-    } break;
+
     default:
       break;
   }

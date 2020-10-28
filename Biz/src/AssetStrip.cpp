@@ -126,6 +126,7 @@ int AssetStrip::Collection(bool enable) {
     }
     collection = sts;
   }
+  return 0;
 }
 vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
@@ -180,7 +181,7 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd) {
   auto rc = UpdateAsset(rid);
   if (rc != 0) return rc;
 
-  char args[2] = {0xee, 0xee};
+  char args[2] = {(char)(0xee), (char)(0xee)};
   if (insMOd != 0) {
     args[0] = 0x11;
     args[1] = 0x11;

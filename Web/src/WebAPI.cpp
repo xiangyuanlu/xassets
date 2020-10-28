@@ -1,5 +1,6 @@
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/Auth/Auth.h>
+#include <XAssets/Web/Debug/COMTest.h>
 #include <XAssets/Web/Debug/Debug.h>
 #include <XAssets/Web/NetManager/NetManager.h>
 #include <XAssets/Web/Realtime/Realtime.h>
@@ -43,6 +44,7 @@ WebAPI::WebAPI() {
   InitHttpDebug(server);
   InitHttpSystem(server);
 
+  InitHttpCOMTest(server);
   if (server->listen(confGbl.GetWebIP(), confGbl.GetWebPort())) {
     std::thread trdHttp([&] { server->run(); });
     trdHttp.detach();

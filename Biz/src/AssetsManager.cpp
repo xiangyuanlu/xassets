@@ -287,22 +287,14 @@ bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
     if (strips.size() > 0) {
         return false;
     }
-    shared_ptr<Channel> channel = nullptr;
-    {
-        std::unique_lock <mutex> lk(mtxChannel);
-        for (auto itm : mapChannel) {
-            auto match = itm.second->Match(com1, com2);
-            if (match == 1) return false;  // conflit with pairchannel
-            if (match == 0) {
-                channel = itm.second;
-                mapChannel.erase(channel->ID());
-                break;
-            }
+    std::unique_lock <mutex> lk(mtxChannel);
+    for (auto itm : mapChannel) {
+        auto match = itm.second->Match(com1, com2);
+        if (match == 0) {
+            string id = itm.second->ID();
+            mapChannel.erase(id);
+            break;
         }
-        if (channel == nullptr) {
-            return true;
-        }
-        channel->Stop();
     }
     return true;
 }

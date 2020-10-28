@@ -1,25 +1,52 @@
+//
+// Created by wuzhixi on 2020/10/27.
+//
 
 #pragma once
-
-#include <iostream>
+#include <XAssets/Biz/Transfer/Channel.h>
 
 using namespace std;
 
 namespace xassets {
-namespace biz {
 
-class StripTest {
- private:
-  int address;
+    namespace biz {
+        class StripTest {
+        public:
+            static StripTest& GetInstance();
 
- public:
-  int ReadULen();
-  int SetULen(int ulen);
+            int Start(const string& master, const string& slave);
+            bool Stop();
 
-  int ReadInsMode();
-  int SetInsMode(int insMod);
-  string ReadESN();
-  string ReadUTag(int uAddr);
-};
-}  // namespace biz
+            bool AutoAddress(const string& master, const string& slave);
+
+            int ReadULen(const string& master, const string& slave, int addr);
+            int SetULen(const string& master, const string& slave, int addr, int u_len);
+
+            int ReadESN(const string& master, const string& slave, int addr, string& esn);
+
+            int ReadInsMode(const string& master, const string& slave, int addr);
+            bool SetInsMode(const string& master, const string& slave, int addr);
+
+            bool ReadUTag(const string& master, const string& slave, int addr);
+
+            bool SetLed(const string& master, const string& slave, int addr);
+            bool SetTopLed(const string& master, const string& slave, int addr);
+
+            bool SetStripInfo(const string& master, const string& slave, int addr);
+            bool Cali(const string& master, const string& slave, int addr);
+
+        private:
+            shared_ptr<transfer::Channel> channel;
+            string port1;
+            string port2;
+
+        private:
+            StripTest();
+            ~StripTest();
+            StripTest(const StripTest&) = delete;
+            StripTest& operator=(const StripTest&) = delete;
+
+            bool CheckPort(const string& master, const string& slave);
+        };
+    }  // namespace biz
 }  // namespace xassets

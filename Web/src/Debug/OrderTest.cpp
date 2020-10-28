@@ -1,243 +1,170 @@
 //
 // Created by wuzhixi on 2020/10/23.
 //
-#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Web/Debug/OrderTest.h>
+#include <XAssets/Biz/AssetsManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 using namespace xassets::biz;
 using json = nlohmann::json;
-using namespace std;
 
-void SetRetParam() {}
-void handleOrderStart(request& req, response& res) {
-  json js;
-  auto getParam = [&](const string& name) {
+string getParam(request& req, const string& name) {
     auto param = req.get_query_value(name);
     if (param.empty()) {
-      return "";
+        return "";
     }
     return string(param);
-  };
-  string pPort = getParam("primary_port");
-  string sPort = getParam("standby_port");
-  string channel = getParam("w_channel");
-  string devAddr = getParam("addr");
+}
 
-  if (pPort == "" && channel == "") {
-    js["error_code"] = "99";
-    js["error_msg"] = "参数不足";
-    res.set_status_and_content(status_type::ok, js.dump(),
-                               req_content_type::json);
+void getPortParam(request& req, string& pPort, string& sPort, string& w_channel) {
+    pPort = getParam(req, "primary_port");
+    sPort = getParam(req, "standby_port");
+    w_channel = getParam(req, "w_channel");
     return;
-  }
+}
 
-  if (pPort != "") {  //有线指令测试启动
-    //检查端口是否被占用采集
-    vector<shared_ptr<AssetStrip>> strips =
-        AssetsManager::GetInstance().GetStrips(pPort, sPort, "true", devAddr);
-    if (strips.size() > 0) {
-      js["error_code"] = "99";
-      js["error_msg"] = "串口正在采集，需要停止采集后测试。";
-      res.set_status_and_content(status_type::ok, js.dump(),
-                                 req_content_type::json);
-      return;
+void setRetParam(response& res, int err) {
+    json js;
+    switch (err) {
+        case 0:
+            js["error_code"] = "00";
+            js["error_msg"] = "Seccessed";
+            break;
+        case -1:
+            js["error_code"] = "99";
+            js["error_msg"] = "未启动测试或主备端口不正确";
+            break;
+        case -2:
+            js["error_code"] = "99";
+            js["error_msg"] = "通讯失败";
+            break;
+        case 99:
+            js["error_code"] = "99";
+            js["error_msg"] = "参数不足";
+            break;
+        default:
+            break;
+    }
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
+void handleOrderStart(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    checkPortParam(req, pPort, sPort, w_channel);
+    if (pPort == "" && w_channel == "") {
+        setRetParam(res, 99);
+        return;
     }
 
-    auto channel = AssetsManager::GetInstance().GetPairChannel(pPort, sPort);
-    if (channel == nullptr) {
-      js["error_code"] = "99";
-      js["error_msg"] = "端口配对有误，无法组成主备端口";
+    if (pPort != "") {//有线指令测试启动
+        int iRet = StripTest::GetInstance().Start(pPort, sPort);
+        if (iRet == -1) {
+            js["error_code"] = "99";
+            js["error_msg"] = "串口正在采集，需要停止采集后测试。";
+            res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+            return;
+        }
+        if (iRet == -2) {
+            js["error_code"] = "99";
+            js["error_msg"] = "端口配对有误，无法组成主备端口";
+            res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+            return;
+        }
+
     } else {
-      js["error_code"] = "00";
-      js["error_msg"] = "Seccessed";
+
     }
-  } else {
-    js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
-  }
-  res.set_status_and_content(status_type::ok, js.dump(),
-                             req_content_type::json);
+    setRetParam(res, 0);
 }
 
 void handleOrderStop(request& req, response& res) {
-  json js;
-  auto getParam = [&](const string& name) {
-    auto param = req.get_query_value(name);
-    if (param.empty()) {
-      return "";
+    if (pPort != "") {//有线指令测试停止
+        StripTest::GetInstance().Stop();
+    } else {
+
     }
-    return string(param);
-  };
-  string pPort = getParam("primary_port");
-  string sPort = getParam("standby_port");
-  string channel = getParam("w_channel");
-
-  if (pPort == "" && channel == "") {
-    js["error_code"] = "99";
-    js["error_msg"] = "参数不足";
-    res.set_status_and_content(status_type::ok, js.dump(),
-                               req_content_type::json);
-    return;
-  }
-
-  if (pPort != "") {  //有线指令测试停止
-    AssetsManager::GetInstance().DelPairChannel(pPort, sPort);
-  } else {
-  }
-  js["error_code"] = "00";
-  js["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, js.dump(),
-                             req_content_type::json);
+    setRetParam(res, 0);
 }
 
 void handleOrderAutoAddr(request& req, response& res) {
-  json js;
-  js["error_code"] = "00";
-  js["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, js.dump(),
-                             req_content_type::json);
+    setRetParam(res, 0);
 }
 
 void handleOrderULen(request& req, response& res) {
-  json js;
-  auto getParam = [&](const string& name) {
-    auto param = req.get_query_value(name);
-    if (param.empty()) {
-      return "";
-    }
-    return string(param);
-  };
-  string pPort = getParam("primary_port");
-  string sPort = getParam("standby_port");
-  string channel = getParam("w_channel");
-  string addr = getParam("addr");
-  if ((pPort == "" && channel == "") || addr == "") {
-    js["error_code"] = "99";
-    js["error_msg"] = "参数不足";
-    res.set_status_and_content(status_type::ok, js.dump(),
-                               req_content_type::json);
-    return;
-  }
-
-  if (pPort != "") {  //有线指令测试
-    //检查端口是否被占用采集
-    vector<shared_ptr<AssetStrip>> strips =
-        AssetsManager::GetInstance().GetStrips(pPort, sPort, "true", devAddr);
-    if (strips.size() > 0) {
-      js["error_code"] = "99";
-      js["error_msg"] = "串口正在采集，需要停止采集后测试。";
-      res.set_status_and_content(status_type::ok, js.dump(),
-                                 req_content_type::json);
-      return;
+    json js;
+    string pPort, sPort, w_channel;
+    checkPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam("addr").c_str());
+    if ((pPort == "" && w_channel == "") || addr <= 0) {
+        setRetParam(res, 99);
+        return;
     }
 
-    auto channel = AssetsManager::GetInstance().GetPairChannel(pPort, sPort);
-    if (channel == nullptr) {
-      js["error_code"] = "99";
-      js["error_msg"] = "端口配对有误，无法组成主备端口";
-      res.set_status_and_content(status_type::ok, js.dump(),
-                                 req_content_type::json);
-      return;
-    }
+    if (pPort != "") {//有线指令测试
+        if (req.get_method() == method_name(GET)) {
+            int iRet = StripTest::GetInstance().ReadULen(pPort, sPort, addr));
+            if (iRet < 0) {
+                setRetParam(res, iRet);
+                return;
+            }
 
-    if (req.get_method() == method_name(GET)) {
-      auto resp = channel->Query(attoi(addr.c_str()), ModbusReadBytes, 0x03, 1);
-      if (resp == nullptr) {
-        js["error_code"] = "99";
-        js["error_msg"] = "读取U高失败";
-        res.set_status_and_content(status_type::ok, js.dump(),
-                                   req_content_type::json);
-      }
-      int UNum = resp->GetUint16(0);
-      if (UNum > 64) {
-        UNum = 64;
-      }
-      json data;
-      data["u_len"] = UNum;
-      js["data"] = data;
+            json data;
+            data["u_len"] = iRet;
+            js["data"] = data;
+        } else {
+            int u_len = atoi(getParam("u_len").c_str());
+            if (u_len <= 0 || u_len > 64) {
+                setRetParam(res, 99);
+                return;
+            }
+            int iRet = StripTest::GetInstance().SetULen(pPort, sPort, addr, u_len);
+            if (iRet < 0) {
+                setRetParam(res, iRet);
+                return;
+            }
+        }
     } else {
-      auto req = channel->SetAsync(attoi(addr.c_str()), 0x10, 0x03, 1,
-                                   const_cast<char*>(buffer), len);
-      if (req == nullptr || req->Wait(500) == nullptr) {
-        js["error_code"] = "99";
-        js["error_msg"] = "设置U高失败";
-        res.set_status_and_content(status_type::ok, js.dump(),
-                                   req_content_type::json);
-      }
-    }
-  } else {
-  }
 
-  js["error_code"] = "00";
-  js["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, js.dump(),
-                             req_content_type::json);
+    }
+
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
 void handleOrderESN(request& req, response& res) {
-  json js;
-  auto getParam = [&](const string& name) {
-    auto param = req.get_query_value(name);
-    if (param.empty()) {
-      return "";
-    }
-    return string(param);
-  };
-  string pPort = getParam("primary_port");
-  string sPort = getParam("standby_port");
-  string channel = getParam("w_channel");
-  string addr = getParam("addr");
-  if ((pPort == "" && channel == "") || addr == "") {
-    js["error_code"] = "99";
-    js["error_msg"] = "参数不足";
-    res.set_status_and_content(status_type::ok, js.dump(),
-                               req_content_type::json);
-    return;
-  }
-
-  if (pPort != "") {  //有线指令测试
-    //检查端口是否被占用采集
-    vector<shared_ptr<AssetStrip>> strips =
-        AssetsManager::GetInstance().GetStrips(pPort, sPort, "true", devAddr);
-    if (strips.size() > 0) {
-      js["error_code"] = "99";
-      js["error_msg"] = "串口正在采集，需要停止采集后测试。";
-      res.set_status_and_content(status_type::ok, js.dump(),
-                                 req_content_type::json);
-      return;
+    json js;
+    string pPort, sPort, w_channel;
+    checkPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam("addr").c_str());
+    if ((pPort == "" && w_channel == "") || addr <= 0) {
+        setRetParam(res, 99);
+        return;
     }
 
-    auto channel = AssetsManager::GetInstance().GetPairChannel(pPort, sPort);
-    if (channel == nullptr) {
-      js["error_code"] = "99";
-      js["error_msg"] = "端口配对有误，无法组成主备端口";
-      res.set_status_and_content(status_type::ok, js.dump(),
-                                 req_content_type::json);
-      return;
-    }
-    auto resp = pc->Query(addr, ModbusReadBytes, 0x200, 10);
-    if (resp == nullptr) {
-      js["error_code"] = "99";
-      js["error_msg"] = "查询ESN失败";
-      res.set_status_and_content(status_type::ok, js.dump(),
-                                 req_content_type::json);
-      return;
-    }
-    string esn = resp->GetString();
+    if (pPort != "") {//有线指令测试
+        string esn = "";
+        int iRet = StripTest::GetInstance().ReadESN(pPort, sPort, addr, esn);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+        json data;
+        data["esn"] = esn;
+        js["data"] = data;
+    } else {
 
-  } else {
-  }
-  js["error_code"] = "00";
-  js["error_msg"] = "Seccessed";
-  res.set_status_and_content(status_type::ok, js.dump(),
-                             req_content_type::json);
+    }
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
-  server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
-  server->set_http_handler<POST>("/api/v1/order/auto_addr",
-                                 handleOrderAutoAddr);
-  server->set_http_handler<GET, POST>("/api/v1/order/u_len", handleOrderULen);
-  server->set_http_handler<GET, POST>("/api/v1/order/u_len", handleOrderESN);
+    server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
+    server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
+    server->set_http_handler<POST>("/api/v1/order/auto_addr", handleOrderAutoAddr);
+    server->set_http_handler<GET, POST>("/api/v1/order/u_len", handleOrderULen);
+    server->set_http_handler<GET, POST>("/api/v1/order/esn", handleOrderESN);
+    server->set_http_handler<GET, POST>("/api/v1/order/install_mode", handleOrderInsMode);
 }

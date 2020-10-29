@@ -411,9 +411,10 @@ int AssetStrip::DO() {
               if (tag != nullptr) {
                 auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
                 if (resp1 != nullptr) {
-                  std::cout << resp1->Dump() << std::endl << std::endl;
                   tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
                               resp1->GetUint16(2), resp1->GetUint16(3), 0);
+                  SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
+                              tag->ID());
                 }
               }
             }

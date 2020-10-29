@@ -53,5 +53,7 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   }
   updateTime = std::time(nullptr);
 }
+string ETag::ID() { return tID; }
+
 }  // namespace biz
 }  // namespace xassets

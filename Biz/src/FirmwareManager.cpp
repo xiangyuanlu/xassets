@@ -57,9 +57,13 @@ int FirmwareManager::Upgrade(vector<string>& esns) {
   return 0;
 }
 
-int FirmwareManager::UpgradeSts() {
+std::tuple<int, int, int> FirmwareManager::UpgradeSts() {
   int total = 0;
   int process = 0;
+
+  int okNum = 0;
+  int failNum = 0;
+
   for (auto esn : upgradeSN) {
     auto strip = AssetsManager::GetInstance().GetStrip(string(esn));
     if (strip != nullptr) {
@@ -67,10 +71,16 @@ int FirmwareManager::UpgradeSts() {
       total += frameNum;
       auto sts = strip->Upgrade(-1);
 
+      if (sts < 0) {
+        failNum++;
+      } else if (sts == 0) {
+        okNum++;
+      }
       process += ((sts < 0) ? frameNum : sts);
     }
   }
-  return 100;
+  if (process >= total) return {100, okNum, failNum};
+  return {100 * process / total, okNum, failNum};
 }
 
 tuple<char*, int> FirmwareManager::GetBegin() {

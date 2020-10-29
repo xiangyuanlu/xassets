@@ -19,6 +19,8 @@ class ETag {
   void Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
               uint16_t status);
 
+  string ID();
+
  private:
   static const string UStatus[];
   time_t updateTime = 0;

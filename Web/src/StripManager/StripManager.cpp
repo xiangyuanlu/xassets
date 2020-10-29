@@ -172,7 +172,13 @@ void handleStripFirmware(request& req, response& res) {
 
 void handleStripUpgrade(request& req, response& res) {
   auto method = req.get_method();
+  json js;
+
   if (method == method_name(GET)) {
+    auto progress = FirmwareManager::GetInstance().UpgradeSts();
+    js["data"]["progress"] = std::get<0>(progress);
+    js["data"]["ok_num"] = std::get<1>(progress);
+    js["data"]["fail_num"] = std::get<2>(progress);
   } else if (method == method_name(POST)) {
     json jsReq = json::parse(req.body());
     auto jsEsns = jsReq["esns"];
@@ -184,7 +190,6 @@ void handleStripUpgrade(request& req, response& res) {
     FirmwareManager::GetInstance().Upgrade(vecESN);
   }
 
-  json js;
   js["error_code"] = "00";
   js["error_msg"] = "Okay";
   res.set_status_and_content(status_type::ok, js.dump(),

@@ -6,7 +6,9 @@
                 "${workspaceFolder}/**",
                 "${workspaceFolder}/Util/include",
                 "${workspaceFolder}/Biz/include",
-                "${workspaceFolder}/Web/include"
+                "${workspaceFolder}/Web/include",
+                "${workspaceFolder}/Config/include",
+                "${workspaceFolder}/North/include"
             ],
             "defines": [
                 "ASIO_STANDALONE=1"

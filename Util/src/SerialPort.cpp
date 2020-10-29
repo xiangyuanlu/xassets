@@ -175,10 +175,20 @@ int SerialPort::SetReadTimeout(int timeout) {
   return 0;
 }
 
+int SerialPort::SetPortEvent(shared_ptr<SerialPortEvent> &event) {
+  pEvent = event;
+
+  return 0;
+}
 int SerialPort::Read(char *buffer, int length) {
   int ret = read(fdSp, buffer, length);
   if (ret == 0) {
     ret = access(portName.c_str(), F_OK);
+  } else {
+    auto evt = pEvent.lock();
+    if (evt != nullptr) {
+      evt->OnReceive(const_cast<char *>(buffer), ret);
+    }
   }
   return ret;
 }

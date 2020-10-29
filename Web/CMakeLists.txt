@@ -15,6 +15,7 @@ target_link_libraries(
   PUBLIC ${DROGON_LIBRARIES}
   config
   biz
+  util
          pthread
          uuid
          -lstdc++fs

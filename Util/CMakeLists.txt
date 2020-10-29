@@ -6,6 +6,7 @@ add_library(${TARGET_NAME})
 target_include_directories(${TARGET_NAME} PUBLIC "include"  "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/cinatra/include")
 target_sources(${TARGET_NAME} PRIVATE 
 "src/SerialPort.cpp"
+"src/SerialPortEvent.cpp"
 "src/CRC16.cpp"
 "src/Gpio.cpp"
 "src/Exec.cpp"

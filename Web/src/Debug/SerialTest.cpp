@@ -6,6 +6,9 @@
 using namespace std;
 using json = nlohmann::json;
 
+void SerialTest::OnSend(const char* buffer, int length) {}
+void SerialTest::OnReceive(const char* buffer, int length) {}
+
 void handleCOMWS(request& req, response& res) {
   assert(req.get_content_type() == content_type::websocket);
   req.on(ws_open,

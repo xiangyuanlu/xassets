@@ -30,6 +30,7 @@ class FirmwareManager {
   int Reload();
 
   int Upgrade(vector<string>& esns);
+  int UpgradeSts();
   tuple<char*, int> GetBegin();
   tuple<char*, int> GetData();
   tuple<char*, int> GetFinish();

@@ -12,7 +12,8 @@
                 "ASIO_STANDALONE=1"
             ],
             "compilerPath": "/bin/gcc",
-            "intelliSenseMode": "gcc-x64"
+            "intelliSenseMode": "gcc-x64",
+            "configurationProvider": "ms-vscode.cmake-tools"
         }
     ],
     "version": 4

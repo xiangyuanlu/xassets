@@ -218,7 +218,7 @@ string AssetStrip::EnvTxt(int val) {
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
-  if (upgradeSts == 1) {
+  if (upgradeSts > 0) {
     auto& fm = FirmwareManager::GetInstance();
 
     SPDLOG_DEBUG("{0} upgrade: begin", esn);
@@ -244,6 +244,7 @@ int AssetStrip::DO() {
         upgradeSts = -2;
         break;
       }
+      upgradeSts = frmNum;
       frmNum++;
     }
     if (upgradeSts < 0) {

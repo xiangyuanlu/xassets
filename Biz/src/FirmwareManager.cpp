@@ -57,6 +57,22 @@ int FirmwareManager::Upgrade(vector<string>& esns) {
   return 0;
 }
 
+int FirmwareManager::UpgradeSts() {
+  int total = 0;
+  int process = 0;
+  for (auto esn : upgradeSN) {
+    auto strip = AssetsManager::GetInstance().GetStrip(string(esn));
+    if (strip != nullptr) {
+      // strip->Upgrade(1);
+      total += frameNum;
+      auto sts = strip->Upgrade(-1);
+
+      process += ((sts < 0) ? frameNum : sts);
+    }
+  }
+  return 100;
+}
+
 tuple<char*, int> FirmwareManager::GetBegin() {
   tmpBuffer[0] = 7;
   tmpBuffer[1] = 0x01;

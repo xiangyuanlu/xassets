@@ -23,6 +23,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/WebAPI.cpp"
 "src/Debug/Debug.cpp"
 "src/Debug/COMTest.cpp"
+"src/Debug/OrderTest.cpp"
 "src/NetManager/IPBond.cpp"
 "src/NetManager/NetManager.cpp"
 "src/NetManager/Network.cpp"

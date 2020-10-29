@@ -76,7 +76,7 @@ std::tuple<int, int, int> FirmwareManager::UpgradeSts() {
       } else if (sts == 0) {
         okNum++;
       }
-      process += ((sts < 0) ? frameNum : sts);
+      process += ((sts <= 0) ? frameNum : sts);
     }
   }
   if (process >= total) return {100, okNum, failNum};

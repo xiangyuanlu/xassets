@@ -1,5 +1,9 @@
 
-#include <XAssets/Web/Debug/COMTest.h>
+#include <XAssets/Web/Debug/SerialTest.h>
+
+#include <cinatra/nlohmann_json.hpp>
+
+using json = nlohmann::json;
 
 void handleCOMWS(request& req, response& res) {
   assert(req.get_content_type() == content_type::websocket);
@@ -17,6 +21,9 @@ void handleCOMWS(request& req, response& res) {
   });
 }
 
+void handleSerial(request& req, response& res) {}
+
 void InitHttpCOMTest(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST>("/api/v1/ws/com", handleCOMWS);
+  server->set_http_handler<GET, POST>("api/v1/test/serial", handleSerial);
 }

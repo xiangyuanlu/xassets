@@ -80,5 +80,6 @@
         "options": [
             "--cpp_out=${workspaceRoot}"
         ]
-    }
+    },
+    "editor.formatOnSave": true
 }

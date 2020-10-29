@@ -244,7 +244,8 @@ int AssetStrip::DO() {
         upgradeSts = -2;
         break;
       }
-      upgradeSts = frmNum;
+      upgradeSts = frmNum > 1 ? frmNum - 1 : frmNum;
+
       frmNum++;
     }
     if (upgradeSts < 0) {
@@ -266,8 +267,8 @@ int AssetStrip::DO() {
     len = std::get<1>(firmFrm);
     resp = pc->Set(addr, 0x41, args, len);
     if (resp == nullptr) {
-      upgradeSts = -4;
-      return 0;
+      // upgradeSts = -4;
+      // return 0;
     }
     upgradeSts = 0;
     return 0;

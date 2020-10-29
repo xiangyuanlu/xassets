@@ -1,8 +1,8 @@
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/Auth/Auth.h>
-#include <XAssets/Web/Debug/COMTest.h>
 #include <XAssets/Web/Debug/Debug.h>
 #include <XAssets/Web/Debug/OrderTest.h>
+#include <XAssets/Web/Debug/SerialTest.h>
 #include <XAssets/Web/NetManager/NetManager.h>
 #include <XAssets/Web/Realtime/Realtime.h>
 #include <XAssets/Web/StripManager/StripManager.h>

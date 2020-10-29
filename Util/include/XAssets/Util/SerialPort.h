@@ -24,7 +24,7 @@ class SerialPort {
 
   int Write(const char *buffer, int length);
 
-  int SetPortEvent(shared_ptr<SerialPortEvent> &event);
+  int SetPortEvent(shared_ptr<SerialPortEvent> event);
 
  private:
   string portName;

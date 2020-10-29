@@ -175,7 +175,7 @@ int SerialPort::SetReadTimeout(int timeout) {
   return 0;
 }
 
-int SerialPort::SetPortEvent(shared_ptr<SerialPortEvent> &event) {
+int SerialPort::SetPortEvent(shared_ptr<SerialPortEvent> event) {
   pEvent = event;
 
   return 0;

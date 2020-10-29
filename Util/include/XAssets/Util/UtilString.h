@@ -13,6 +13,10 @@ class UtilString {
   static vector<string> splitString(const string &str, const string &pattern,
                                     int n = -1);
   static bool containString(const string &src, const string &patten);
+
+  static int HexStringToInt(const string &srcStr);
+
+  static void StringToHexIntArray(const string &inputHexStr, char *output, int len);
 };
 }  // namespace util
 }  // namespace xassets

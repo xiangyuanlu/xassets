@@ -4,10 +4,16 @@
 #include <XAssets/Web/Debug/OrderTest.h>
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/StripTest.h>
-
+#include <XAssets/Util/UtilString.h>
 #include <cinatra/nlohmann_json.hpp>
+
+//#include <vector>
+//#include <chrono>
+//#include <iomanip>
+
 using namespace xassets::biz;
-using json = nlohmann::json;
+using namespace xassets::util;
+using namespace nlohmann;
 
 string getParam(request& req, const string& name) {
     auto param = req.get_query_value(name);
@@ -200,11 +206,176 @@ void handleOrderInsMode(request& req, response& res) {
     js["error_msg"] = "Seccessed";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
+
+void handleOrderETag(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
+    int u_pos = atoi(getParam(req, "u_pos").c_str());
+    if ((pPort == "" && w_channel == "") || addr <= 0 || u_pos <= 0) {
+        setRetParam(res, 99);
+        return;
+    }
+    string id = "";
+    int iRet = StripTest::GetInstance().ReadUTag(pPort, sPort, addr, u_pos, id);
+    if (iRet < 0) {
+        setRetParam(res, iRet);
+        return;
+    }
+    json data;
+    data["e_tag"] = id;
+
+    js["data"] = data;
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
+void handleOrderLED(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
+    int u_pos = atoi(getParam(req, "u_pos").c_str());
+    string blue = getParam(req, "blue").c_str();
+    string red = getParam(req, "red").c_str();
+    if ((pPort == "" && w_channel == "") || addr <= 0) {
+        setRetParam(res, 99);
+        return;
+    }
+    string status = "00" + red + blue;
+    char buf[2] = {0};
+    UtilString::StringToHexIntArray(status, buf, 2);
+    int iRet = StripTest::GetInstance().SetLed(pPort, sPort, addr, u_pos, buf);
+    if (iRet < 0) {
+        setRetParam(res, iRet);
+        return;
+    }
+
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
+void handleOrderTopLED(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
+    string blue = getParam(req, "blue").c_str();
+    string red = getParam(req, "red").c_str();
+    string green = getParam(req, "green").c_str();
+    if ((pPort == "" && w_channel == "") || addr <= 0) {
+        setRetParam(res, 99);
+        return;
+    }
+    string status = "0" + green + red + blue;
+    char buf[2] = {0};
+    UtilString::StringToHexIntArray(status, buf, 2);
+    int iRet = StripTest::GetInstance().SetTopLed(pPort, sPort, addr, buf);
+    if (iRet < 0) {
+        setRetParam(res, iRet);
+        return;
+    }
+
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
+void handleOrderReadTH(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
+    int type = atoi(getParam(req, "type").c_str());
+    if ((pPort == "" && w_channel == "") || addr <= 0 ) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    vector<int> envVal;
+    int iRet = StripTest::GetInstance().ReadTH(pPort, sPort, addr, envVal);
+    if (iRet < 0 || envVal.size() < 12) {
+        setRetParam(res, iRet);
+        return;
+    }
+
+    auto envTxt = [&] (int val) {
+        string str = "";
+        if (val >= 0x7fff) return str;
+        if (val == 0x7fee) return str = "Error";
+        stringstream ss;
+        ss << fixed << setprecision(2) << val * 0.01f;
+        str =  ss.str();
+        return str;
+    };
+    json data;
+    if (type == 0) {
+        data["inner_up"] = envTxt(envVal[0]);
+        data["inner_mid"] = envTxt(envVal[1]);
+        data["inner_down"] = envTxt(envVal[2]);
+        data["out_up"] = envTxt(envVal[3]);
+        data["out_mid"] = envTxt(envVal[4]);
+        data["out_down"] = envTxt(envVal[5]);
+    } else {
+        data["inner_up"] = envTxt(envVal[6]);
+        data["inner_mid"] = envTxt(envVal[7]);
+        data["inner_down"] = envTxt(envVal[8]);
+        data["out_up"] = envTxt(envVal[9]);
+        data["out_mid"] = envTxt(envVal[10]);
+        data["out_down"] = envTxt(envVal[11]);
+    }
+
+    js["data"] = data;
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
+void handleOrderCali(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
+    int type = atoi(getParam(req, "type").c_str());
+    int pos = atoi(getParam(req, "pos").c_str());
+    string vStr = getParam(req, "pos");
+    if ((pPort == "" && w_channel == "") || addr <= 0) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    float value;
+    istringstream iss(vStr);
+    iss >> value;
+
+    int iRet = StripTest::GetInstance().Cali(pPort, sPort, addr, type, pos, value);
+    if (iRet < 0) {
+        setRetParam(res, iRet);
+        return;
+    }
+
+    json data;
+    data["value"] = value;
+
+    js["data"] = data;
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
     server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
     server->set_http_handler<POST>("/api/v1/order/auto_addr", handleOrderAutoAddr);
     server->set_http_handler<GET, POST>("/api/v1/order/u_len", handleOrderULen);
-    server->set_http_handler<GET, POST>("/api/v1/order/esn", handleOrderESN);
+    server->set_http_handler<GET>("/api/v1/order/esn", handleOrderESN);
     server->set_http_handler<GET, POST>("/api/v1/order/install_mode", handleOrderInsMode);
+    server->set_http_handler<GET>("/api/v1/order/e_tag", handleOrderETag);
+    server->set_http_handler<POST>("/api/v1/order/led", handleOrderLED);
+    server->set_http_handler<POST>("/api/v1/order/top_led", handleOrderTopLED);
+    server->set_http_handler<GET>("/api/v1/order/read", handleOrderReadTH);
+    server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali);
 }

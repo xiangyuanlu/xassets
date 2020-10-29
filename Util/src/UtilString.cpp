@@ -62,5 +62,21 @@ bool UtilString::containString(const string &src, const string &patten) {
   return false;
 }
 
+int UtilString::HexStringToInt(const string &srcStr) {
+    char *end;
+    return static_cast<int>(strtol(srcStr.c_str(), &end, 16));
+}
+
+void UtilString::StringToHexIntArray(const string &inputHexStr, char *output, int len) {
+    for (int i = 0; i < inputHexStr.size(); i += 2) {
+        string ss = inputHexStr.substr(i, 2);
+        int data = HexStringToInt(ss);
+        if (i/2 >= len) {
+            return;
+        }
+        output[i/2] = (char)data;
+    }
+}
+
 }  // namespace util
 }  // namespace xassets

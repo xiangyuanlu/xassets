@@ -29,12 +29,13 @@ namespace xassets {
 
             int ReadUTag(const string& master, const string& slave, int addr, int u, string& id);
 
-            int SetLed(const string& master, const string& slave, int addr);
-            bool SetTopLed(const string& master, const string& slave, int addr);
+            int SetLed(const string& master, const string& slave, int addr, int u, char* status);
+            int SetTopLed(const string& master, const string& slave, int addr, char* status);
 
             bool SetStripInfo(const string& master, const string& slave, int addr);
-            bool Cali(const string& master, const string& slave, int addr);
+            int Cali(const string& master, const string& slave, int addr, int type, int pos, float& value);
 
+            int ReadTH(const string& master, const string& slave, int addr, vector<int>& value);
         private:
             shared_ptr<transfer::Channel> channel;
             string port1;

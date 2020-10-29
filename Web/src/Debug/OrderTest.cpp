@@ -3,6 +3,7 @@
 //
 #include <XAssets/Web/Debug/OrderTest.h>
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/StripTest.h>
 
 #include <cinatra/nlohmann_json.hpp>
 using namespace xassets::biz;
@@ -51,7 +52,7 @@ void setRetParam(response& res, int err) {
 void handleOrderStart(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
-    checkPortParam(req, pPort, sPort, w_channel);
+    getPortParam(req, pPort, sPort, w_channel);
     if (pPort == "" && w_channel == "") {
         setRetParam(res, 99);
         return;
@@ -79,11 +80,7 @@ void handleOrderStart(request& req, response& res) {
 }
 
 void handleOrderStop(request& req, response& res) {
-    if (pPort != "") {//有线指令测试停止
-        StripTest::GetInstance().Stop();
-    } else {
-
-    }
+    StripTest::GetInstance().Stop();
     setRetParam(res, 0);
 }
 
@@ -94,8 +91,8 @@ void handleOrderAutoAddr(request& req, response& res) {
 void handleOrderULen(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
-    checkPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam("addr").c_str());
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
@@ -103,7 +100,7 @@ void handleOrderULen(request& req, response& res) {
 
     if (pPort != "") {//有线指令测试
         if (req.get_method() == method_name(GET)) {
-            int iRet = StripTest::GetInstance().ReadULen(pPort, sPort, addr));
+            int iRet = StripTest::GetInstance().ReadULen(pPort, sPort, addr);
             if (iRet < 0) {
                 setRetParam(res, iRet);
                 return;
@@ -113,7 +110,7 @@ void handleOrderULen(request& req, response& res) {
             data["u_len"] = iRet;
             js["data"] = data;
         } else {
-            int u_len = atoi(getParam("u_len").c_str());
+            int u_len = atoi(getParam(req, "u_len").c_str());
             if (u_len <= 0 || u_len > 64) {
                 setRetParam(res, 99);
                 return;
@@ -136,8 +133,8 @@ void handleOrderULen(request& req, response& res) {
 void handleOrderESN(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
-    checkPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam("addr").c_str());
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
@@ -164,15 +161,15 @@ void handleOrderESN(request& req, response& res) {
 void handleOrderInsMode(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
-    checkPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam("addr").c_str());
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = atoi(getParam(req, "addr").c_str());
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
     }
 
     if (req.get_method() == method_name(GET)) {
-        int iRet = StripTest::GetInstance().ReadInsMode(pPort, sPort, addr));
+        int iRet = StripTest::GetInstance().ReadInsMode(pPort, sPort, addr);
         if (iRet < 0) {
             setRetParam(res, iRet);
             return;
@@ -188,12 +185,12 @@ void handleOrderInsMode(request& req, response& res) {
         }
         js["data"] = data;
     } else {
-        int ins_mode = atoi(getParam("install_mode").c_str());
+        int ins_mode = atoi(getParam(req, "install_mode").c_str());
         if (ins_mode != 0 || ins_mode != 1) {
             setRetParam(res, 99);
             return;
         }
-        int iRet = StripTest::GetInstance().SetInsMode(pPort, sPort, addr, ins_mode));
+        int iRet = StripTest::GetInstance().SetInsMode(pPort, sPort, addr, ins_mode);
         if (iRet < 0) {
             setRetParam(res, iRet);
             return;

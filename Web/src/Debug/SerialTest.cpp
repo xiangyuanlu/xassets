@@ -3,6 +3,7 @@
 
 #include <cinatra/nlohmann_json.hpp>
 
+using namespace std;
 using json = nlohmann::json;
 
 void handleCOMWS(request& req, response& res) {
@@ -21,9 +22,27 @@ void handleCOMWS(request& req, response& res) {
   });
 }
 
-void handleSerial(request& req, response& res) {}
+void handleSerial(request& req, response& res) {
+  auto method = req.get_method();
+
+  json js;
+
+  if (method == method_name(GET)) {
+  } else if (method == method_name(POST)) {
+    json jsReq = json::parse(req.body());
+    auto action = jsReq["action"].get<string>();
+    if (action == "start") {
+    } else if (action == "stop") {
+    }
+  }
+
+  js["error_code"] = "00";
+  js["error_msg"] = "Okay";
+  res.set_status_and_content(status_type::ok, js.dump(),
+                             req_content_type::json);
+}
 
 void InitHttpCOMTest(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST>("/api/v1/ws/com", handleCOMWS);
-  server->set_http_handler<GET, POST>("api/v1/test/serial", handleSerial);
+  server->set_http_handler<GET, POST>("/api/v1/test/serial", handleSerial);
 }

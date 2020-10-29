@@ -101,13 +101,14 @@ namespace cinatra {
 			}
 			else if (length_field == 126)  //msglen is 16bit!
 			{
-				payload_length_ = ntohs(*(uint16_t *)&inp[2]);// (inp[2] << 8) + inp[3];
+				payload_length_ =  (inp[2] << 8) | inp[3];
 				pos += 2;
 				left_header_len_ = MEDIUM_HEADER - size;
 			}
 			else if (length_field == 127)  //msglen is 64bit!
 			{
-				payload_length_ = (size_t)be64toh(*(uint64_t *)&inp[2]);
+				payload_length_ = (((uint64_t)(inp[2])) << 56) | (((uint64_t)(inp[3]))<<48) |(((uint64_t)(inp[4]))<<40) | (((uint64_t)(inp[5]))<<32) |
+				(inp[6]<<24) | (inp[7]<<16) | (inp[8]<<8) | (inp[9]<<0);
 				pos += 8;
 				left_header_len_ = LONG_HEADER - size;
 			}
@@ -116,7 +117,7 @@ namespace cinatra {
 			}
 
 			if (msg_masked) {
-				mask_ = *((unsigned int*)(inp + pos));
+				mask_ = (inp[pos] | (inp[pos+1]<<8) | (inp[pos+2]<<16) | (inp[pos+3]<<24));
 			}
 
 			return left_header_len_ == 0 ? 0 : -2;
@@ -207,7 +208,9 @@ namespace cinatra {
 			else if (length <= UINT16_MAX) {
 				header_length = 4;
 				msg_header_[1] = 126;
-				*((uint16_t *)&msg_header_[2]) = htons(static_cast<uint16_t>(length));
+				//*((uint16_t *)&msg_header_[2]) = htons(static_cast<uint16_t>(length));
+				msg_header_[2]=(length>>8)&0xff;
+				msg_header_[3]=(length>>0)&0xff;
 			}
 			else {
 				header_length = 10;

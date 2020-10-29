@@ -22,6 +22,7 @@ target_link_libraries(
 target_sources(${TARGET_NAME} PRIVATE 
 "src/WebAPI.cpp"
 "src/Debug/Debug.cpp"
+"src/Debug/OrderTest.cpp"
 "src/Debug/COMTest.cpp"
 "src/Debug/OrderTest.cpp"
 "src/NetManager/IPBond.cpp"

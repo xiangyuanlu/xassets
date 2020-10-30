@@ -31,7 +31,7 @@ WebAPI::WebAPI() {
   server->set_upload_check([](request& req, response& res) -> bool {
     auto url = req.get_url();
 
-    if (url == "/api/v1/manage/strip/firmware") {
+    if (url == "/api/v1/manage/strip/firmware" || url == "/api/v1/system/update") {
       return true;
     }
     return false;

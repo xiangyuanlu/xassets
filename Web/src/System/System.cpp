@@ -29,7 +29,18 @@ void handleSystem(request &req, response &res) {
         data["sw_version"] = sw_version;
         rJs["data"] = data;
     } else {
-        auto action = req.get_query_value("action");
+        string action = "";
+        auto body = req.body();
+        string bodyStr = string(body.begin(), body.end());
+        json js = json::parse(bodyStr.c_str());
+        try {
+            js.at("action").get_to(action);
+        } catch (const std::exception& e) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "缺少参数";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
+        }
         if (action == "reboot") {
             //等待超时再重启
             auto rebootHandler = [&]() {

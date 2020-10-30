@@ -1,6 +1,9 @@
 
 #pragma once
 
+#include <XAssets/Util/SerialPortEvent.h>
+
+#include <memory>
 #include <string>
 
 using namespace std;
@@ -21,11 +24,14 @@ class SerialPort {
 
   int Write(const char *buffer, int length);
 
+  int SetPortEvent(shared_ptr<SerialPortEvent> event);
+
  private:
   string portName;
   int fdSp;
   int baudrate;
   int readTimeout;
+  std::weak_ptr<SerialPortEvent> pEvent;
 };
 }  // namespace util
 }  // namespace xassets

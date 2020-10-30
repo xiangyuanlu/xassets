@@ -1,6 +1,7 @@
 
 
 #include <XAssets/Biz/Transfer/PairChannel.h>
+#include <XAssets/Biz/Transfer/PortManager.h>
 #include <XAssets/Biz/Transfer/Request.h>
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Util/CRC16.h>
@@ -26,18 +27,19 @@ PairChannel::PairChannel(const string &master, const string &slave) {
   running = -1;
   reqRealtime = nullptr;
   if (master != "") {
-    auto pt = ConfigPort::GetInstance().PortName(master);
-    id1 = std::get<0>(pt);
-    serialPorts[0] = make_shared<SerialPort>(std::get<1>(pt));
+    auto pt = PortManager::GetInstance().GetPort(master);
+
+    serialPorts[0] = std::get<0>(pt);
+    id1 = std::get<1>(pt);
     thread trdMaster(&PairChannel::recvLoop, this, 0);
     vcTrdHandle.push_back(trdMaster.native_handle());
     trdMaster.detach();
   }
   if (slave != "") {
-    auto pt = ConfigPort::GetInstance().PortName(slave);
-    id2 = std::get<0>(pt);
+    auto pt = PortManager::GetInstance().GetPort(slave);
 
-    serialPorts[1] = make_shared<SerialPort>(std::get<1>(pt));
+    serialPorts[1] = std::get<0>(pt);
+    id2 = std::get<1>(pt);
     thread trdSlave(&PairChannel::recvLoop, this, 1);
     vcTrdHandle.push_back(trdSlave.native_handle());
     trdSlave.detach();

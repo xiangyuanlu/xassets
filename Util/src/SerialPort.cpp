@@ -194,7 +194,13 @@ int SerialPort::Read(char *buffer, int length) {
 }
 
 int SerialPort::Write(const char *buffer, int length) {
-  return write(fdSp, buffer, length);
+  auto rc = write(fdSp, buffer, length);
+  auto evt = pEvent.lock();
+  if (evt != nullptr) {
+    evt->OnSend(const_cast<char *>(buffer), length);
+  }
+
+  return rc;
 }
 }  // namespace util
 }  // namespace xassets

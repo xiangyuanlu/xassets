@@ -3,10 +3,17 @@
 #include <XAssets/Util/SerialPort.h>
 #include <XAssets/Util/SerialPortEvent.h>
 #include <XAssets/Web/Debug/SerialTest.h>
+#include <spdlog/spdlog.h>
 
+#include <array>
+#include <chrono>
 #include <cinatra/nlohmann_json.hpp>
+#include <iomanip>
+#include <iostream>
 #include <memory>
 #include <sstream>
+
+#include "spdlog/fmt/bin_to_hex.h"
 
 using namespace std;
 using namespace xassets::biz::transfer;
@@ -18,11 +25,56 @@ void SerialTest::SetWsConn(
     std::shared_ptr<cinatra::connection<cinatra::NonSSL>> conn) {
   wsConn = conn;
 }
-void SerialTest::OnSend(const char* buffer, int length) {}
-void SerialTest::OnReceive(const char* buffer, int length) {
+
+int SerialTest::SendMessage(const string& msg) {
+  if (frmTxt != msg) {
+    frameLen = 0;
+    string hexChar = "";
+    for (auto c : msg) {
+      if (c == '\n') {
+        if (hexChar != "") {
+          frame[frameLen++] = std::stoi(hexChar, 0, 16);
+        }
+        break;
+      } else if (c == ' ') {
+        if (hexChar != "") {
+          frame[frameLen++] = std::stoi(hexChar, 0, 16);
+        }
+        hexChar = "";
+      } else {
+        hexChar += c;
+      }
+    }
+
+    frmTxt = msg;
+  }
+
+  if ((frameLen > 0) && (serialPort != nullptr)) {
+    if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+      std::array<char, 256> hex;
+      std::memcpy(hex.data(), frame, frameLen);
+      SPDLOG_TRACE("COM1 {0:n}",
+                   spdlog::to_hex(std::begin(hex), std::begin(hex) + frameLen));
+    }
+
+    serialPort->Write(frame, frameLen);
+  }
+
+  return 0;
+}
+
+void SerialTest::ShowMessage(int mode, const char* buffer, int length) {
   if (auto conn = wsConn.lock()) {
+    auto now = std::chrono::system_clock::now();
+    auto timeNow = std::chrono::system_clock::to_time_t(now);
+    auto nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                     now.time_since_epoch()) %
+                 1000;
     std::stringstream ss;
-    ss << std::setfill('0') << std::hex;
+
+    ss << std::put_time(std::localtime(&timeNow), "%H:%M:%S") << '.'
+       << std::setfill('0') << std::setw(3) << nowMs.count()
+       << (mode ? " [T] " : " [R] ") << std::setfill('0') << std::hex;
     for (int i = 0; i < length; i++) {
       ss << std::setw(2) << static_cast<unsigned>((unsigned char)buffer[i])
          << " ";
@@ -32,28 +84,34 @@ void SerialTest::OnReceive(const char* buffer, int length) {
   }
 }
 
+SerialTest::SerialTest(std::shared_ptr<SerialPort> port) { serialPort = port; }
+void SerialTest::OnSend(const char* buffer, int length) {
+  ShowMessage(1, buffer, length);
+}
+void SerialTest::OnReceive(const char* buffer, int length) {
+  ShowMessage(0, buffer, length);
+}
+
 shared_ptr<SerialTest> psPort;
 
 void handleCOMWS(request& req, response& res) {
   assert(req.get_content_type() == content_type::websocket);
   req.on(ws_open, [](request& req) {
-    std::cout << "websocket start" << std::endl;
+    SPDLOG_INFO("websocket connected");
     if (psPort != nullptr) {
       psPort->SetWsConn(req.get_conn<cinatra::NonSSL>());
     }
   });
   req.on(ws_message, [](request& req) {
     auto part_data = req.get_part_data();
-    // echo
+
     std::string str = std::string(part_data.data(), part_data.length());
-    req.get_conn<cinatra::NonSSL>()->send_ws_string(str);
-    // req.get_conn<cinatra::NonSSL>()->
-    std::cout << str << std::endl;
+
+    if (psPort != nullptr) {
+      psPort->SendMessage(str);
+    }
   });
-  req.on(ws_error, [](request& req) {
-    psPort = nullptr;
-    std::cout << "websocket pack error or network error" << std::endl;
-  });
+  req.on(ws_error, [](request& req) { SPDLOG_INFO("websocket disconnect"); });
 }
 
 void handleSerial(request& req, response& res) {
@@ -66,13 +124,17 @@ void handleSerial(request& req, response& res) {
     json jsReq = json::parse(req.body());
     auto action = jsReq["action"].get<string>();
     if (action == "start") {
-      psPort = make_shared<SerialTest>();
+      auto portNum = jsReq["port"].get<int>();
+      auto baudrate = jsReq["baudrate"].get<int>();
 
-      auto comP = PortManager::GetInstance().GetPort("COM1");
-
-      std::get<0>(comP)->SetPortEvent(
-          dynamic_pointer_cast<SerialPortEvent>(psPort));
-
+      auto comP =
+          PortManager::GetInstance().GetPort("COM" + std::to_string(portNum));
+      auto sp = std::get<0>(comP);
+      if (sp.use_count() == 1) {
+        sp->SetBaudRate(baudrate);
+      }
+      psPort = make_shared<SerialTest>(sp);
+      sp->SetPortEvent(dynamic_pointer_cast<SerialPortEvent>(psPort));
     } else if (action == "stop") {
       psPort = nullptr;
     }

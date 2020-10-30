@@ -80,7 +80,7 @@ void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
         system("reboot");
     };
     std::thread rebootThread(rebootHandler);
-    rebootThread.join();
+    rebootThread.detach();
 
     rJs["error_code"] = "00";
     rJs["error_msg"] = "Seccessed";

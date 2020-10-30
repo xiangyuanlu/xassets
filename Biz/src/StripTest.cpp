@@ -45,6 +45,9 @@ namespace xassets {
 
             //查询AssetsManager map中是否有对应Pair
             channel = asMg.GetPairChannel(master, slave);
+            if (channel == nullptr) {
+                return -2;
+            }
             port1 = master;
             port2 = slave;
 

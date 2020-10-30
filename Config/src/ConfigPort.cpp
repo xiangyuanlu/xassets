@@ -79,7 +79,10 @@ int ConfigPort::UpdatePair(const string& pair) {
     }
   }
 
-  if (changed) Save();
+  if (changed) {
+    fileChanged = true;
+    Save();
+  }
   return 0;
 }
 int ConfigPort::DeletePair(const string& pair) { return 0; }

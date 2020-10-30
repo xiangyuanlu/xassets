@@ -271,6 +271,8 @@ int AssetStrip::DO() {
       // return 0;
     }
     upgradeSts = 0;
+    state = QueryESN;
+    std::this_thread::sleep_for(2000ms);  // smaller??
     return 0;
   }
 

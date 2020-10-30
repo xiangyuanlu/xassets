@@ -33,12 +33,11 @@ void handleSystem(request &req, response &res) {
         if (action == "reboot") {
             //等待超时再重启
             auto rebootHandler = [&]() {
-                std::this_thread::sleep_for(
-                        std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
+                std::this_thread::sleep_for(std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
                 system("reboot");
             };
             std::thread rebootThread(rebootHandler);
-            rebootThread.join();
+            rebootThread.detach();
         } else if (action == "restroe") {
             string cfPath = ConfigGlobal::GetInstance().CurrentDir();
             cfPath += "/config";
@@ -50,7 +49,11 @@ void handleSystem(request &req, response &res) {
                 system("reboot");
             };
             std::thread rebootThread(rebootHandler);
-            rebootThread.join();
+            rebootThread.detach();
+        } else {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "未定义操作";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
         }
     }
 

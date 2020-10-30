@@ -36,10 +36,15 @@ namespace xassets {
             int Cali(const string& master, const string& slave, int addr, int type, int pos, float& value);
 
             int ReadTH(const string& master, const string& slave, int addr, vector<int>& value);
+
+            int ReadAddr(const string& master, const string& slave, int& addr);
+            int SetAddr(const string& master, const string& slave, int addr_old, int addr_new);
+            void handleTimeOut();
         private:
             shared_ptr<transfer::Channel> channel;
             string port1;
             string port2;
+            long LastTestTime;
 
         private:
             StripTest();

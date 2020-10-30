@@ -16,11 +16,24 @@ using namespace xassets::util;
 using namespace nlohmann;
 
 string getParam(request& req, const string& name) {
-    auto param = req.get_query_value(name);
-    if (param.empty()) {
-        return "";
+    string value = "";
+    auto body = req.body();
+    string bodyStr = string(body.begin(), body.end());
+    if (bodyStr.size() > 0) {
+        json js = json::parse(bodyStr.c_str());
+        try {
+            js.at(name).get_to(value);
+        } catch (const std::exception& e) {
+
+        }
+    } else {
+        auto param = req.get_query_value(name);
+        if (param.empty()) {
+            return "";
+        }
+        value = string(param);
     }
-    return string(param);
+    return value;
 }
 
 void getPortParam(request& req, string& pPort, string& sPort, string& w_channel) {
@@ -366,6 +379,34 @@ void handleOrderCali(request& req, response& res) {
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
+void handleOrderAddr(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    if ((pPort == "" && w_channel == "")) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    if (req.get_method() == method_name(GET)) {
+        int addr = 0;
+        int iRet = StripTest::GetInstance().ReadAddr(pPort, sPort, addr);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+        json data;
+        data["addr"] = addr;
+
+        js["data"] = data;
+    } else {
+
+    }
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
     server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
@@ -378,4 +419,5 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/top_led", handleOrderTopLED);
     server->set_http_handler<GET>("/api/v1/order/read", handleOrderReadTH);
     server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali);
+    server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr);
 }

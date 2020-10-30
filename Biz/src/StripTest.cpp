@@ -4,7 +4,9 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/StripTest.h>
 #include <XAssets/Util/UtilString.h>
+#include <XAssets/Util/Time.h>
 
+#include <thread>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -16,6 +18,7 @@ namespace xassets {
             port1 = "";
             port2 = "";
             channel = nullptr;
+            LastTestTime = 0;
         }
 
         StripTest::~StripTest() {
@@ -45,7 +48,25 @@ namespace xassets {
             port1 = master;
             port2 = slave;
 
-            //TODO 启动线程定时检查是否超时关闭测试并删除
+            LastTestTime = CTime::GetSystemTimeCount();
+            //启动线程定时检查是否超时关闭测试并删除
+            auto tHandler = [&]() {
+                this->handleTimeOut();
+            };
+            thread th(tHandler);
+            th.detach();
+        }
+        void StripTest::handleTimeOut() {
+            while (channel != nullptr) {
+                if (CTime::GetSystemTimeCount() - LastTestTime > 600) {
+                    AssetsManager::GetInstance().DelPairChannel(port1, port2);
+                    channel = nullptr;
+                    port1 = "";
+                    port2 = "";
+                    break;
+                }
+                CTime::msleep(1000);
+            }
         }
 
         bool StripTest::Stop() {
@@ -59,6 +80,7 @@ namespace xassets {
         }
 
         bool StripTest::CheckPort (const string& master, const string& slave) {
+            LastTestTime = CTime::GetSystemTimeCount();
             if (channel == nullptr || master != port1 || slave != port2) {
                 return false;
             }
@@ -276,6 +298,26 @@ namespace xassets {
             }
             value = resp->GetUint16(0);
             value = value / 100;
+            return 0;
+        }
+
+        int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
+            if (!CheckPort(master, slave)) return -1;
+
+            auto req = channel->QueryAsync(0, 3, 1, 1);
+            if (req == nullptr) {
+                return -2;
+            }
+            auto res = req->Wait(300);
+            if (res == nullptr) return -2;
+
+            addr = res->GetUint16(0);
+
+            return 0;
+        }
+
+        int StripTest::SetAddr(const string& master, const string& slave, int addr_old, int addr_new) {
+            if (!CheckPort(master, slave)) return -1;
             return 0;
         }
     }  // namespace biz

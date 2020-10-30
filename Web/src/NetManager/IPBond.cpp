@@ -14,7 +14,6 @@ using namespace std;
 using namespace xassets::util;
 using namespace nlohmann;
 
-CMRC_DECLARE(script);
 CMRC_DECLARE(misc);
 
 void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
@@ -66,15 +65,15 @@ void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
     };
 
     if (req_sw == 1) {//切换到bond
-        checkFile("script/S30bond", "/etc/init.d/S30bond");
+        checkFile("misc/S30bond", "/etc/init.d/S30bond");
         Exec::Run("chmod +x /etc/init.d/S30bond");
 
-        checkFile("script/interfaces_bond", "/etc/network/interfaces_bond");
+        checkFile("misc/interfaces_bond", "/etc/network/interfaces_bond");
         Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
     } else if (req_sw == 0) {//切换到normal
         Exec::Run("rm -rf /etc/init.d/S30bond");
-        Exec::Run("rm -rf /etc/network/interfaces_normal");
-        checkFile("script/interfaces_normal", "/etc/network/interfaces_normal");
+        //Exec::Run("rm -rf /etc/network/interfaces_normal");
+        checkFile("misc/interfaces_normal", "/etc/network/interfaces_normal");
         Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
     } else {
         rJs["error_code"] = "99";

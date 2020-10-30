@@ -6,31 +6,52 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <memory>
+#include <sstream>
+
 using namespace std;
 using namespace xassets::biz::transfer;
 using namespace xassets::util;
 
 using json = nlohmann::json;
 
+void SerialTest::SetWsConn(
+    std::shared_ptr<cinatra::connection<cinatra::NonSSL>> conn) {
+  wsConn = conn;
+}
 void SerialTest::OnSend(const char* buffer, int length) {}
 void SerialTest::OnReceive(const char* buffer, int length) {
-  std::cout << length << std::endl;
+  if (auto conn = wsConn.lock()) {
+    std::stringstream ss;
+    ss << std::setfill('0') << std::hex;
+    for (int i = 0; i < length; i++) {
+      ss << std::setw(2) << static_cast<unsigned>((unsigned char)buffer[i])
+         << " ";
+    }
+    ss << "\n";
+    conn->send_ws_string(ss.str());
+  }
 }
 
 shared_ptr<SerialTest> psPort;
 
 void handleCOMWS(request& req, response& res) {
   assert(req.get_content_type() == content_type::websocket);
-  req.on(ws_open,
-         [](request& req) { std::cout << "websocket start" << std::endl; });
+  req.on(ws_open, [](request& req) {
+    std::cout << "websocket start" << std::endl;
+    if (psPort != nullptr) {
+      psPort->SetWsConn(req.get_conn<cinatra::NonSSL>());
+    }
+  });
   req.on(ws_message, [](request& req) {
     auto part_data = req.get_part_data();
     // echo
     std::string str = std::string(part_data.data(), part_data.length());
     req.get_conn<cinatra::NonSSL>()->send_ws_string(str);
+    // req.get_conn<cinatra::NonSSL>()->
     std::cout << str << std::endl;
   });
   req.on(ws_error, [](request& req) {
+    psPort = nullptr;
     std::cout << "websocket pack error or network error" << std::endl;
   });
 }
@@ -53,6 +74,7 @@ void handleSerial(request& req, response& res) {
           dynamic_pointer_cast<SerialPortEvent>(psPort));
 
     } else if (action == "stop") {
+      psPort = nullptr;
     }
   }
 

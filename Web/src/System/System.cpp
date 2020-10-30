@@ -40,6 +40,17 @@ void handleSystem(request &req, response &res) {
             std::thread rebootThread(rebootHandler);
             rebootThread.join();
         } else if (action == "restroe") {
+            string cfPath = ConfigGlobal::GetInstance().CurrentDir();
+            cfPath += "/config";
+            Exec::Run("rm -rf " + cfPath);
+            //等待超时再重启
+            auto rebootHandler = [&]() {
+                std::this_thread::sleep_for(
+                        std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
+                system("reboot");
+            };
+            std::thread rebootThread(rebootHandler);
+            rebootThread.join();
         }
     }
 
@@ -213,10 +224,12 @@ void handleTimeNtp(request &req, response &res) {
 
 void handleMode(request &req, response &res) {
     nlohmann::json rJs;
+    nlohmann::json data;
     ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
 
     if (req.get_method() == "GET") {
         rJs["type"] = confGbl.GetMode();
+        //rJs["data"] = data;
     } else {
         auto type = req.get_query_value("type");
         string tempStr = string(type.begin(), type.end());

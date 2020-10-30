@@ -33,9 +33,18 @@ void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
     }
 
     //设置ip bond开启或关闭
-    auto tv = req.get_query_value("switch");
+    int req_sw = 0;
+    auto body = req.body();
+    string bodyStr = string(body.begin(), body.end());
+    json js = json::parse(bodyStr.c_str());
+    try {
+        js.at("switch").get_to(req_sw);
+    } catch (const std::exception& e) {
+
+    }
+    auto tv = req.body();
     string temp = string(tv.begin(), tv.end());
-    int req_sw = atoi(temp.c_str());
+
     int cur_sw = Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1 : 0;
     if (req_sw == cur_sw) {
         rJs["error_code"] = "00";

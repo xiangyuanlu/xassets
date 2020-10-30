@@ -300,5 +300,25 @@ namespace xassets {
             value = value / 100;
             return 0;
         }
+
+        int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
+            if (!CheckPort(master, slave)) return -1;
+
+            auto req = channel->QueryAsync(0, 3, 1, 1);
+            if (req == nullptr) {
+                return -2;
+            }
+            auto res = req->Wait(300);
+            if (res == nullptr) return -2;
+
+            addr = res->GetUint16(0);
+
+            return 0;
+        }
+
+        int StripTest::SetAddr(const string& master, const string& slave, int addr_old, int addr_new) {
+            if (!CheckPort(master, slave)) return -1;
+            return 0;
+        }
     }  // namespace biz
 }  // namespace xassets

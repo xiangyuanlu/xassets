@@ -78,17 +78,38 @@ void handleUpdate(request &req, response &res) {
     json rJs;
     if (req.get_content_type() == content_type::multipart) {
         auto &files = req.get_upload_files();
+        string filePath = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
         for (auto &file : files) {
-            std::cout << file.get_file_path() << " " << file.get_file_size() << endl;
+            rename( file.get_file_path().c_str(), filePath.c_str());
+        }
+
+        //解压数据
+        if (access("/xbrother/app/upgrade.tgz", F_OK) != 0) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "Failed";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
         }
 
         //等待超时再重启
         auto rebootHandler = [&]() {
-            //将升级包解压并将里面的升级脚本覆盖
+            if (access("/usr/bin/xbm.sh", F_OK) != 0) {
+                //将升级包解压并将里面的升级脚本覆盖
+                Exec::Run("mkdir -p /xbrother/data/xasset_up");
+                Exec::Run("gunzip -c " + filePath + "  | tar xvf - -C /xbrother/data/xasset_up/");
+                Exec::Run("cp /xbrother/data/xasset_up/xbm.sh /usr/bin/");
+                Exec::Run("chmod 777 /usr/bin/xbm.sh");
+                if (access("/usr/bin/xbm.sh", F_OK) != 0) {
+                    Exec::Run("cp /xbrother/data/xasset_up/S45app /etc/init.d/");
+                    Exec::Run("chmod 777 /etc/init.d/S45app");
+                }
+                Exec::Run("rm -rf /xbrother/data/xbat_up/");
+            }
 
             std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
-            // system("reboot");
+            system("reboot");
         };
+
         std::thread rebootThread(rebootHandler);
         rebootThread.detach();
 
@@ -99,8 +120,7 @@ void handleUpdate(request &req, response &res) {
         rJs["error_msg"] = "Failed";
     }
 
-    res.set_status_and_content(status_type::ok, rJs.dump(),
-                               req_content_type::json);
+    res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
 }
 
 void handleSystemTime(request &req, response &res) {

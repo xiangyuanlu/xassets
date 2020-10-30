@@ -22,11 +22,14 @@ void handleDevStatus(request& req, response& res) {
 
     json jsData;
     ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
-    jsData["power1"] = cfgGpio.IN("DI1");
-    jsData["power2"] = cfgGpio.IN("DI2");
-    jsData["power_status"] = cfgGpio.IN("DI1");
-    if (cfgGpio.IN("DI2")) {
-      jsData["power_status"] = cfgGpio.GetInstance().IN("DI2");
+    jsData["power1"] = cfgGpio.IN("DO1");
+    jsData["power2"] = cfgGpio.IN("DO2");
+    jsData["power_status"] = 0;
+    if (cfgGpio.IN("DO1") == 0) {
+        jsData["power_status"] = 1;
+    }
+    if (cfgGpio.IN("DO2") == 0) {
+        jsData["power_status"] = 2;
     }
     jsData["do1"] = cfgGpio.IN("DO1");
     jsData["do2"] = cfgGpio.IN("DO2");

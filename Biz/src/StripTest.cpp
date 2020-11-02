@@ -59,6 +59,7 @@ namespace xassets {
             thread th(tHandler);
             th.detach();
         }
+
         void StripTest::handleTimeOut() {
             while (channel != nullptr) {
                 if (CTime::GetSystemTimeCount() - LastTestTime > 600) {
@@ -106,11 +107,10 @@ namespace xassets {
         int StripTest::SetULen(const string& master, const string& slave, int addr, int u_len) {
             if (!CheckPort(master, slave)) return -1;
 
-            unsigned int len = u_len;
-            char args[2] = {0};
-            memcpy(args, (void*)(&len), 2);
-
-            auto req = channel->SetAsync(addr, 0x06, 0x0003, 1, const_cast<char*>(args), 2);
+            char buf[2] = {0};
+            buf[0] = (u_len >> 8) & 0xff;
+            buf[1] = (u_len >> 0) & 0xff;
+            auto req = channel->SetAsync(addr, 0x06, 0x0003, 1, const_cast<char*>(buf), 2);
             if (req == nullptr || req->Wait(500) == nullptr) {
                 return -2;
             }
@@ -139,12 +139,12 @@ namespace xassets {
 
         int StripTest::SetInsMode(const string& master, const string& slave, int addr, int ins_mode) {
             if (!CheckPort(master, slave)) return -1;
-            char args[2] = {(char)(0xee), (char)(0xee)};
+            char buf[2] = {0xee, 0xee};
             if (ins_mode != 0) {
-                args[0] = 0x11;
-                args[1] = 0x11;
+                buf[0] = 0x11;
+                buf[1] = 0x11;
             }
-            auto req = channel->SetAsync(addr, 0x06, 0x0009, 1, const_cast<char*>(args), 2);
+            auto req = channel->SetAsync(addr, 0x06, 0x0009, 1, const_cast<char*>(buf), 2);
             if (req == nullptr) return -2;
 
             auto res = req->Wait(500);
@@ -275,14 +275,9 @@ namespace xassets {
             }
 
             int iV = value * 100;
-            string strV = to_string(iV);
-            while (strV.size() < 4) {
-                string ts = "0" + strV;
-                strV = ts;
-            }
-
             char buf[2] = {0};
-            UtilString::StringToHexIntArray(strV, buf, 2);
+            buf[0] = (iV >> 8) & 0xff;
+            buf[1] = (iV >> 0) & 0xff;
             auto req = channel->SetAsync(addr, 0x06, reg, 1, const_cast<char*>(buf), 2);
             if (req == nullptr) return -2;
 
@@ -307,20 +302,46 @@ namespace xassets {
         int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
             if (!CheckPort(master, slave)) return -1;
 
-            auto req = channel->QueryAsync(0, 3, 1, 1);
-            if (req == nullptr) {
+            auto res = channel->Query(0, 3, 0, 10);
+            if (res == nullptr) {
                 return -2;
             }
-            auto res = req->Wait(300);
-            if (res == nullptr) return -2;
 
-            addr = res->GetUint16(0);
-
+            string str = res->Dump();
+            str = str.substr(0 , 2);
+            addr = atoi(str.c_str());
             return 0;
         }
 
         int StripTest::SetAddr(const string& master, const string& slave, int addr_old, int addr_new) {
             if (!CheckPort(master, slave)) return -1;
+
+            char buf[2] = {0};
+            buf[0] = (addr_new >> 8) & 0xff;
+            buf[1] = (addr_new >> 0) & 0xff;
+            auto req = channel->SetAsync(addr_old, 0x06, 1, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) return -2;
+
+            auto res = req->Wait(500);
+            if (res == nullptr) {
+                return -2;
+            }
+
+            return 0;
+        }
+
+        bool StripTest::AutoAddress(const string& master, const string& slave, int addr) {
+            if (!CheckPort(master, slave)) return -1;
+
+            char buf[2] = { 0xFF, 0x00};
+            auto req = channel->SetAsync(addr, 0x05, 0xF001, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) return -2;
+
+            auto res = req->Wait(500);
+            if (res == nullptr) {
+                return -2;
+            }
+
             return 0;
         }
     }  // namespace biz

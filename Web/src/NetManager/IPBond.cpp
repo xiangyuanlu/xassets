@@ -32,17 +32,15 @@ void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
     }
 
     //设置ip bond开启或关闭
-    int req_sw = 0;
+    int req_sw;
     auto body = req.body();
     string bodyStr = string(body.begin(), body.end());
     json js = json::parse(bodyStr.c_str());
     try {
         js.at("switch").get_to(req_sw);
     } catch (const std::exception& e) {
-
+        req_sw = 0;
     }
-    auto tv = req.body();
-    string temp = string(tv.begin(), tv.end());
 
     int cur_sw = Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1 : 0;
     if (req_sw == cur_sw) {
@@ -72,7 +70,6 @@ void handleIpBondStatus(cinatra::request &req, cinatra::response &res) {
         Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
     } else if (req_sw == 0) {//切换到normal
         Exec::Run("rm -rf /etc/init.d/S30bond");
-        //Exec::Run("rm -rf /etc/network/interfaces_normal");
         checkFile("misc/interfaces_normal", "/etc/network/interfaces_normal");
         Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
     } else {

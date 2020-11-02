@@ -70,7 +70,7 @@ json AssetStrip::JsonDetial() {
   json jsBase;
   jsBase["id"] = rid;
   jsBase["name"] = name;
-  jsBase["type"] = 0;
+  jsBase["type"] = 1;//1 wired, 2 wireless
   auto port = channel->PortInfo();
   jsBase["primary_port"] = std::get<0>(port);
   jsBase["standby_port"] = std::get<1>(port);

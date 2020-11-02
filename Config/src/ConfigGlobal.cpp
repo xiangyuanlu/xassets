@@ -1,8 +1,15 @@
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Config/ConfigGpio.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
 
+#include <cmrc/cmrc.hpp>
 #include <fstream>
 
+CMRC_DECLARE(yaml);
+CMRC_DECLARE(misc);
 namespace xassets {
 namespace config {
 
@@ -10,6 +17,18 @@ ConfigGlobal::ConfigGlobal() {
   PeelFile("global.yaml");
   fullPath = CurrentDir() + "/config/global.yaml";
   nodeYml = YAML::LoadFile(fullPath);
+
+#ifdef __arm__
+  if (access("/etc/init.d/S68xassets", F_OK) != 0) {
+    auto fs = cmrc::misc::get_filesystem();
+    auto cfgXassets = fs.open("misc/S68xassets");
+    int fd = open("/etc/init.d/S68xassets", O_RDWR | O_CREAT, 0755);
+    if (fd >= 0) {
+      int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
+      close(fd);
+    }
+  }
+#endif
 
   auto& cfgIO = ConfigGpio::GetInstance();
 }

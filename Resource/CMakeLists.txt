@@ -27,6 +27,7 @@ cmrc_add_resource_library(
     misc
     PREFIX
     misc
+    "misc/S68xassets"
     "misc/S30bond"
     "misc/interfaces_bond"
     "misc/interfaces_normal"

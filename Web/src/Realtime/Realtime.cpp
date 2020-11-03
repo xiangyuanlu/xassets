@@ -26,10 +26,10 @@ void handleDevStatus(request& req, response& res) {
     jsData["power2"] = cfgGpio.IN("DO2");
     jsData["power_status"] = 0;
     if (cfgGpio.IN("DO1") == 0) {
-        jsData["power_status"] = 1;
+      jsData["power_status"] = 1;
     }
     if (cfgGpio.IN("DO2") == 0) {
-        jsData["power_status"] = 2;
+      jsData["power_status"] = 2;
     }
     jsData["do1"] = cfgGpio.IN("DO1");
     jsData["do2"] = cfgGpio.IN("DO2");
@@ -55,8 +55,11 @@ void handleStripSummary(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
+    auto stsTxt = req.get_query_value("status");
+    auto idTxt = req.get_query_value("key");
     json jsList;
-    auto strips = AssetsManager::GetInstance().GetStrips();
+    auto strips = AssetsManager::GetInstance().GetStrips(
+        std::stoi(string(stsTxt)), string(idTxt));
 
     for (auto s : strips) {
       jsList.push_back(s->ToJson());

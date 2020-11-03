@@ -70,7 +70,7 @@ json AssetStrip::JsonDetial() {
   json jsBase;
   jsBase["id"] = rid;
   jsBase["name"] = name;
-  jsBase["type"] = 1;//1 wired, 2 wireless
+  jsBase["type"] = 1;  // 1 wired, 2 wireless
   auto port = channel->PortInfo();
   jsBase["primary_port"] = std::get<0>(port);
   jsBase["standby_port"] = std::get<1>(port);
@@ -160,6 +160,19 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
     if (std::to_string(addr) != addrTxt) return false;
   }
 
+  return true;
+}
+
+bool AssetStrip::Match(int sts, const string& id) {
+  int s = timeout > 3 ? 1 : 0;
+  if (sts >= 0 && sts != s) {
+    return false;
+  }
+  if (!id.empty()) {
+    if (rid.find(id) == string::npos) {
+      return false;
+    }
+  }
   return true;
 }
 

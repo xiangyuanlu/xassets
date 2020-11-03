@@ -44,7 +44,7 @@ class AssetStrip : public Transaction {
   string ESN();
   string RID();
   int Collection(bool enable);
-
+  bool Match(int sts, const string& rid);
   bool Match(const string& pPort, const string& sPort, const string& cSts,
              const string& addr);
 

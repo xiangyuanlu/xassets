@@ -105,6 +105,19 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   }
   return vectStrip;
 }
+vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips(int sts,
+                                                        const string& rid) {
+  vector<shared_ptr<AssetStrip>> vectStrip;
+
+  for (auto itm : mapStripID) {
+    auto strip = itm.second;
+
+    if (strip->Match(sts - 1, rid)) {
+      vectStrip.push_back(strip);
+    }
+  }
+  return vectStrip;
+}
 
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips(const string& pPort,
                                                         const string& sPort,
@@ -287,21 +300,21 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
 }
 
 bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
-    //查询PairChannel下是否还有资产条，如果有则删除失败
-    auto strips = GetStrips(com1, com2, "", "");
-    if (strips.size() > 0) {
-        return false;
+  //查询PairChannel下是否还有资产条，如果有则删除失败
+  auto strips = GetStrips(com1, com2, "", "");
+  if (strips.size() > 0) {
+    return false;
+  }
+  std::unique_lock<mutex> lk(mtxChannel);
+  for (auto itm : mapChannel) {
+    auto match = itm.second->Match(com1, com2);
+    if (match == 0) {
+      string id = itm.second->ID();
+      mapChannel.erase(id);
+      break;
     }
-    std::unique_lock <mutex> lk(mtxChannel);
-    for (auto itm : mapChannel) {
-        auto match = itm.second->Match(com1, com2);
-        if (match == 0) {
-            string id = itm.second->ID();
-            mapChannel.erase(id);
-            break;
-        }
-    }
-    return true;
+  }
+  return true;
 }
 }  // namespace biz
 }  // namespace xassets

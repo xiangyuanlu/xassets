@@ -23,6 +23,7 @@ class AssetsManager {
  public:
   shared_ptr<AssetStrip> GetStrip(const string& esn);
   vector<shared_ptr<AssetStrip>> GetStrips();
+  vector<shared_ptr<AssetStrip>> GetStrips(int sts, const string& rid);
   vector<shared_ptr<AssetStrip>> GetStrips(const string& pPort,
                                            const string& sPort,
                                            const string& cSts,
@@ -41,7 +42,7 @@ class AssetsManager {
 
   shared_ptr<Channel> GetPairChannel(const string& com1, const string& com2);
   bool DelPairChannel(const string& com1, const string& com2);
-  
+
  private:
   mutex mtxChannel;
   std::map<string, shared_ptr<Channel>> mapChannel;

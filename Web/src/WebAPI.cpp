@@ -26,12 +26,14 @@ WebAPI::WebAPI() {
   server->set_res_cache_max_age(86400);
   server->set_cache_max_age(86400);
 
+  server->set_static_dir(confGbl.GetWWWPath());
   server->set_upload_dir(confGbl.GetUploadPath());
 
   server->set_upload_check([](request& req, response& res) -> bool {
     auto url = req.get_url();
 
-    if (url == "/api/v1/manage/strip/firmware" || url == "/api/v1/system/update") {
+    if (url == "/api/v1/manage/strip/firmware" ||
+        url == "/api/v1/system/update") {
       return true;
     }
     return false;

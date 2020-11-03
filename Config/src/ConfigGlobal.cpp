@@ -83,6 +83,10 @@ string ConfigGlobal::GetWebIP() {
   return itm.as<string>();
 }
 
+string ConfigGlobal::GetWWWPath() {
+  auto fullPath = CurrentDir() + "/www";
+  return fullPath;
+}
 string ConfigGlobal::GetUploadPath() {
   auto itm = nodeYml["web"]["upload_path"];
 

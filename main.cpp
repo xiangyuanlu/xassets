@@ -26,15 +26,24 @@ using namespace xassets::config;
 using namespace xassets::biz;
 using namespace xassets::util;
 
+int lockfd = -1;
 // 写完minidump后的回调函数
 static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
                          void* context, bool succeeded) {
   printf("Dump path: %s\n", descriptor.path());
+  if (lockfd > 0) {
+    ::close(lockfd);
+  }
+  if (fork() == 0) {
+    // setsid();
+    execlp("/xbrother/app/xassets", "/xbrother/app/xassets", NULL);
+  }
   return succeeded;
 }
-// 触发crash来测试
 
 DEFINE_bool(git, false, "show git version");
+DEFINE_int32(wait, 0, "wait for xx millisecond");
+
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
   google::SetVersionString(tag_name);
@@ -46,9 +55,12 @@ int main(int argc, char** argv) {
            tag_name.c_str());
     return 0;
   }
+  if (FLAGS_wait > 0) {
+    std::this_thread::sleep_for(FLAGS_wait * 1ms);
+  }
   // file lock
   const char* lockName = "/var/lock/xassets.lock";
-  int lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
   if (-1 == lockfd) {
     fprintf(stderr, "Error opening lock file %s\n", lockName);
     return EXIT_FAILURE;
@@ -59,6 +71,7 @@ int main(int argc, char** argv) {
     ::close(lockfd);
     return EXIT_FAILURE;
   }
+
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
 
   // 初始化ExceptionHandler

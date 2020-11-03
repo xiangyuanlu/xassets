@@ -17,7 +17,7 @@ json ETag::ToJson() {
   js["index"] = index + 1;
   js["has_eic"] = hasEic;
   js["id"] = tID;
-  js["u_pos"] = uNum;
+  js["u_pos"] = uNum <= 0 ? 1 : uNum;
   js["bus_status"] = uStat < UStatus->length() ? UStatus[uStat] : "-";
   js["red"] = (ledSts >> 4) & 0x0f;
   js["blue"] = (ledSts >> 0) & 0x0f;

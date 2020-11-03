@@ -22,7 +22,7 @@ string getParam(request& req, const string& name) {
     if (bodyStr.size() > 0) {
         json js = json::parse(bodyStr.c_str());
         try {
-            js.at(name).get_to(value);
+        	js.at(name).get_to(value);
         } catch (const std::exception& e) {
 
         }
@@ -205,7 +205,7 @@ void handleOrderInsMode(request& req, response& res) {
         js["data"] = data;
     } else {
         int ins_mode = atoi(getParam(req, "install_mode").c_str());
-        if (ins_mode != 0 || ins_mode != 1) {
+        if (ins_mode != 0 && ins_mode != 1) {
             setRetParam(res, 99);
             return;
         }

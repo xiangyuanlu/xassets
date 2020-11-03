@@ -17,7 +17,7 @@ namespace xassets {
             int Start(const string& master, const string& slave);
             bool Stop();
 
-            bool AutoAddress(const string& master, const string& slave);
+            bool AutoAddress(const string& master, const string& slave, int addr);
 
             int ReadULen(const string& master, const string& slave, int addr);
             int SetULen(const string& master, const string& slave, int addr, int u_len);

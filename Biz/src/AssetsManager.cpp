@@ -196,7 +196,7 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
       if (itm.second->ESN() == s) {
         itm.second->Dispose();
         stripsID.push_back(itm.first);
-        // TODO ����ʲ�������PairChannel���Ƿ��������ʲ��������û��Ӧ��ɾ��PairChannel
+
         break;
       }
     }
@@ -260,7 +260,6 @@ bool AssetsManager::CheckPairChannel(const string& com1, const string& com2) {
   return true;
 }
 
-//ָ�����ʱ��ʱ����PairChannel�������������ļ�
 shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
                                                   const string& com2) {
   shared_ptr<Channel> channel = nullptr;

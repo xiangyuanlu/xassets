@@ -425,12 +425,23 @@ int AssetStrip::DO() {
             if (resp->GetBit(index)) {  // etag changed
               auto tag = etags[index];
               if (tag != nullptr) {
-                auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
-                if (resp1 != nullptr) {
-                  tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
-                              resp1->GetUint16(2), resp1->GetUint16(3), 0);
-                  SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
-                              tag->ID());
+                if (version.find("4.8") == 0) {
+                  auto resp1 = pc->Query(addr, 4, 0x2000 + index * 4, 4);
+                  if (resp1 != nullptr) {
+                    tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
+                                resp1->GetUint16(2), resp1->GetUint16(3),
+                                resp1->GetUint16(4));
+                    SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
+                                tag->ID());
+                  }
+                } else if ((version.find("4.6") == 0)) {
+                  auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
+                  if (resp1 != nullptr) {
+                    tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
+                                resp1->GetUint16(2), resp1->GetUint16(3), 0);
+                    SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
+                                tag->ID());
+                  }
                 }
               }
             }

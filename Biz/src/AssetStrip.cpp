@@ -412,8 +412,24 @@ int AssetStrip::DO() {
         leftNum -= qNum;
         index++;
       }
-      state = CheckUChange;
+      state = QueryULed;
     } break;
+    case QueryULed: {
+      auto resp = pc->Query(addr, 3, 0x100, UNum);
+      if (resp != nullptr) {
+        timeout = 0;
+        for (int i = 0; i < UNum; i++) {
+          auto tag = etags[i];
+          if (tag != nullptr) {
+            tag->Update(resp->GetUint16(i) & 0xff);
+          }
+        }
+        state = CheckUChange;
+      } else {
+        timeout++;
+      }
+      break;
+    }
     case CheckUChange: {
       if (qcUSts < 20) {
         qcUSts++;
@@ -426,7 +442,7 @@ int AssetStrip::DO() {
               auto tag = etags[index];
               if (tag != nullptr) {
                 if (version.find("4.8") == 0) {
-                  auto resp1 = pc->Query(addr, 4, 0x2000 + index * 4, 4);
+                  auto resp1 = pc->Query(addr, 4, 0x2000 + index * 4, 5);
                   if (resp1 != nullptr) {
                     tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
                                 resp1->GetUint16(2), resp1->GetUint16(3),
@@ -434,6 +450,13 @@ int AssetStrip::DO() {
                     SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
                                 tag->ID());
                   }
+
+                  // query lamp state
+                  resp1 = pc->Query(addr, 3, 0x100 + index, 1);
+                  if (resp1 != nullptr) {
+                    tag->Update(resp1->GetUint16(0) & 0xff);
+                  }
+
                 } else if ((version.find("4.6") == 0)) {
                   auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
                   if (resp1 != nullptr) {

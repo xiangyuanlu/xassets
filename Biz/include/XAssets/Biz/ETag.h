@@ -16,6 +16,7 @@ class ETag {
 
  public:
   json ToJson();
+  void Update(uint16_t ledSts);
   void Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
               uint16_t status);
 
@@ -29,6 +30,7 @@ class ETag {
   int hasEic = 0;
   int uNum = 0;
   int uStat = 0;
+  uint16_t ledSts=0;
 };
 }  // namespace biz
 }  // namespace xassets

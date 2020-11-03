@@ -19,14 +19,14 @@ json ETag::ToJson() {
   js["id"] = tID;
   js["u_pos"] = uNum;
   js["bus_status"] = uStat < UStatus->length() ? UStatus[uStat] : "-";
-  js["red"] = 1;
-  js["blue"] = 1;
+  js["red"] = (ledSts >> 4) & 0x0f;
+  js["blue"] = (ledSts >> 0) & 0x0f;
   std::stringstream ss;
   ss << std::put_time(std::localtime(&updateTime), "%H:%M:%S");
   js["time"] = ss.str();
   return js;
 }
-
+void ETag::Update(uint16_t sts) { ledSts = sts; }
 void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                   uint16_t status) {
   std::stringstream ss;

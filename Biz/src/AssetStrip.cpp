@@ -143,6 +143,9 @@ vector<shared_ptr<ETag>> AssetStrip::GetTags() {
 
 bool AssetStrip::Match(const string& pPort, const string& sPort,
                        const string& cSts, const string& addrTxt) {
+  if (state != CheckUChange) {
+    return false;
+  }
   if (pPort != "" || sPort != "") {
     auto portInfo = channel->PortInfo();
     if (pPort != "" && pPort != std::get<0>(portInfo)) return false;

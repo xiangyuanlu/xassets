@@ -1,0 +1,9 @@
+Mqtt:
+  - { ip: "", port: "", name: "", id: "" }
+  - { ip: "", port: "", name: "", id: "" }
+
+Http:
+  - { user: admin, psw: 123456 }
+
+SDK:
+  - { ip: "", port: "" }

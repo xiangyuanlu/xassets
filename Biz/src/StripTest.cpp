@@ -187,7 +187,7 @@ namespace xassets {
                 }
                 ida = resp->GetUint16(0);
                 idb = resp->GetUint16(1);
-                idb = resp->GetUint16(2);
+                idc = resp->GetUint16(2);
                 idd = resp->GetUint16(3);
             } else {
                 auto resp = channel->Query(addr, 4, (u-1) * 4, 4);
@@ -203,17 +203,13 @@ namespace xassets {
             std::stringstream ss;
             ss << std::setfill('0') << std::hex << std::uppercase;
             ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
             ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
             ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
             ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
             id = ss.str();
             return 0;
         }

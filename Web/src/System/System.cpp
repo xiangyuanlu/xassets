@@ -1,4 +1,5 @@
 #include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Util/Time.h>
 #include <XAssets/Web/System/System.h>
@@ -275,10 +276,128 @@ void handleMode(request &req, response &res) {
                                req_content_type::json);
 }
 
+void handleNorth(request &req, response &res) {
+    nlohmann::json rJs;
+    nlohmann::json data;
+    int protocol;
+    ConfigNorth& north = ConfigNorth::GetInstance();
+
+    if (req.get_method() == "GET") {
+        auto pro = req.get_query_value("protocol");
+        string tempStr = string(pro.begin(), pro.end());
+        protocol = atoi(tempStr.c_str());
+        switch (protocol) {
+            case 1://Mqtt
+            {
+                string ip, sys_name, sys_id;
+                int port = 0;
+                north.GetMqtt(ip, port, sys_name, sys_id);
+                data["ip"] = ip;
+                data["port"] = port;
+                data["sys_name"] = sys_name;
+                data["sys_id"] = sys_id;
+                break;
+            }
+            case 2://Http
+            {
+                string user, password;
+                north.GetHttp(user, password);
+                data["user"] = user;
+                data["password"] = password;
+                break;
+            }
+            case 3://SDK
+            {
+                string ip;
+                int port = 0;
+                north.GetSDK(ip, port);
+                data["ip"] = ip;
+                data["port"] = port;
+                break;
+            }
+            default:
+                break;
+        }
+        rJs["data"] = data;
+    } else {
+        auto sv = req.body();
+        string bodyStr = string(sv.begin(), sv.end());
+        nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
+        try {
+            body.at("protocol").get_to(protocol);
+        } catch (const std::exception &e) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "缺少参数";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
+        }
+        switch (protocol) {
+            case 1://Mqtt
+            {
+                string ip, sys_name;
+                int port = 0;
+                try {
+                    body.at("ip").get_to(ip);
+                    body.at("sys_name").get_to(sys_name);
+                    body.at("port").get_to(port);
+                } catch (const std::exception &e) {
+                    rJs["error_code"] = "99";
+                    rJs["error_msg"] = "缺少参数";
+                    res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+                    return;
+                }
+
+                north.SetMqtt(ip, port, sys_name);
+                break;
+            }
+            case 2://Http
+            {
+                string user, password;
+                try {
+                    body.at("user").get_to(user);
+                    body.at("password").get_to(password);
+                } catch (const std::exception &e) {
+                    rJs["error_code"] = "99";
+                    rJs["error_msg"] = "缺少参数";
+                    res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+                    return;
+                }
+                north.SetHttp(user, password);
+                break;
+            }
+            case 3://SDK
+            {
+                string ip;
+                int port = 0;
+                try {
+                    body.at("ip").get_to(ip);
+                    body.at("port").get_to(port);
+                } catch (const std::exception &e) {
+                    rJs["error_code"] = "99";
+                    rJs["error_msg"] = "缺少参数";
+                    res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+                    return;
+                }
+                north.SetSDK(ip, port);
+                data["ip"] = ip;
+                data["port"] = port;
+                break;
+            }
+            default:
+                break;
+        }
+    }
+    rJs["error_code"] = "00";
+    rJs["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
+}
+
 void InitHttpSystem(std::shared_ptr <cinatra::http_server> server) {
     server->set_http_handler<GET, POST>("/api/v1/system", handleSystem);
     server->set_http_handler<POST>("/api/v1/system/update", handleUpdate);
     server->set_http_handler<GET, PUT>("/api/v1/system/time", handleSystemTime);
     server->set_http_handler<PUT>("/api/v1/system/ntp", handleTimeNtp);
     server->set_http_handler<GET, PUT, POST>("/api/v1/product", handleMode);
+    server->set_http_handler<GET, POST>("/api/v1/system/north", handleNorth);
 }

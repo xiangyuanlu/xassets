@@ -17,6 +17,7 @@ cmrc_add_resource_library(
   "yaml/whitelist.yaml"
   "yaml/timezone.yaml"
   "yaml/ntp.yaml"
+  "yaml/north.yaml"
   )
 
   cmrc_add_resource_library(

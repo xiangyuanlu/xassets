@@ -44,6 +44,7 @@ class AssetStrip : public Transaction {
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
   string RID();
+  string ChannelID();
   int Collection(bool enable);
   bool Match(int sts, const string& rid);
   bool Match(const string& pPort, const string& sPort, const string& cSts,

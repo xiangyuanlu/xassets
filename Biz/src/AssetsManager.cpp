@@ -214,9 +214,39 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
       }
     }
   }
+
   ConfigStrip::GetInstance().Save();
   for (auto id : stripsID) {
     mapStripID.erase(id);
+  }
+
+  std::vector<string> channelsID;
+  for (auto itm : mapStripID) {
+    auto id = itm.second->ChannelID();
+    if (id.empty() == false) {
+      channelsID.push_back(id);
+    }
+  }
+  std::vector<string> chanDelID;
+
+  for (auto itm : mapChannel) {
+    auto id = itm.second->ID();
+    bool del = true;
+    for (auto idR : channelsID) {
+      if (id == idR) {
+        del = false;
+        break;
+      }
+    }
+    if (del) {
+      chanDelID.push_back(itm.first);
+      ConfigPort::GetInstance().DeletePair(itm.first);
+    }
+  }
+
+  ConfigPort::GetInstance().Save();
+  for (auto id : chanDelID) {
+    mapChannel.erase(id);
   }
 
   return 0;

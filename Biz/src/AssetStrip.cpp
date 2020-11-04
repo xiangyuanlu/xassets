@@ -114,6 +114,10 @@ json AssetStrip::JsonDetial() {
 
 string AssetStrip::ESN() { return esn; }
 string AssetStrip::RID() { return rid; }
+string AssetStrip::ChannelID() {
+  if (channel == nullptr) return "";
+  return channel->ID();
+}
 
 int AssetStrip::Collection(bool enable) {
   int sts = enable ? 0 : 1;

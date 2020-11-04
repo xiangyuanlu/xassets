@@ -85,7 +85,19 @@ int ConfigPort::UpdatePair(const string& pair) {
   }
   return 0;
 }
-int ConfigPort::DeletePair(const string& pair) { return 0; }
+int ConfigPort::DeletePair(const string& pairDel) {
+  auto pNode = nodeYml["ports"];
+  if (pNode) {
+    for (auto port : pNode) {
+      auto pair = port["pair"].as<string>();
+      if (pair == pairDel) {
+        port["pair"] = "";
+        fileChanged = true;
+      }
+    }
+  }
+  return 0;
+}
 
 }  // namespace config
 }  // namespace xassets

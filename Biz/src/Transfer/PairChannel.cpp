@@ -19,6 +19,9 @@ namespace biz {
 namespace transfer {
 
 PairChannel::PairChannel(const string &master, const string &slave) {
+  for (int i = 0; i < 256; i++) {
+    portNice[i] = 0;
+  }
   port1 = master;
   port2 = slave;
 
@@ -152,10 +155,10 @@ void PairChannel::recvLoop(int index) {
           if (req != nullptr) {
             req->Ack(frm, frmLen);
           } else if (frm[0] != 0) {
-              auto r = getReq(0);
-              if (r != nullptr) {
-                  r->Ack(frm, frmLen);
-              }
+            auto r = getReq(0);
+            if (r != nullptr) {
+              r->Ack(frm, frmLen);
+            }
           }
         }
       }
@@ -270,7 +273,15 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   auto resp = req->Wait(300);
 
   if (resp == nullptr) {
-    portNice[addr] = !portNice[addr];
+    portNice[addr] += (workPortIndex == 0 ? -1 : 1);
+  } else {
+    portNice[addr] += (workPortIndex == 0 ? 1 : -1);
+  }
+
+  if (portNice[addr] > 3) {
+    portNice[addr] = 3;
+  } else if (portNice[addr] < -3) {
+    portNice[addr] = -3;
   }
 
   return resp;

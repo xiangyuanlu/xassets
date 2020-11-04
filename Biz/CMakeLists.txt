@@ -18,6 +18,7 @@ target_sources(
   "src/ETag.cpp"
   "src/FirmwareManager.cpp"
   "src/StripTest.cpp"
+  "src/Telemetry.cpp"
   "src/Transfer/Channel.cpp"
   "src/Transfer/PairChannel.cpp"
   "src/Transfer/ZigbeeChannel.cpp"

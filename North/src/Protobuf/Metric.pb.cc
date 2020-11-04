@@ -16,7 +16,7 @@
 #include <google/protobuf/port_def.inc>
 extern PROTOBUF_INTERNAL_EXPORT_North_2fsrc_2fProtobuf_2fMetric_2eproto ::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<1> scc_info_Valpkg_North_2fsrc_2fProtobuf_2fMetric_2eproto;
 extern PROTOBUF_INTERNAL_EXPORT_North_2fsrc_2fProtobuf_2fMetric_2eproto ::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<0> scc_info_Valpkg_LabelsEntry_DoNotUse_North_2fsrc_2fProtobuf_2fMetric_2eproto;
-namespace bizmod {
+namespace xassets {
 class ValpkgBundleDefaultTypeInternal {
  public:
   ::PROTOBUF_NAMESPACE_ID::internal::ExplicitlyConstructed<ValpkgBundle> _instance;
@@ -29,16 +29,16 @@ class ValpkgDefaultTypeInternal {
  public:
   ::PROTOBUF_NAMESPACE_ID::internal::ExplicitlyConstructed<Valpkg> _instance;
 } _Valpkg_default_instance_;
-}  // namespace bizmod
+}  // namespace xassets
 static void InitDefaultsscc_info_Valpkg_North_2fsrc_2fProtobuf_2fMetric_2eproto() {
   GOOGLE_PROTOBUF_VERIFY_VERSION;
 
   {
-    void* ptr = &::bizmod::_Valpkg_default_instance_;
-    new (ptr) ::bizmod::Valpkg();
+    void* ptr = &::xassets::_Valpkg_default_instance_;
+    new (ptr) ::xassets::Valpkg();
     ::PROTOBUF_NAMESPACE_ID::internal::OnShutdownDestroyMessage(ptr);
   }
-  ::bizmod::Valpkg::InitAsDefaultInstance();
+  ::xassets::Valpkg::InitAsDefaultInstance();
 }
 
 ::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<1> scc_info_Valpkg_North_2fsrc_2fProtobuf_2fMetric_2eproto =
@@ -49,10 +49,10 @@ static void InitDefaultsscc_info_Valpkg_LabelsEntry_DoNotUse_North_2fsrc_2fProto
   GOOGLE_PROTOBUF_VERIFY_VERSION;
 
   {
-    void* ptr = &::bizmod::_Valpkg_LabelsEntry_DoNotUse_default_instance_;
-    new (ptr) ::bizmod::Valpkg_LabelsEntry_DoNotUse();
+    void* ptr = &::xassets::_Valpkg_LabelsEntry_DoNotUse_default_instance_;
+    new (ptr) ::xassets::Valpkg_LabelsEntry_DoNotUse();
   }
-  ::bizmod::Valpkg_LabelsEntry_DoNotUse::InitAsDefaultInstance();
+  ::xassets::Valpkg_LabelsEntry_DoNotUse::InitAsDefaultInstance();
 }
 
 ::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<0> scc_info_Valpkg_LabelsEntry_DoNotUse_North_2fsrc_2fProtobuf_2fMetric_2eproto =
@@ -62,11 +62,11 @@ static void InitDefaultsscc_info_ValpkgBundle_North_2fsrc_2fProtobuf_2fMetric_2e
   GOOGLE_PROTOBUF_VERIFY_VERSION;
 
   {
-    void* ptr = &::bizmod::_ValpkgBundle_default_instance_;
-    new (ptr) ::bizmod::ValpkgBundle();
+    void* ptr = &::xassets::_ValpkgBundle_default_instance_;
+    new (ptr) ::xassets::ValpkgBundle();
     ::PROTOBUF_NAMESPACE_ID::internal::OnShutdownDestroyMessage(ptr);
   }
-  ::bizmod::ValpkgBundle::InitAsDefaultInstance();
+  ::xassets::ValpkgBundle::InitAsDefaultInstance();
 }
 
 ::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<1> scc_info_ValpkgBundle_North_2fsrc_2fProtobuf_2fMetric_2eproto =
@@ -79,53 +79,53 @@ static constexpr ::PROTOBUF_NAMESPACE_ID::ServiceDescriptor const** file_level_s
 
 const ::PROTOBUF_NAMESPACE_ID::uint32 TableStruct_North_2fsrc_2fProtobuf_2fMetric_2eproto::offsets[] PROTOBUF_SECTION_VARIABLE(protodesc_cold) = {
   ~0u,  // no _has_bits_
-  PROTOBUF_FIELD_OFFSET(::bizmod::ValpkgBundle, _internal_metadata_),
+  PROTOBUF_FIELD_OFFSET(::xassets::ValpkgBundle, _internal_metadata_),
   ~0u,  // no _extensions_
   ~0u,  // no _oneof_case_
   ~0u,  // no _weak_field_map_
-  PROTOBUF_FIELD_OFFSET(::bizmod::ValpkgBundle, spots_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg_LabelsEntry_DoNotUse, _has_bits_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg_LabelsEntry_DoNotUse, _internal_metadata_),
+  PROTOBUF_FIELD_OFFSET(::xassets::ValpkgBundle, spots_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg_LabelsEntry_DoNotUse, _has_bits_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg_LabelsEntry_DoNotUse, _internal_metadata_),
   ~0u,  // no _extensions_
   ~0u,  // no _oneof_case_
   ~0u,  // no _weak_field_map_
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg_LabelsEntry_DoNotUse, key_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg_LabelsEntry_DoNotUse, value_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg_LabelsEntry_DoNotUse, key_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg_LabelsEntry_DoNotUse, value_),
   0,
   1,
   ~0u,  // no _has_bits_
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg, _internal_metadata_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg, _internal_metadata_),
   ~0u,  // no _extensions_
   ~0u,  // no _oneof_case_
   ~0u,  // no _weak_field_map_
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg, resource_id_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg, value_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg, status_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg, timestamp_),
-  PROTOBUF_FIELD_OFFSET(::bizmod::Valpkg, labels_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg, resource_id_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg, value_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg, status_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg, timestamp_),
+  PROTOBUF_FIELD_OFFSET(::xassets::Valpkg, labels_),
 };
 static const ::PROTOBUF_NAMESPACE_ID::internal::MigrationSchema schemas[] PROTOBUF_SECTION_VARIABLE(protodesc_cold) = {
-  { 0, -1, sizeof(::bizmod::ValpkgBundle)},
-  { 6, 13, sizeof(::bizmod::Valpkg_LabelsEntry_DoNotUse)},
-  { 15, -1, sizeof(::bizmod::Valpkg)},
+  { 0, -1, sizeof(::xassets::ValpkgBundle)},
+  { 6, 13, sizeof(::xassets::Valpkg_LabelsEntry_DoNotUse)},
+  { 15, -1, sizeof(::xassets::Valpkg)},
 };
 
 static ::PROTOBUF_NAMESPACE_ID::Message const * const file_default_instances[] = {
-  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::bizmod::_ValpkgBundle_default_instance_),
-  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::bizmod::_Valpkg_LabelsEntry_DoNotUse_default_instance_),
-  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::bizmod::_Valpkg_default_instance_),
+  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_ValpkgBundle_default_instance_),
+  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_Valpkg_LabelsEntry_DoNotUse_default_instance_),
+  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_Valpkg_default_instance_),
 };
 
 const char descriptor_table_protodef_North_2fsrc_2fProtobuf_2fMetric_2eproto[] PROTOBUF_SECTION_VARIABLE(protodesc_cold) =
-  "\n\037North/src/Protobuf/Metric.proto\022\006bizmo"
-  "d\"-\n\014ValpkgBundle\022\035\n\005spots\030\001 \003(\0132\016.bizmo"
-  "d.Valpkg\"\275\001\n\006Valpkg\022 \n\013resource_id\030\001 \001(\t"
-  "R\013resource_id\022\r\n\005value\030\002 \001(\t\022\016\n\006status\030\003"
-  " \001(\005\022\021\n\ttimestamp\030\004 \001(\003\022*\n\006labels\030\017 \003(\0132"
-  "\032.bizmod.Valpkg.LabelsEntry\032-\n\013LabelsEnt"
-  "ry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001J\004\010\005\020\017"
-  "*\?\n\016ResourceStatus\022\t\n\005losed\020\000\022\t\n\005ready\020\001"
-  "\022\t\n\005error\020\005\022\014\n\007default\020\377\001b\006proto3"
+  "\n\037North/src/Protobuf/Metric.proto\022\007xasse"
+  "ts\".\n\014ValpkgBundle\022\036\n\005spots\030\001 \003(\0132\017.xass"
+  "ets.Valpkg\"\276\001\n\006Valpkg\022 \n\013resource_id\030\001 \001"
+  "(\tR\013resource_id\022\r\n\005value\030\002 \001(\t\022\016\n\006status"
+  "\030\003 \001(\005\022\021\n\ttimestamp\030\004 \001(\003\022+\n\006labels\030\017 \003("
+  "\0132\033.xassets.Valpkg.LabelsEntry\032-\n\013Labels"
+  "Entry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001J\004\010"
+  "\005\020\017*\?\n\016ResourceStatus\022\t\n\005losed\020\000\022\t\n\005read"
+  "y\020\001\022\t\n\005error\020\005\022\014\n\007default\020\377\001b\006proto3"
   ;
 static const ::PROTOBUF_NAMESPACE_ID::internal::DescriptorTable*const descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto_deps[1] = {
 };
@@ -136,7 +136,7 @@ static ::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase*const descriptor_table_Nor
 };
 static ::PROTOBUF_NAMESPACE_ID::internal::once_flag descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto_once;
 const ::PROTOBUF_NAMESPACE_ID::internal::DescriptorTable descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto = {
-  false, false, descriptor_table_protodef_North_2fsrc_2fProtobuf_2fMetric_2eproto, "North/src/Protobuf/Metric.proto", 353,
+  false, false, descriptor_table_protodef_North_2fsrc_2fProtobuf_2fMetric_2eproto, "North/src/Protobuf/Metric.proto", 356,
   &descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto_once, descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto_sccs, descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto_deps, 3, 0,
   schemas, file_default_instances, TableStruct_North_2fsrc_2fProtobuf_2fMetric_2eproto::offsets,
   file_level_metadata_North_2fsrc_2fProtobuf_2fMetric_2eproto, 3, file_level_enum_descriptors_North_2fsrc_2fProtobuf_2fMetric_2eproto, file_level_service_descriptors_North_2fsrc_2fProtobuf_2fMetric_2eproto,
@@ -144,7 +144,7 @@ const ::PROTOBUF_NAMESPACE_ID::internal::DescriptorTable descriptor_table_North_
 
 // Force running AddDescriptors() at dynamic initialization time.
 static bool dynamic_init_dummy_North_2fsrc_2fProtobuf_2fMetric_2eproto = (static_cast<void>(::PROTOBUF_NAMESPACE_ID::internal::AddDescriptors(&descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto)), true);
-namespace bizmod {
+namespace xassets {
 const ::PROTOBUF_NAMESPACE_ID::EnumDescriptor* ResourceStatus_descriptor() {
   ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&descriptor_table_North_2fsrc_2fProtobuf_2fMetric_2eproto);
   return file_level_enum_descriptors_North_2fsrc_2fProtobuf_2fMetric_2eproto[0];
@@ -175,13 +175,13 @@ ValpkgBundle::ValpkgBundle(::PROTOBUF_NAMESPACE_ID::Arena* arena)
   spots_(arena) {
   SharedCtor();
   RegisterArenaDtor(arena);
-  // @@protoc_insertion_point(arena_constructor:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(arena_constructor:xassets.ValpkgBundle)
 }
 ValpkgBundle::ValpkgBundle(const ValpkgBundle& from)
   : ::PROTOBUF_NAMESPACE_ID::Message(),
       spots_(from.spots_) {
   _internal_metadata_.MergeFrom<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(from._internal_metadata_);
-  // @@protoc_insertion_point(copy_constructor:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(copy_constructor:xassets.ValpkgBundle)
 }
 
 void ValpkgBundle::SharedCtor() {
@@ -189,7 +189,7 @@ void ValpkgBundle::SharedCtor() {
 }
 
 ValpkgBundle::~ValpkgBundle() {
-  // @@protoc_insertion_point(destructor:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(destructor:xassets.ValpkgBundle)
   SharedDtor();
   _internal_metadata_.Delete<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>();
 }
@@ -214,7 +214,7 @@ const ValpkgBundle& ValpkgBundle::default_instance() {
 
 
 void ValpkgBundle::Clear() {
-// @@protoc_insertion_point(message_clear_start:bizmod.ValpkgBundle)
+// @@protoc_insertion_point(message_clear_start:xassets.ValpkgBundle)
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
   // Prevent compiler warnings about cached_has_bits being unused
   (void) cached_has_bits;
@@ -231,7 +231,7 @@ const char* ValpkgBundle::_InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_I
     ptr = ::PROTOBUF_NAMESPACE_ID::internal::ReadTag(ptr, &tag);
     CHK_(ptr);
     switch (tag >> 3) {
-      // repeated .bizmod.Valpkg spots = 1;
+      // repeated .xassets.Valpkg spots = 1;
       case 1:
         if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 10)) {
           ptr -= 1;
@@ -267,11 +267,11 @@ failure:
 
 ::PROTOBUF_NAMESPACE_ID::uint8* ValpkgBundle::_InternalSerialize(
     ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const {
-  // @@protoc_insertion_point(serialize_to_array_start:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(serialize_to_array_start:xassets.ValpkgBundle)
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
   (void) cached_has_bits;
 
-  // repeated .bizmod.Valpkg spots = 1;
+  // repeated .xassets.Valpkg spots = 1;
   for (unsigned int i = 0,
       n = static_cast<unsigned int>(this->_internal_spots_size()); i < n; i++) {
     target = stream->EnsureSpace(target);
@@ -283,19 +283,19 @@ failure:
     target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormat::InternalSerializeUnknownFieldsToArray(
         _internal_metadata_.unknown_fields<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(::PROTOBUF_NAMESPACE_ID::UnknownFieldSet::default_instance), target, stream);
   }
-  // @@protoc_insertion_point(serialize_to_array_end:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(serialize_to_array_end:xassets.ValpkgBundle)
   return target;
 }
 
 size_t ValpkgBundle::ByteSizeLong() const {
-// @@protoc_insertion_point(message_byte_size_start:bizmod.ValpkgBundle)
+// @@protoc_insertion_point(message_byte_size_start:xassets.ValpkgBundle)
   size_t total_size = 0;
 
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
   // Prevent compiler warnings about cached_has_bits being unused
   (void) cached_has_bits;
 
-  // repeated .bizmod.Valpkg spots = 1;
+  // repeated .xassets.Valpkg spots = 1;
   total_size += 1UL * this->_internal_spots_size();
   for (const auto& msg : this->spots_) {
     total_size +=
@@ -312,22 +312,22 @@ size_t ValpkgBundle::ByteSizeLong() const {
 }
 
 void ValpkgBundle::MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) {
-// @@protoc_insertion_point(generalized_merge_from_start:bizmod.ValpkgBundle)
+// @@protoc_insertion_point(generalized_merge_from_start:xassets.ValpkgBundle)
   GOOGLE_DCHECK_NE(&from, this);
   const ValpkgBundle* source =
       ::PROTOBUF_NAMESPACE_ID::DynamicCastToGenerated<ValpkgBundle>(
           &from);
   if (source == nullptr) {
-  // @@protoc_insertion_point(generalized_merge_from_cast_fail:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(generalized_merge_from_cast_fail:xassets.ValpkgBundle)
     ::PROTOBUF_NAMESPACE_ID::internal::ReflectionOps::Merge(from, this);
   } else {
-  // @@protoc_insertion_point(generalized_merge_from_cast_success:bizmod.ValpkgBundle)
+  // @@protoc_insertion_point(generalized_merge_from_cast_success:xassets.ValpkgBundle)
     MergeFrom(*source);
   }
 }
 
 void ValpkgBundle::MergeFrom(const ValpkgBundle& from) {
-// @@protoc_insertion_point(class_specific_merge_from_start:bizmod.ValpkgBundle)
+// @@protoc_insertion_point(class_specific_merge_from_start:xassets.ValpkgBundle)
   GOOGLE_DCHECK_NE(&from, this);
   _internal_metadata_.MergeFrom<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(from._internal_metadata_);
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
@@ -337,14 +337,14 @@ void ValpkgBundle::MergeFrom(const ValpkgBundle& from) {
 }
 
 void ValpkgBundle::CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) {
-// @@protoc_insertion_point(generalized_copy_from_start:bizmod.ValpkgBundle)
+// @@protoc_insertion_point(generalized_copy_from_start:xassets.ValpkgBundle)
   if (&from == this) return;
   Clear();
   MergeFrom(from);
 }
 
 void ValpkgBundle::CopyFrom(const ValpkgBundle& from) {
-// @@protoc_insertion_point(class_specific_copy_from_start:bizmod.ValpkgBundle)
+// @@protoc_insertion_point(class_specific_copy_from_start:xassets.ValpkgBundle)
   if (&from == this) return;
   Clear();
   MergeFrom(from);
@@ -395,7 +395,7 @@ Valpkg::Valpkg(::PROTOBUF_NAMESPACE_ID::Arena* arena)
   labels_(arena) {
   SharedCtor();
   RegisterArenaDtor(arena);
-  // @@protoc_insertion_point(arena_constructor:bizmod.Valpkg)
+  // @@protoc_insertion_point(arena_constructor:xassets.Valpkg)
 }
 Valpkg::Valpkg(const Valpkg& from)
   : ::PROTOBUF_NAMESPACE_ID::Message() {
@@ -414,7 +414,7 @@ Valpkg::Valpkg(const Valpkg& from)
   ::memcpy(&timestamp_, &from.timestamp_,
     static_cast<size_t>(reinterpret_cast<char*>(&status_) -
     reinterpret_cast<char*>(&timestamp_)) + sizeof(status_));
-  // @@protoc_insertion_point(copy_constructor:bizmod.Valpkg)
+  // @@protoc_insertion_point(copy_constructor:xassets.Valpkg)
 }
 
 void Valpkg::SharedCtor() {
@@ -427,7 +427,7 @@ void Valpkg::SharedCtor() {
 }
 
 Valpkg::~Valpkg() {
-  // @@protoc_insertion_point(destructor:bizmod.Valpkg)
+  // @@protoc_insertion_point(destructor:xassets.Valpkg)
   SharedDtor();
   _internal_metadata_.Delete<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>();
 }
@@ -454,7 +454,7 @@ const Valpkg& Valpkg::default_instance() {
 
 
 void Valpkg::Clear() {
-// @@protoc_insertion_point(message_clear_start:bizmod.Valpkg)
+// @@protoc_insertion_point(message_clear_start:xassets.Valpkg)
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
   // Prevent compiler warnings about cached_has_bits being unused
   (void) cached_has_bits;
@@ -481,7 +481,7 @@ const char* Valpkg::_InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::int
         if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 10)) {
           auto str = _internal_mutable_resource_id();
           ptr = ::PROTOBUF_NAMESPACE_ID::internal::InlineGreedyStringParser(str, ptr, ctx);
-          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "bizmod.Valpkg.resource_id"));
+          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "xassets.Valpkg.resource_id"));
           CHK_(ptr);
         } else goto handle_unusual;
         continue;
@@ -490,7 +490,7 @@ const char* Valpkg::_InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::int
         if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 18)) {
           auto str = _internal_mutable_value();
           ptr = ::PROTOBUF_NAMESPACE_ID::internal::InlineGreedyStringParser(str, ptr, ctx);
-          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "bizmod.Valpkg.value"));
+          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "xassets.Valpkg.value"));
           CHK_(ptr);
         } else goto handle_unusual;
         continue;
@@ -544,7 +544,7 @@ failure:
 
 ::PROTOBUF_NAMESPACE_ID::uint8* Valpkg::_InternalSerialize(
     ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const {
-  // @@protoc_insertion_point(serialize_to_array_start:bizmod.Valpkg)
+  // @@protoc_insertion_point(serialize_to_array_start:xassets.Valpkg)
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
   (void) cached_has_bits;
 
@@ -553,7 +553,7 @@ failure:
     ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
       this->_internal_resource_id().data(), static_cast<int>(this->_internal_resource_id().length()),
       ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
-      "bizmod.Valpkg.resource_id");
+      "xassets.Valpkg.resource_id");
     target = stream->WriteStringMaybeAliased(
         1, this->_internal_resource_id(), target);
   }
@@ -563,7 +563,7 @@ failure:
     ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
       this->_internal_value().data(), static_cast<int>(this->_internal_value().length()),
       ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
-      "bizmod.Valpkg.value");
+      "xassets.Valpkg.value");
     target = stream->WriteStringMaybeAliased(
         2, this->_internal_value(), target);
   }
@@ -591,11 +591,11 @@ failure:
         ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
           p->first.data(), static_cast<int>(p->first.length()),
           ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
-          "bizmod.Valpkg.LabelsEntry.key");
+          "xassets.Valpkg.LabelsEntry.key");
         ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
           p->second.data(), static_cast<int>(p->second.length()),
           ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
-          "bizmod.Valpkg.LabelsEntry.value");
+          "xassets.Valpkg.LabelsEntry.value");
       }
     };
 
@@ -629,12 +629,12 @@ failure:
     target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormat::InternalSerializeUnknownFieldsToArray(
         _internal_metadata_.unknown_fields<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(::PROTOBUF_NAMESPACE_ID::UnknownFieldSet::default_instance), target, stream);
   }
-  // @@protoc_insertion_point(serialize_to_array_end:bizmod.Valpkg)
+  // @@protoc_insertion_point(serialize_to_array_end:xassets.Valpkg)
   return target;
 }
 
 size_t Valpkg::ByteSizeLong() const {
-// @@protoc_insertion_point(message_byte_size_start:bizmod.Valpkg)
+// @@protoc_insertion_point(message_byte_size_start:xassets.Valpkg)
   size_t total_size = 0;
 
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
@@ -688,22 +688,22 @@ size_t Valpkg::ByteSizeLong() const {
 }
 
 void Valpkg::MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) {
-// @@protoc_insertion_point(generalized_merge_from_start:bizmod.Valpkg)
+// @@protoc_insertion_point(generalized_merge_from_start:xassets.Valpkg)
   GOOGLE_DCHECK_NE(&from, this);
   const Valpkg* source =
       ::PROTOBUF_NAMESPACE_ID::DynamicCastToGenerated<Valpkg>(
           &from);
   if (source == nullptr) {
-  // @@protoc_insertion_point(generalized_merge_from_cast_fail:bizmod.Valpkg)
+  // @@protoc_insertion_point(generalized_merge_from_cast_fail:xassets.Valpkg)
     ::PROTOBUF_NAMESPACE_ID::internal::ReflectionOps::Merge(from, this);
   } else {
-  // @@protoc_insertion_point(generalized_merge_from_cast_success:bizmod.Valpkg)
+  // @@protoc_insertion_point(generalized_merge_from_cast_success:xassets.Valpkg)
     MergeFrom(*source);
   }
 }
 
 void Valpkg::MergeFrom(const Valpkg& from) {
-// @@protoc_insertion_point(class_specific_merge_from_start:bizmod.Valpkg)
+// @@protoc_insertion_point(class_specific_merge_from_start:xassets.Valpkg)
   GOOGLE_DCHECK_NE(&from, this);
   _internal_metadata_.MergeFrom<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(from._internal_metadata_);
   ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
@@ -725,14 +725,14 @@ void Valpkg::MergeFrom(const Valpkg& from) {
 }
 
 void Valpkg::CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) {
-// @@protoc_insertion_point(generalized_copy_from_start:bizmod.Valpkg)
+// @@protoc_insertion_point(generalized_copy_from_start:xassets.Valpkg)
   if (&from == this) return;
   Clear();
   MergeFrom(from);
 }
 
 void Valpkg::CopyFrom(const Valpkg& from) {
-// @@protoc_insertion_point(class_specific_copy_from_start:bizmod.Valpkg)
+// @@protoc_insertion_point(class_specific_copy_from_start:xassets.Valpkg)
   if (&from == this) return;
   Clear();
   MergeFrom(from);
@@ -762,16 +762,16 @@ void Valpkg::InternalSwap(Valpkg* other) {
 
 
 // @@protoc_insertion_point(namespace_scope)
-}  // namespace bizmod
+}  // namespace xassets
 PROTOBUF_NAMESPACE_OPEN
-template<> PROTOBUF_NOINLINE ::bizmod::ValpkgBundle* Arena::CreateMaybeMessage< ::bizmod::ValpkgBundle >(Arena* arena) {
-  return Arena::CreateMessageInternal< ::bizmod::ValpkgBundle >(arena);
+template<> PROTOBUF_NOINLINE ::xassets::ValpkgBundle* Arena::CreateMaybeMessage< ::xassets::ValpkgBundle >(Arena* arena) {
+  return Arena::CreateMessageInternal< ::xassets::ValpkgBundle >(arena);
 }
-template<> PROTOBUF_NOINLINE ::bizmod::Valpkg_LabelsEntry_DoNotUse* Arena::CreateMaybeMessage< ::bizmod::Valpkg_LabelsEntry_DoNotUse >(Arena* arena) {
-  return Arena::CreateMessageInternal< ::bizmod::Valpkg_LabelsEntry_DoNotUse >(arena);
+template<> PROTOBUF_NOINLINE ::xassets::Valpkg_LabelsEntry_DoNotUse* Arena::CreateMaybeMessage< ::xassets::Valpkg_LabelsEntry_DoNotUse >(Arena* arena) {
+  return Arena::CreateMessageInternal< ::xassets::Valpkg_LabelsEntry_DoNotUse >(arena);
 }
-template<> PROTOBUF_NOINLINE ::bizmod::Valpkg* Arena::CreateMaybeMessage< ::bizmod::Valpkg >(Arena* arena) {
-  return Arena::CreateMessageInternal< ::bizmod::Valpkg >(arena);
+template<> PROTOBUF_NOINLINE ::xassets::Valpkg* Arena::CreateMaybeMessage< ::xassets::Valpkg >(Arena* arena) {
+  return Arena::CreateMessageInternal< ::xassets::Valpkg >(arena);
 }
 PROTOBUF_NAMESPACE_CLOSE
 

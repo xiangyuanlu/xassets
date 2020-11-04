@@ -56,10 +56,13 @@ void handleStripSummary(request& req, response& res) {
     js["error_msg"] = "Okay";
 
     auto stsTxt = req.get_query_value("status");
+    int sts = 0;
+    if (!stsTxt.empty()) {
+      sts = std::stoi(string(stsTxt));
+    }
     auto idTxt = req.get_query_value("key");
     json jsList;
-    auto strips = AssetsManager::GetInstance().GetStrips(
-        std::stoi(string(stsTxt)), string(idTxt));
+    auto strips = AssetsManager::GetInstance().GetStrips(sts, string(idTxt));
 
     for (auto s : strips) {
       jsList.push_back(s->ToJson());

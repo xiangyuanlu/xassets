@@ -180,7 +180,7 @@ bool AssetStrip::Match(int sts, const string& id) {
 }
 
 int AssetStrip::UpdateAsset(const string& rid) {
-  auto txtBuf = rid.c_str();
+  auto txtBuf = ("0000000" + rid.substr(3)).c_str();
   int len = rid.length();
   char buffer[len];
   for (int i = 0; i < len; i++) {
@@ -194,6 +194,7 @@ int AssetStrip::UpdateAsset(const string& rid) {
   if (res == nullptr) {
     return 2;
   }
+  state = QueryESN;
   return 0;
 }
 
@@ -313,8 +314,8 @@ int AssetStrip::DO() {
       auto resp = pc->Query(addr, ModbusReadBytes, 0x250, 10);
       if (resp != nullptr) {
         timeout = 0;
-        rid = resp->GetString();
-
+        auto trid = resp->GetString();
+        rid = "PMS" + trid.substr(7);
         state = QueryInfo;
       } else {
         timeout++;

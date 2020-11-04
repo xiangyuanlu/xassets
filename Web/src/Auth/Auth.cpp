@@ -68,12 +68,7 @@ void handleLogout(request& req, response& res) {
     if (session == nullptr) {
       break;
     }
-    // std::string uuu = session->get_data<std::string>("userid");
-    // if (uuu != "1") {
-    //  cout << "not login2" << endl;
-    //} else {
-    //  cout << "is login" << endl;
-    //}
+
     session->remove();
     session_manager::get().check_expire();
   } while (false);
@@ -121,47 +116,8 @@ void handleChangePassword(request& req, response& res) {
                              req_content_type::json);
 }
 
-void handleNorth(request& req, response& res) {
-  bool bRet = false;
-  nlohmann::json rJs;
-  ConfigUser& confUser = ConfigUser::GetInstance();
-  if (req.get_method() == "POST") {
-    string password;
-    auto sv = req.body();
-    string bodyStr = string(sv.begin(), sv.end());
-    nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
-    try {
-      body.at("password").get_to(password);
-      bRet = confUser.NorthChangePassword(password);
-    } catch (const std::exception& e) {
-    }
-
-  } else {
-    string account = "";
-    string password = "";
-    confUser.NorthGet(account, password);
-
-    nlohmann::json data;
-    data["account"] = account;
-    data["password"] = password;
-    rJs["data"] = data;
-    bRet = true;
-  }
-
-  if (bRet) {
-    rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
-  } else {
-    rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
-  }
-  res.set_status_and_content(status_type::ok, rJs.dump(),
-                             req_content_type::json);
-}
-
 void InitAuth(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<POST>("/api/v1/auth/login", handleLogin);
   server->set_http_handler<POST>("/api/v1/auth/logout", handleLogout);
   server->set_http_handler<POST>("/api/v1/auth/password", handleChangePassword);
-  server->set_http_handler<GET, POST>("/api/v1/auth/north", handleNorth);
 }

@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/ConfigUser.cpp"
 "src/ConfigGpio.cpp"
 "src/ConfigWhiteList.cpp"
+"src/ConfigNorth.cpp"
 )
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 

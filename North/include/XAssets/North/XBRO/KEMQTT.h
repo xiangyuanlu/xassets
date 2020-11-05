@@ -5,6 +5,7 @@
 
 #include <iostream>
 #include <string>
+#include <thread>
 using namespace std;
 
 namespace xassets {
@@ -13,6 +14,8 @@ namespace north {
 class KEMQTT : public mosqpp::mosquittopp {
  private:
   /* data */
+  string host;
+  int port;
 
  protected:
   void on_connect(int rc) override;

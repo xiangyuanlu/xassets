@@ -4,11 +4,10 @@ namespace xassets {
 
 namespace north {
 
-KEMQTT::KEMQTT(string host, int port) {
+KEMQTT::KEMQTT(string h, int p) : host(h), port(p) {
   mosqpp::lib_init();  // Mandatory initialization for mosquitto library
-
-  connect_async(host.c_str(), port, 60);
   loop_start();
+  connect_async(host.c_str(), port, 60);
 }
 
 KEMQTT::~KEMQTT() {
@@ -20,6 +19,8 @@ void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
     std::cout << ">> myMosq - connected with server" << std::endl;
   } else {
+    // std::this_thread::sleep_for(1s);
+    // connect_async(host.c_str(), port, 60);
     std::cout << ">> myMosq - Impossible to connect with server(" << rc << ")"
               << std::endl;
   }

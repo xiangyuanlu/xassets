@@ -5,7 +5,7 @@ namespace xassets {
 namespace north {
 
 NorthManager::NorthManager() {
-  keMqtt = make_shared<KEMQTT>("127.0.0.1", 1888);
+  keMqtt = make_shared<KEMQTT>("127.0.0.1", 1883);
 }
 
 NorthManager::~NorthManager() {}

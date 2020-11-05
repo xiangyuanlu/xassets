@@ -6,7 +6,7 @@ add_library(${TARGET_NAME})
 
 
 find_package(PkgConfig REQUIRED)
-pkg_search_module(PKG_MOSQUITTO REQUIRED  "libmosquitto")
+pkg_search_module(PKG_MOSQUITTO REQUIRED  "libmosquittopp")
 
 
 target_include_directories(

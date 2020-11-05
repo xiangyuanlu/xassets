@@ -1,13 +1,13 @@
 
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Web/WebAPI.h>
 #include <breakpad/client/linux/handler/exception_handler.h>
 #include <fcntl.h>
 #include <getopt.h>
 #include <gflags/gflags.h>
-#include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/spdlog.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,12 +19,14 @@
 #include <thread>
 
 #include "Version/version.h"
+#include "spdlog/sinks/rotating_file_sink.h"
 
 using namespace std;
 using namespace xassets::web;
 using namespace xassets::config;
 using namespace xassets::biz;
 using namespace xassets::util;
+using namespace xassets::north;
 
 int lockfd = -1;
 // 写完minidump后的回调函数
@@ -92,9 +94,9 @@ int main(int argc, char** argv) {
 
   SPDLOG_INFO("system start");
 
-  WebAPI& web = WebAPI::GetInstance();
-
-  AssetsManager& assetMng = AssetsManager::GetInstance();
+  auto& web = WebAPI::GetInstance();
+  auto& assets = AssetsManager::GetInstance();
+  auto& north = NorthManager::GetInstance();
   for (;;) {
     std::this_thread::sleep_for(std::chrono::seconds(1));
   }

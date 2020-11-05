@@ -56,6 +56,7 @@ target_include_directories(
   "${CMAKE_CURRENT_SOURCE_DIR}/./Config/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/./Web/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/./Biz/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/./North/include"
          "${CMAKE_CURRENT_SOURCE_DIR}/./ThirdParty/asio/include"
          "${CMAKE_CURRENT_SOURCE_DIR}/./ThirdParty/cinatra/include")
 
@@ -82,4 +83,4 @@ target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 
 target_link_libraries(${TARGET_NAME} PRIVATE 
  breakpad_client
- config web gflags biz util)
+ config web north gflags biz util)

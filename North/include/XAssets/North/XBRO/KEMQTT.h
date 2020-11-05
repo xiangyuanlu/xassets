@@ -6,11 +6,11 @@
 #include <iostream>
 #include <string>
 using namespace std;
-using namespace mosqpp;
+
 namespace xassets {
 namespace north {
 
-class KEMQTT : public mosquittopp {
+class KEMQTT : public mosqpp::mosquittopp {
  private:
   /* data */
 

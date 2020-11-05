@@ -9,11 +9,30 @@ KEMQTT::KEMQTT(string h, int p) : host(h), port(p) {
   mosqpp::lib_init();  // Mandatory initialization for mosquitto library
   loop_start();
   connect_async(host.c_str(), port, 60);
+
+  tHandle = 0;
+  mq = MetricManager::GetInstance().AddMetricQueue();
+  if (mq != nullptr) {
+    thread trdPublish(&KEMQTT::Publish, this);
+
+    tHandle = trdPublish.native_handle();
+    trdPublish.detach();
+  }
 }
 
 KEMQTT::~KEMQTT() {
+  if (tHandle != 0) {
+    pthread_cancel(tHandle);
+  }
+
   loop_stop();            // Kill the thread
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
+}
+
+void KEMQTT::Publish() {
+  for (;;) {
+    auto metrics = mq->GetMetrics();
+  }
 }
 
 void KEMQTT::on_connect(int rc) {

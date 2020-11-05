@@ -20,6 +20,7 @@ target_sources(
   "src/StripTest.cpp"
   "src/Monitor/Telemetry.cpp"
   "src/Monitor/Metric.cpp"
+  "src/Monitor/MetricQueue.cpp"
   "src/Monitor/MetricManager.cpp"
   "src/Transfer/Channel.cpp"
   "src/Transfer/PairChannel.cpp"

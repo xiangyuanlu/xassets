@@ -2,8 +2,8 @@
 
 #include <XAssets/North/XBRO/KEMQTT.h>
 
+#include <map>
 #include <memory>
-
 using namespace std;
 namespace xassets {
 namespace north {
@@ -13,6 +13,7 @@ class NorthManager {
   static NorthManager& GetInstance();
 
  private:
+  map<string, shared_ptr<KEMQTT>> mpKEMqtt;
   shared_ptr<KEMQTT> keMqtt;
 
  private:

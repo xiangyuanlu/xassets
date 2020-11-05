@@ -119,12 +119,12 @@ void handleIpBond(cinatra::request &req, cinatra::response &res) {
             string address = body["ip"];
             string netmask = body["mask"];
             string gateway = body["gateway"];
-            if (Network::SetNetwork(sInterfaceId, address, netmask, gateway)) {
-                rJs["error_code"] = "00";
-                rJs["error_msg"] = "Seccessed";
-                res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
-                return;
-            }
+//            if (Network::SetNetwork(sInterfaceId, address, netmask, gateway)) {
+//                rJs["error_code"] = "00";
+//                rJs["error_msg"] = "Seccessed";
+//                res.set_status_and_content(cinatra::status_type::ok, rJs.dump(), cinatra::req_content_type::json);
+//                return;
+//            }
         } catch (const std::exception &e) {
         }
 

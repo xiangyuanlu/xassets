@@ -45,13 +45,12 @@ void setNetwork(request &req, response &res) {
         string address = body["ip"];
         string netmask = body["mask"];
         string gateway = body["gateway"];
-        if (sInterfaceId == "eth0" || sInterfaceId == "eth1") {
-            if (Network::SetNetwork(sInterfaceId, address, netmask, gateway)) {
-                rJs["error_code"] = "00";
-                rJs["error_msg"] = "Seccessed";
-                res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
-                return;
-            }
+        int status = body["status"];
+        if (Network::SetNetwork(sInterfaceId, address, netmask, gateway, status)) {
+            rJs["error_code"] = "00";
+            rJs["error_msg"] = "Seccessed";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
         }
     } catch (const std::exception &e) {
     }

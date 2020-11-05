@@ -1,11 +1,29 @@
 
+#include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/North/NorthManager.h>
 
+using namespace xassets::config;
 namespace xassets {
 namespace north {
 
 NorthManager::NorthManager() {
-  keMqtt = make_shared<KEMQTT>("127.0.0.1", 1883);
+  auto& cfg = ConfigNorth::GetInstance();
+  auto num = cfg.GetMqttNum();
+  for (int i = 0; i < num; i++) {
+    auto cfgMqtt = cfg.GetMqtt(i);
+
+    auto ip = std::get<0>(cfgMqtt);
+    if (ip.empty()) continue;
+
+    auto port = std::get<1>(cfgMqtt);
+    if (port.empty()) continue;
+
+    string key = ip + ":" + port;
+    if (mpKEMqtt.count(key) <= 0) {
+      auto kemqtt = make_shared<KEMQTT>(ip, std::stoi(port));
+      mpKEMqtt[key] = keMqtt;
+    }
+  }
 }
 
 NorthManager::~NorthManager() {}

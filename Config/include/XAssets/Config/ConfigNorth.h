@@ -3,31 +3,35 @@
 #include <XAssets/Config/Config.h>
 
 #include <list>
+#include <tuple>
 namespace xassets {
 
-    namespace config {
+namespace config {
 
-        class ConfigNorth : public Config {
-        public:
-            static ConfigNorth &GetInstance();
+class ConfigNorth : public Config {
+ public:
+  static ConfigNorth& GetInstance();
 
-        public:
-            void GetMqtt(string& ip, int& port, string& sys_name, string& sys_id);
-            void GetNextMqtt(int index, string& ip, int& port, string& sys_name, string& sys_id);
-            void GetHttp(string& user, string& password);
-            void GetSDK(string& ip, int& port);
+ public:
+  int GetMqttNum();
+  std::tuple<string, string, string, string> GetMqtt(int index);
+  void GetMqtt(string& ip, int& port, string& sys_name, string& sys_id);
+  void GetNextMqtt(int index, string& ip, int& port, string& sys_name,
+                   string& sys_id);
+  void GetHttp(string& user, string& password);
+  void GetSDK(string& ip, int& port);
 
-            bool SetMqtt(const string& ip, int port, const string& sys_name);
-            bool SetHttp(const string& user, const string& password);
-            bool SetSDK(const string& ip, int port);
+  bool SetMqtt(const string& ip, int port, const string& sys_name);
+  bool SetHttp(const string& user, const string& password);
+  bool SetSDK(const string& ip, int port);
 
-            bool HttpAuth(const string& user, const string& password);
+  bool HttpAuth(const string& user, const string& password);
 
-        private:
-            ConfigNorth();
-            ~ConfigNorth();
-            ConfigNorth(const ConfigNorth &) = delete;
-            ConfigNorth &operator=(const ConfigNorth &) = delete;
-        };
-    }  // namespace config
+ private:
+  ConfigNorth();
+  ~ConfigNorth();
+  ConfigNorth(const ConfigNorth&) = delete;
+  ConfigNorth& operator=(const ConfigNorth&) = delete;
+};
+}  // namespace config
 }  // namespace xassets

@@ -227,6 +227,7 @@ int AssetStrip::Upgrade(int state) {
     return upgradeSts;
   }
   upgradeSts = state;
+  return 0;
 }
 
 string AssetStrip::EnvTxt(int val) {

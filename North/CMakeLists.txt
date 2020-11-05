@@ -11,7 +11,9 @@ pkg_search_module(PKG_MOSQUITTO REQUIRED  "libmosquitto")
 
 target_include_directories(
   ${TARGET_NAME}
-  PUBLIC "include"
+  PUBLIC 
+  "include"
+  "../"
   ${PKG_MOSQUITTO_INCLUDE_DIRS}
   )
 
@@ -32,4 +34,6 @@ target_link_libraries(
          -latomic)
 target_sources(${TARGET_NAME} PRIVATE 
 "src/XBRO/KEMQTT.cpp"
+"src/NorthManager.cpp"
+"src/Protobuf/Metric.pb.cc"
 )

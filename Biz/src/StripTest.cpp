@@ -241,10 +241,12 @@ StripTest::StripTest() {
         int StripTest::SetTopLed(const string& master, const string& slave, int addr, char* status) {
             if (!CheckPort(master, slave)) return -1;
 
-            auto req = channel->SetAsync(addr, 0x06, 0x0140, 1, const_cast<char*>(status), 2);
-            if (req == nullptr) return -2;
-
-            auto res = req->Wait(500);
+            char buf[4] = {0};
+            buf[0] = 0x01;
+            buf[1] = 0x40;
+            buf[2] = status[0];
+            buf[3] = status[1];
+            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
             if (res == nullptr) {
                 return -2;
             }

@@ -16,10 +16,6 @@ class ConfigUser : public Config {
                           string& newPassword);
   bool UserCheck(string& usrName, string& psmd5);
 
-  bool NorthGet(string& usrName, string& passwortd);
-  bool NorthChangePassword(string& passwortd);
-  bool NorthCheck(string& usrName, string& psssword);
-
  private:
   ConfigUser();
   ~ConfigUser();

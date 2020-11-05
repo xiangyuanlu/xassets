@@ -35,11 +35,8 @@ bool ConfigUser::UserChangePassword(string& usrName, string& oldPassword,
         break;
       }
       user["psmd5"] = newPassword;
-      ofstream ofs(fullPath, ios::out | ios::trunc);
-      if (ofs) {
-        ofs << nodeYml;
-        ofs.close();
-      }
+        FileChange();
+        Save();
       return true;
     }
   }
@@ -62,40 +59,10 @@ bool ConfigUser::UserCheck(string& usrName, string& psmd5) {
       if (psmd5 != md5) {
         break;
       }
-
       return true;
     }
   }
   return false;
 }
-
-bool ConfigUser::NorthGet(string& usrName, string& passwortd) {
-  if (auto north = nodeYml["north"]) {
-    usrName = north["name"].as<string>();
-    passwortd = north["password"].as<string>();
-    return true;
-  }
-  return false;
-}
-bool ConfigUser::NorthChangePassword(string& passwortd) {
-  nodeYml["north"]["password"] = passwortd;
-  ofstream ofs(fullPath, ios::out | ios::trunc);
-  if (ofs) {
-    ofs << nodeYml;
-    ofs.close();
-  }
-  return true;
-}
-bool ConfigUser::NorthCheck(string& usrName, string& psssword) {
-  if (auto north = nodeYml["north"]) {
-    if (north["name"].as<string>() != usrName ||
-        north["password"].as<string>() != psssword) {
-      return false;
-    }
-    return true;
-  }
-  return true;
-}
-
 }  // namespace config
 }  // namespace xassets

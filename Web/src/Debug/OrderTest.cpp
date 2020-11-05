@@ -15,14 +15,21 @@ using namespace xassets::biz;
 using namespace xassets::util;
 using namespace nlohmann;
 
-string getParam(request& req, const string& name) {
+string getStringParam(request& req, const string& name) {
     string value = "";
     auto body = req.body();
     string bodyStr = string(body.begin(), body.end());
     if (bodyStr.size() > 0) {
         json js = json::parse(bodyStr.c_str());
         try {
-        	js.at(name).get_to(value);
+            json::value_t type = js.at(name).type();
+            if (type == json::value_t::string) {
+                value = js.at(name).get<string>();
+            } else if (type == json::value_t::number_integer || type == json::value_t::number_unsigned) {
+                value = to_string(js.at(name).get<int>());
+            } else {
+                cout<<name<<" other type:"<<(int)type<<endl;
+            }
         } catch (const std::exception& e) {
 
         }
@@ -36,10 +43,37 @@ string getParam(request& req, const string& name) {
     return value;
 }
 
+int getIntParam(request& req, const string& name) {
+    int value = -1;
+    auto body = req.body();
+    string bodyStr = string(body.begin(), body.end());
+    if (bodyStr.size() > 0) {
+        json js = json::parse(bodyStr.c_str());
+        try {
+            json::value_t type = js.at(name).type();
+            if (type == json::value_t::string) {
+                value = atoi(js.at(name).get<string>().c_str());
+            } else if (type == json::value_t::number_integer || type == json::value_t::number_unsigned) {
+                value = js.at(name).get<int>();
+            } else {
+                cout<<name<<" other type:"<<(int)type<<endl;
+            }
+        } catch (const std::exception& e) {
+
+        }
+    } else {
+        auto param = req.get_query_value(name);
+        if (param.empty()) {
+            return -1;
+        }
+        value = atoi(string(param).c_str());
+    }
+    return value;
+}
 void getPortParam(request& req, string& pPort, string& sPort, string& w_channel) {
-    pPort = getParam(req, "primary_port");
-    sPort = getParam(req, "standby_port");
-    w_channel = getParam(req, "w_channel");
+    pPort = getStringParam(req, "primary_port");
+    sPort = getStringParam(req, "standby_port");
+    w_channel = getStringParam(req, "w_channel");
     return;
 }
 
@@ -104,19 +138,35 @@ void handleOrderStop(request& req, response& res) {
 }
 
 void handleOrderAutoAddr(request& req, response& res) {
-    setRetParam(res, 0);
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    int addr = getIntParam(req, "addr");
+    if ((pPort == "" && w_channel == "") || addr <= 0) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    int iRet = StripTest::GetInstance().AutoAddress(pPort, sPort, addr);
+    if (iRet < 0) {
+        setRetParam(res, iRet);
+        return;
+    }
+
+    js["error_code"] = "00";
+    js["error_msg"] = "Seccessed";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
 void handleOrderULen(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
+    int addr = getIntParam(req, "addr");
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
     }
-
     if (pPort != "") {//有线指令测试
         if (req.get_method() == method_name(GET)) {
             int iRet = StripTest::GetInstance().ReadULen(pPort, sPort, addr);
@@ -129,7 +179,7 @@ void handleOrderULen(request& req, response& res) {
             data["u_len"] = iRet;
             js["data"] = data;
         } else {
-            int u_len = atoi(getParam(req, "u_len").c_str());
+            int u_len = getIntParam(req, "u_len");
             if (u_len <= 0 || u_len > 64) {
                 setRetParam(res, 99);
                 return;
@@ -141,7 +191,6 @@ void handleOrderULen(request& req, response& res) {
             }
         }
     } else {
-
     }
 
     js["error_code"] = "00";
@@ -153,7 +202,7 @@ void handleOrderESN(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
+    int addr = getIntParam(req, "addr");
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
@@ -181,7 +230,7 @@ void handleOrderInsMode(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
+    int addr = getIntParam(req, "addr");
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
@@ -204,7 +253,7 @@ void handleOrderInsMode(request& req, response& res) {
         }
         js["data"] = data;
     } else {
-        int ins_mode = atoi(getParam(req, "install_mode").c_str());
+        int ins_mode = getIntParam(req, "install_mode");
         if (ins_mode != 0 && ins_mode != 1) {
             setRetParam(res, 99);
             return;
@@ -224,8 +273,8 @@ void handleOrderETag(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
-    int u_pos = atoi(getParam(req, "u_pos").c_str());
+    int addr = getIntParam(req, "addr");
+    int u_pos = getIntParam(req, "u_pos");
     if ((pPort == "" && w_channel == "") || addr <= 0 || u_pos <= 0) {
         setRetParam(res, 99);
         return;
@@ -249,10 +298,10 @@ void handleOrderLED(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
-    int u_pos = atoi(getParam(req, "u_pos").c_str());
-    string blue = getParam(req, "blue").c_str();
-    string red = getParam(req, "red").c_str();
+    int addr = getIntParam(req, "addr");
+    int u_pos = getIntParam(req, "u_pos");
+    string blue = getStringParam(req, "blue");
+    string red = getStringParam(req, "red");
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
@@ -275,10 +324,10 @@ void handleOrderTopLED(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
-    string blue = getParam(req, "blue").c_str();
-    string red = getParam(req, "red").c_str();
-    string green = getParam(req, "green").c_str();
+    int addr = getIntParam(req, "addr");
+    string blue = getStringParam(req, "blue");
+    string red = getStringParam(req, "red");
+    string green = getStringParam(req, "green");
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
@@ -301,8 +350,8 @@ void handleOrderReadTH(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
-    int type = atoi(getParam(req, "type").c_str());
+    int addr = getIntParam(req, "addr");
+    int type =  getIntParam(req, "type");
     if ((pPort == "" && w_channel == "") || addr <= 0 ) {
         setRetParam(res, 99);
         return;
@@ -351,11 +400,11 @@ void handleOrderCali(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
-    int addr = atoi(getParam(req, "addr").c_str());
-    int type = atoi(getParam(req, "type").c_str());
-    int pos = atoi(getParam(req, "pos").c_str());
-    string vStr = getParam(req, "pos");
-    if ((pPort == "" && w_channel == "") || addr <= 0) {
+    int addr = getIntParam(req, "addr");
+    int type = getIntParam(req, "type");
+    int pos = getIntParam(req, "pos");
+    string vStr = getStringParam(req, "value");
+    if ((pPort == "" && w_channel == "") || addr <= 0 || vStr == "") {
         setRetParam(res, 99);
         return;
     }

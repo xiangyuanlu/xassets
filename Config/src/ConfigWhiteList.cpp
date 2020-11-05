@@ -79,12 +79,8 @@ bool ConfigWhiteList::AddWhiteList(string &new_start_ip, string &new_end_ip,
     IPlist.push_back(ipNode);
   }
   nodeYml["whitelist"] = IPlist;
+  FileChange();
   Save();
-  // std::ofstream ofs(fullPath.c_str(), ios::out | ios::trunc);
-  // if (ofs) {
-  //   ofs << nodeYml;
-  //   ofs.close();
-  // }
   return true;
 }
 
@@ -113,11 +109,8 @@ bool ConfigWhiteList::DelWhiteList(string &start_ip, string &end_ip) {
       IPList.push_back(ipNode);
     }
     nodeYml["whitelist"] = IPList;
-    std::ofstream ofs(fullPath.c_str(), ios::out | ios::trunc);
-    if (ofs) {
-      ofs << nodeYml;
-      ofs.close();
-    }
+    FileChange();
+    Save();
     return true;
   }
   return false;

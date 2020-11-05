@@ -12,12 +12,11 @@ namespace xassets {
 
         class Network {
         public:
-            //获取时区
-            static string GetIpByName(const string &network_name);
-            static string GetMaskByName(const string &network_name);
-            static string GetGatewayName(const string &network_name);
-            static string GetMacByName(const string &network_name);
+            static void CheckFile(const string &network_name);
+            static tuple<string, string, string, string> GetNetWorkByName(const string &network_name);
             static bool SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway);
+            static int GetBondStatus();
+            static bool SetBondStatus(int status);
         };
     }  // namespace util
 }  // namespace xassets

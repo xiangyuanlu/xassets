@@ -17,16 +17,16 @@ void getNetwork(request &req, response &res) {
     auto GetNetConfig = [&](const string &name) {
         json ethJs;
         ethJs["name"] = name;
-        string ip = Network::GetIpByName(name.c_str());
-        if (ip == "") {
-            return;
-        }
-        ethJs["ip"] = ip;
-        ethJs["mask"] = Network::GetMaskByName(name.c_str());
-        ethJs["gateway"] = Network::GetGatewayName(name.c_str());
-        ethJs["mac"] = Network::GetMacByName(name.c_str());
+        auto network = Network::GetNetWorkByName(name.c_str());
+
+        ethJs["ip"] = std::get<0>(network);
+        ethJs["mask"] = std::get<1>(network);
+        ethJs["gateway"] = std::get<2>(network);
+        ethJs["mac"] = std::get<3>(network);
         data.push_back(ethJs);
     };
+
+    GetNetConfig("bond0");
     GetNetConfig("eth0");
     GetNetConfig("eth1");
     rJs["data"] = data;

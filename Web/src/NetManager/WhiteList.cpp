@@ -20,8 +20,11 @@ void handleWhiteList(request& req, response& res) {
     auto whiteList = confWhl.GetWhiteList();
     for (auto ip : whiteList) {
       json js;
-      js["start_ip"] = ip.first;
-      js["end_ip"] = ip.second;
+      string temp = ip.first;
+      if (ip.second.size() > 0) {
+          temp += ":" + ip.second;
+      }
+      js["ip"] = temp;
       data.push_back(js);
     }
     rJs["data"] = data;
@@ -45,11 +48,14 @@ void handleWhiteList(request& req, response& res) {
       bRet = confWhl.AddWhiteList(start_ip, end_ip, old_start_ip, old_end_ip);
 
     } else {
-      try {
-        body.at("start_ip").get_to(start_ip);
-        body.at("end_ip").get_to(end_ip);
+        string ip;
+        try {
+        body.at("ip").get_to(ip);
       } catch (const std::exception& e) {
       }
+
+      start_ip = ip.substr(0, ip.find(":"));
+      end_ip = ip.substr(ip.find(":") + 1);
       bRet = confWhl.DelWhiteList(start_ip, end_ip);
     }
     if (bRet) {

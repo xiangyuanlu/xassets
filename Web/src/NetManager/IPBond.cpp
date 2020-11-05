@@ -98,12 +98,12 @@ void handleIpBond(cinatra::request &req, cinatra::response &res) {
         json data;
         json ethJs;
 
-        ethJs["name"] = "bond0";
-        ethJs["ip"] = Network::GetIpByName("bond0");
-        ethJs["mask"] = Network::GetMaskByName("bond0");
-        ethJs["gateway"] = Network::GetGatewayName("bond0");
-        ethJs["mac"] = Network::GetMacByName("bond0");
-        data.push_back(ethJs);
+        //ethJs["name"] = "bond0";
+        //ethJs["ip"] = Network::GetIpByName("bond0");
+        //ethJs["mask"] = Network::GetMaskByName("bond0");
+        //ethJs["gateway"] = Network::GetGatewayName("bond0");
+        //ethJs["mac"] = Network::GetMacByName("bond0");
+        //data.push_back(ethJs);
 
         rJs["data"] = data;
         rJs["error_code"] = "00";

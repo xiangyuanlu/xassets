@@ -1,4 +1,5 @@
 #include <XAssets/North/XBRO/KEMQTT.h>
+#include <spdlog/spdlog.h>
 
 namespace xassets {
 
@@ -17,16 +18,13 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
-    std::cout << ">> myMosq - connected with server" << std::endl;
+    SPDLOG_INFO("mqtt connected:{0}:{1}", host, port);
   } else {
-    // std::this_thread::sleep_for(1s);
-    // connect_async(host.c_str(), port, 60);
-    std::cout << ">> myMosq - Impossible to connect with server(" << rc << ")"
-              << std::endl;
+    SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", host, port, rc);
   }
 }
 void KEMQTT::on_disconnect(int rc) {
-  std::cout << ">> myMosq - disconnection(" << rc << ")" << std::endl;
+  SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", host, port, rc);
 }
 void KEMQTT::on_publish(int mid) {
   std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "

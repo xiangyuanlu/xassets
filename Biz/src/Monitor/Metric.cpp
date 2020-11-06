@@ -2,6 +2,7 @@
 namespace xassets {
 namespace biz {
 
+Metric::Metric(string val) {}
 string Metric::ID() { return id; }
 float Metric::ValueFloat() { return 0.1f; }
 string Metric::ValueTxt() { return valueTxt; }

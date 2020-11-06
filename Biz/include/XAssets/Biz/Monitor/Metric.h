@@ -15,6 +15,9 @@ class Metric {
   uint time;
 
  public:
+  Metric(string val);
+
+ public:
   string ID();
   float ValueFloat();
   string ValueTxt();

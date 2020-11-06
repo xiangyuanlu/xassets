@@ -2,6 +2,17 @@
 namespace xassets {
 namespace biz {
 
+int MetricQueue::AddMetric(shared_ptr<Metric> m) {
+  vector<shared_ptr<Metric>> metrics;
+
+  std::unique_lock<mutex> lk(mtxMetrics);
+  if (qMetrics.size() > 16) {
+    qMetrics.pop();
+  }
+  qMetrics.push(m);
+  cvMetrics.notify_all();
+  return 0;
+}
 vector<shared_ptr<Metric>> MetricQueue::GetMetrics() {
   vector<shared_ptr<Metric>> metrics;
 

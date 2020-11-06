@@ -35,11 +35,24 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
 
   timeUpdate = std::time(nullptr);
 
-  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_1_0", "内置温度(上)", [&]() -> shared_ptr<Metric> {
+    if (envChg[0] != 0) {
+      envChg[0] = 0;
+      return make_shared<Metric>(EnvTxt(envVal[0]));
+    }
+    return nullptr;
+  });
+  AddTelemetry("1_2_0", "内置温度(中)", [&] { return nullptr; });
+  AddTelemetry("1_3_0", "内置温度(下)", [&] { return nullptr; });
+  AddTelemetry("1_4_0", "外置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_5_0", "外置温度(中)", [&] { return nullptr; });
+  AddTelemetry("1_6_0", "外置温度(下)", [&] { return nullptr; });
+  AddTelemetry("1_7_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_8_0", "内置温度(中)", [&] { return nullptr; });
+  AddTelemetry("1_9_0", "内置温度(下)", [&] { return nullptr; });
+  AddTelemetry("1_10_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_11_0", "内置温度(中)", [&] { return nullptr; });
+  AddTelemetry("1_12_0", "内置温度(下)", [&] { return nullptr; });
 }
 void AssetStrip::Dispose() {
   collection = 1;
@@ -236,6 +249,12 @@ int AssetStrip::Upgrade(int state) {
   return 0;
 }
 
+int AssetStrip::Invalidate() {
+  for (auto tele : mpTelemetry) {
+    tele.second->Invalidate();
+  }
+}
+
 string AssetStrip::EnvTxt(int val) {
   if (val >= 0x7fff) return "";
   if (val == 0x7fee) return "Error";
@@ -244,7 +263,11 @@ string AssetStrip::EnvTxt(int val) {
   return ss.str();
 }
 void AssetStrip::AddTelemetry(string id, string name,
-                              function<shared_ptr<Metric>()> getter) {}
+                              function<shared_ptr<Metric>()> getter) {
+  auto telem = std::make_shared<Telemetry>(id, name, getter);
+
+  mpTelemetry[id] = telem;
+}
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
@@ -495,8 +518,13 @@ int AssetStrip::DO() {
         if (resp != nullptr) {
           timeEnvUpdate = std::time(nullptr);
           for (int i = 0; i < 12; i++) {
-            envVal[i] = resp->GetUint16(i);
+            auto env = resp->GetUint16(i);
+            if (env != envVal[i]) {
+              envChg[i] = 1;
+            }
+            envVal[i] = env;
           }
+          Invalidate();
         }
       }
 

@@ -58,6 +58,8 @@ class AssetStrip : public Transaction {
 
   int Upgrade(int state);
 
+  int Invalidate();
+
  protected:
   int DO() override;
 
@@ -87,6 +89,11 @@ class AssetStrip : public Transaction {
   time_t timeUpdate = 0;
   int qcUSts = 0;  // u status query count
   int envVal[12] = {
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+  };
+
+  int envChg[12] = {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
   };

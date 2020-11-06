@@ -44,8 +44,8 @@ string Response::GetString() {
   int cnt = frame[2] >> 1;
   for (int i = 0; i < cnt; i++) {
     char t = frame[3 + i * 2 + 1];
-    frame[3 + i * 2 + 1] = frame[3 + i * 2];
-    frame[3 + i * 2] = t;
+    frame[3 + i * 2 + 1] = frame[3 + i * 2] & 0x7f;
+    frame[3 + i * 2] = t & 0x7f;
   }
   return string(frame + 3, frame[2]);
 }

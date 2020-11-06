@@ -10,6 +10,8 @@ namespace xassets {
 namespace biz {
 
 class MetricManager {
+  friend class Telemetry;
+
  private:
   MetricManager();
   ~MetricManager();
@@ -19,6 +21,8 @@ class MetricManager {
  private:
   std::mutex mtxMq;
   weak_ptr<MetricQueue> mqArray[16];
+
+  int AddMetric(shared_ptr<Metric> m);
 
  public:
   static MetricManager& GetInstance();

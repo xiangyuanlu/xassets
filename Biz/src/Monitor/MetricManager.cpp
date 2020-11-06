@@ -11,6 +11,14 @@ MetricManager& MetricManager::GetInstance() {
   return mm;
 }
 
+int MetricManager::AddMetric(shared_ptr<Metric> m) {
+  for (int i = 0; i < 16; i++) {
+    if (auto q = mqArray[i].lock()) {
+      q->AddMetric(m);
+    }
+  }
+  return 0;
+}
 shared_ptr<MetricQueue> MetricManager::AddMetricQueue() {
   std::unique_lock<std::mutex> lk(mtxMq);
   for (int i = 0; i < 16; i++) {

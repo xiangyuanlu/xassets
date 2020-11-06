@@ -449,7 +449,13 @@ void handleOrderAddr(request& req, response& res) {
 
         js["data"] = data;
     } else {
-
+        int addr_old = getIntParam(req, "addr_old");
+        int addr_new = getIntParam(req, "addr_new");
+        int iRet = StripTest::GetInstance().SetAddr(pPort, sPort, addr_old, addr_new);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
     }
     js["error_code"] = "00";
     js["error_msg"] = "Seccessed";

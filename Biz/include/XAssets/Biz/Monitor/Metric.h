@@ -8,8 +8,18 @@ namespace biz {
 class Metric {
  private:
   string id;
-  string value;
+  string valueTxt;
+  int valueInt;
+  int type;
+  int state;
   uint time;
+
+ public:
+  string ID();
+  float ValueFloat();
+  string ValueTxt();
+  int State();
+  uint Time();
 };
 }  // namespace biz
 }  // namespace xassets

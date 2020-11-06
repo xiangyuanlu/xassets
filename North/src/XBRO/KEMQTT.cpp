@@ -11,6 +11,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
     : mosqpp::mosquittopp(cid.c_str()), host(h), port(p), name(name) {
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
+  topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
@@ -47,6 +48,24 @@ KEMQTT::~KEMQTT() {
 void KEMQTT::MetricPublish() {
   for (;;) {
     auto metrics = mq->GetMetrics();
+
+    if (metrics.empty()) continue;
+    xassets::ValpkgBundle vb;
+    for (auto m : metrics) {
+      auto vp = vb.add_valpkgs();
+      vp->set_resource_id(m->ID());
+      vp->set_status(m->State());
+      vp->set_val(0.1f);
+    }
+
+    auto size = vb.ByteSize();
+    if (size <= sizeof(buffer)) {
+      SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+    } else {
+      vb.SerializeToArray(buffer, size);
+      publish(NULL, topicPush.c_str(), size, buffer, 1);
+      SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+    }
   }
 }
 

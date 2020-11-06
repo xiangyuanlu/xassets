@@ -22,9 +22,12 @@ class KEMQTT : public mosqpp::mosquittopp {
   pthread_t tHandle;
   shared_ptr<MetricQueue> mq;
   string topicReg;
+  string topicPush;
   string password;
   bool regOK = false;
   string token;
+
+  char buffer[256 * 1024];
 
  private:
   void MetricPublish();

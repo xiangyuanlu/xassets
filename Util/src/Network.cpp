@@ -201,7 +201,7 @@ namespace xassets {
 
                 return true;
             } else {
-                //SetBondStatus(status);
+                SetBondStatus(status);
             }
             return true;
         }

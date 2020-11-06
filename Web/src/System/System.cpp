@@ -94,10 +94,11 @@ void handleUpdate(request &req, response &res) {
 
         //等待超时再重启
         auto rebootHandler = [&]() {
+            string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
             if (access("/usr/bin/xbm.sh", F_OK) != 0) {
                 //将升级包解压并将里面的升级脚本覆盖
                 Exec::Run("mkdir -p /xbrother/data/xasset_up");
-                Exec::Run("gunzip -c " + filePath + "  | tar xvf - -C /xbrother/data/xasset_up/");
+                Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xasset_up/");
                 Exec::Run("cp /xbrother/data/xasset_up/xbm.sh /usr/bin/");
                 Exec::Run("chmod 777 /usr/bin/xbm.sh");
                 if (access("/usr/bin/xbm.sh", F_OK) != 0) {

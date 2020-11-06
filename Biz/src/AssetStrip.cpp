@@ -206,16 +206,16 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd) {
   auto rc = UpdateAsset(rid);
   if (rc != 0) return rc;
 
-  char args[2] = {(char)(0xee), (char)(0xee)};
+  char args[4] = {0};
+  args[0] = 0x00;
+  args[1] = 0x09;
+  args[2] = 0xee;
+  args[3] = 0xee;
   if (insMOd != 0) {
-    args[0] = 0x11;
-    args[1] = 0x11;
+    args[2] = 0x11;
+    args[3] = 0x11;
   }
-  auto req =
-      channel->SetAsync(addr, 0x06, 0x0009, 1, const_cast<char*>(args), 2);
-  if (req == nullptr) return 1;
-
-  auto res = req->Wait(500);
+  auto res = channel->Set(addr, 0x06, const_cast<char*>(args), 4);
   if (res == nullptr) {
     return 2;
   }

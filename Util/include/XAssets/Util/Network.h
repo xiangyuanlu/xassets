@@ -14,7 +14,7 @@ namespace xassets {
         public:
             static void CheckFile(const string &network_name);
             static tuple<string, string, string, string> GetNetWorkByName(const string &network_name);
-            static bool SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway);
+            static bool SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway, int status);
             static int GetBondStatus();
             static bool SetBondStatus(int status);
         };

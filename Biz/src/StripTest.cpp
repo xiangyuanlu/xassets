@@ -241,10 +241,12 @@ StripTest::StripTest() {
         int StripTest::SetTopLed(const string& master, const string& slave, int addr, char* status) {
             if (!CheckPort(master, slave)) return -1;
 
-            auto req = channel->SetAsync(addr, 0x06, 0x0140, 1, const_cast<char*>(status), 2);
-            if (req == nullptr) return -2;
-
-            auto res = req->Wait(500);
+            char buf[4] = {0};
+            buf[0] = 0x01;
+            buf[1] = 0x40;
+            buf[2] = status[0];
+            buf[3] = status[1];
+            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
             if (res == nullptr) {
                 return -2;
             }
@@ -313,13 +315,12 @@ StripTest::StripTest() {
         int StripTest::SetAddr(const string& master, const string& slave, int addr_old, int addr_new) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[2] = {0};
-            buf[0] = (addr_new >> 8) & 0xff;
-            buf[1] = (addr_new >> 0) & 0xff;
-            auto req = channel->SetAsync(addr_old, 0x06, 1, 1, const_cast<char*>(buf), 2);
-            if (req == nullptr) return -2;
-
-            auto res = req->Wait(500);
+            char buf[4] = {0};
+            buf[0] = (addr_old >> 8) & 0xff;
+            buf[1] = (addr_old >> 0) & 0xff;
+            buf[2] = (addr_new >> 8) & 0xff;
+            buf[3] = (addr_new >> 0) & 0xff;
+            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
             if (res == nullptr) {
                 return -2;
             }
@@ -330,15 +331,15 @@ StripTest::StripTest() {
         bool StripTest::AutoAddress(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[2] = { 0xFF, 0x00};
-            auto req = channel->SetAsync(addr, 0x05, 0xF001, 1, const_cast<char*>(buf), 2);
-            if (req == nullptr) return -2;
-
-            auto res = req->Wait(500);
+            char buf[4] = {0};
+            buf[0] = 0xF0;
+            buf[1] = 0x01;
+            buf[2] = 0xFF;
+            buf[3] = 0x00;
+            auto res = channel->Set(addr, 0x05, const_cast<char*>(buf), 4);
             if (res == nullptr) {
                 return -2;
             }
-
             return 0;
         }
     }  // namespace biz

@@ -1,5 +1,7 @@
 syntax = "proto3";
 
+package xassets;
+
 message Resource {
   string resource_id = 1;
   string parent_id = 2;

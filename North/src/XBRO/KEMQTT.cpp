@@ -38,6 +38,7 @@ void KEMQTT::Publish() {
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
     SPDLOG_INFO("mqtt connected:{0}:{1}", host, port);
+    subscribe(0, 0, 0);
   } else {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", host, port, rc);
   }

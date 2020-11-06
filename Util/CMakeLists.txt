@@ -11,6 +11,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/Gpio.cpp"
 "src/Exec.cpp"
 "src/Time.cpp"
+"src/HwAgent.cpp"
 "src/UtilString.cpp"
 "src/Network.cpp"
 )

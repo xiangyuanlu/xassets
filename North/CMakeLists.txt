@@ -36,5 +36,5 @@ target_link_libraries(
 target_sources(${TARGET_NAME} PRIVATE 
 "src/XBRO/KEMQTT.cpp"
 "src/NorthManager.cpp"
-"src/Protobuf/Metric.pb.cc"
+"src/Protobuf/XLink.pb.cc"
 )

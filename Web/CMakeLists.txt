@@ -27,7 +27,6 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/Debug/OrderTest.cpp"
 "src/Debug/SerialTest.cpp"
 "src/Debug/OrderTest.cpp"
-"src/NetManager/IPBond.cpp"
 "src/NetManager/NetManager.cpp"
 "src/NetManager/Network.cpp"
 "src/NetManager/WhiteList.cpp"

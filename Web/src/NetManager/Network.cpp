@@ -17,6 +17,7 @@ void getNetwork(request &req, response &res) {
     auto GetNetConfig = [&](const string &name) {
         json ethJs;
         ethJs["name"] = name;
+        Network::CheckFile(name.c_str());
         auto network = Network::GetNetWorkByName(name.c_str());
 
         ethJs["ip"] = std::get<0>(network);

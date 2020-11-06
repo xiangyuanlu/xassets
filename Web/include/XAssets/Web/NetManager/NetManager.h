@@ -3,7 +3,6 @@
 #include <cinatra.hpp>
 #include <memory>
 
-#include "./IpBond.h"
 #include "./Network.h"
 #include "./WhiteList.h"
 

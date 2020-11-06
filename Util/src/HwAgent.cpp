@@ -22,7 +22,7 @@ nUfbR6tQoPXzgCfKRkKdEYXXnsj6eXgj8ILlklbKdm8hUErkhkoBXkO0UsohsgOq\n\
 WIhV++3nEt3gtFiAowIDAQAB\n\
 -----END PUBLIC KEY-----";
 
-HwAgent::HwAgent() {}
+HwAgent::HwAgent() { CheckSN(); }
 
 HwAgent::~HwAgent() {}
 HwAgent &HwAgent::GetInstance() {
@@ -153,6 +153,9 @@ int HwAgent::CheckSN() {
     snLen--;
   }
   SN = string(((char *)decryptMsg), snLen);
+  if (SN.empty() == false) {
+    SN = SN.substr(3);
+  }
 
   char macBuf[32];
 

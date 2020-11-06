@@ -3,6 +3,7 @@
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/Exec.h>
+#include <XAssets/Util/HwAgent.h>
 #include <XAssets/Web/WebAPI.h>
 #include <breakpad/client/linux/handler/exception_handler.h>
 #include <fcntl.h>
@@ -44,6 +45,8 @@ static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
 }
 
 DEFINE_bool(git, false, "show git version");
+DEFINE_bool(sn, false, "show SN info");
+DEFINE_bool(mac, false, "show MAC info");
 DEFINE_int32(wait, 0, "wait for xx millisecond");
 
 int main(int argc, char** argv) {
@@ -55,6 +58,18 @@ int main(int argc, char** argv) {
   if (FLAGS_git) {
     printf("git %s:%s:%s\n", branch_name.c_str(), commit_hash.c_str(),
            tag_name.c_str());
+    return 0;
+  }
+  if (FLAGS_sn) {
+    string sn;
+    HwAgent::GetInstance().GetSN(sn);
+    printf("SN-%s\n", sn.c_str());
+    return 0;
+  }
+  if (FLAGS_mac) {
+    auto mac1 = HwAgent::GetInstance().GetMAC(0);
+    auto mac2 = HwAgent::GetInstance().GetMAC(1);
+    printf("MAC-%s,%s\n", mac1.c_str(), mac2.c_str());
     return 0;
   }
   if (FLAGS_wait > 0) {

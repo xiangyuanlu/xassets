@@ -94,10 +94,11 @@ void handleUpdate(request &req, response &res) {
 
         //等待超时再重启
         auto rebootHandler = [&]() {
+            string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
             if (access("/usr/bin/xbm.sh", F_OK) != 0) {
                 //将升级包解压并将里面的升级脚本覆盖
                 Exec::Run("mkdir -p /xbrother/data/xasset_up");
-                Exec::Run("gunzip -c " + filePath + "  | tar xvf - -C /xbrother/data/xasset_up/");
+                Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xasset_up/");
                 Exec::Run("cp /xbrother/data/xasset_up/xbm.sh /usr/bin/");
                 Exec::Run("chmod 777 /usr/bin/xbm.sh");
                 if (access("/usr/bin/xbm.sh", F_OK) != 0) {
@@ -180,8 +181,8 @@ void handleTimeNtp(request &req, response &res) {
     string bodyStr = string(sv.begin(), sv.end());
     nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
     string time_server = "";
-    int auto_update = 0;
-    int now_update = 0;
+    bool auto_update;
+    bool now_update;
 
     try {
         body.at("time_server").get_to(time_server);
@@ -194,27 +195,27 @@ void handleTimeNtp(request &req, response &res) {
     string fullPath = confGbl.CurrentDir() + "/config/ntp.yaml";
     confGbl.PeelFile("ntp.yaml");
     auto nodeYml = YAML::LoadFile(fullPath);
-    nodeYml["ntp"]["server"] = time_server;
-    nodeYml["ntp"]["auto_update"] = auto_update;
+    nodeYml["time_server"] = time_server;
+    nodeYml["auto_update"] = auto_update;
 
-    if (now_update == 1) {
+    if (now_update) {
         string strCmd = "/usr/bin/ntpdate -b " + time_server + " && hwclock -uw";
         string strRet = Exec::Run(strCmd);
-        if (1) {
-            nodeYml["ntp"]["update_status"] = 1;
+        if (strRet.find("no server") == string::npos) {
+            nodeYml["update_status"] = 1;
         } else {
-            nodeYml["ntp"]["update_status"] = 0;
+            nodeYml["update_status"] = 0;
         }
-        nodeYml["ntp"]["last_update"] = CTime::GetSystemTime();
+        nodeYml["last_update"] = CTime::GetSystemTime();
     }
 
-    if (auto_update == 1) {  // start thread sync time
+    if (auto_update) {  // start thread sync time
         do {
-            auto thread_status = nodeYml["ntp"]["thread_status"];
+            auto thread_status = nodeYml["thread_status"];
             if (thread_status && thread_status.as<int>() == 1) {
                 break;
             }
-            nodeYml["ntp"]["thread_status"] = 1;
+            nodeYml["thread_status"] = 1;
 
             auto syncTimeHandler = [&]() {
                 std::chrono::seconds(2);
@@ -222,21 +223,21 @@ void handleTimeNtp(request &req, response &res) {
                         ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
                 while (true) {
                     auto ntpYml = YAML::LoadFile(filePath);
-                    int auto_u = ntpYml["ntp"]["auto_update"].as<int>();
+                    int auto_u = ntpYml["auto_update"].as<int>();
                     if (!auto_u) {
-                        ntpYml["ntp"]["thread_status"] = 0;
+                        ntpYml["thread_status"] = 0;
                         std::ofstream fo(filePath);
                         fo << ntpYml;
                         break;
                     }
-                    string server = ntpYml["ntp"]["server"].as<string>();
+                    string server = ntpYml["server"].as<string>();
 
                     string strCmd = "/usr/bin/ntpdate -b " + server + " && hwclock -uw";
                     string strRet = Exec::Run(strCmd);
-                    if (1) {
-                        ntpYml["ntp"]["update_status"] = 1;
+                    if (strRet.find("no server") == string::npos) {
+                        ntpYml["update_status"] = 1;
                     } else {
-                        ntpYml["ntp"]["update_status"] = 0;
+                        ntpYml["update_status"] = 0;
                     }
                     ntpYml["ntp"]["last_update"] = CTime::GetSystemTime();
                     std::ofstream fo(filePath);

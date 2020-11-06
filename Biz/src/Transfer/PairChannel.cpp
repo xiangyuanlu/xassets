@@ -189,6 +189,11 @@ void PairChannel::recvLoop(int index) {
           auto req = getReq(frm[0]);
           if (req != nullptr) {
             req->Ack(frm, frmLen);
+          } else if (frm[0] != 0) {
+              auto r = getReq(0);
+              if (r != nullptr) {
+                  r->Ack(frm, frmLen);
+              }
           }
           frmLen = 0;
         }

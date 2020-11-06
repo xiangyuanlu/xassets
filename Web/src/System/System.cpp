@@ -85,7 +85,7 @@ void handleUpdate(request &req, response &res) {
         }
 
         //解压数据
-        if (access("/xbrother/app/upgrade.tgz", F_OK) != 0) {
+        if (access("/xbrother/data/upload/upgrade.tgz", F_OK) != 0) {
             rJs["error_code"] = "99";
             rJs["error_msg"] = "Failed";
             res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);

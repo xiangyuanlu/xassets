@@ -3,15 +3,18 @@
 #include <XAssets/Util/Time.h>
 #include <XAssets/Util/UtilString.h>
 #include <cinatra/nlohmann_json.hpp>
+#include <cmrc/cmrc.hpp>
 
 #include <unistd.h>
+#include <fcntl.h>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <thread>
 
+
 using namespace nlohmann;
-//CMRC_DECLARE(misc);
+CMRC_DECLARE(misc);
 
 namespace xassets {
     namespace util {
@@ -54,15 +57,15 @@ namespace xassets {
                     Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
                 }
 
-                if (access("/etc/network/interfaces_bond", F_OK) != 0) {//绑定状态,无interfaces_normal
-                    //TODO 使用默认文件------------------------
-//                    auto fs = cmrc::misc::get_filesystem();
-//                    auto cfgMisc = fs.open(srcPath.c_str());
-//                    int fd = open(dstPath.c_str(), O_RDWR | O_CREAT, 0660);
-//                    if (fd >= 0) {
-//                        int r = write(fd, cfgMisc.cbegin(), cfgMisc.size());
-//                        close(fd);
-//                    }
+                if (access("/etc/network/interfaces_normal", F_OK) != 0) {//绑定状态,无interfaces_normal
+                    //使用默认文件
+                    auto fs = cmrc::misc::get_filesystem();
+                    auto cfgMisc = fs.open("misc/interfaces_normal");
+                    int fd = open("/etc/network/interfaces_normal", O_RDWR | O_CREAT, 0660);
+                    if (fd >= 0) {
+                        int r = write(fd, cfgMisc.cbegin(), cfgMisc.size());
+                        close(fd);
+                    }
                 }
             }
         }
@@ -122,59 +125,60 @@ namespace xassets {
             int cur_status = GetBondStatus();
             string interface = cur_status == 0 ?  "/etc/network/interfaces_normal" : "/etc/network/interfaces_bond";
 
+            //修改对应文件内容
+            string newContent = "";
+            string result = Exec::Run("cat " + interface);
+            vector <string> vctResult = UtilString::splitString(result, "auto ");
+            for (int i = 0; i < vctResult.size(); i++) {
+                string tempString = vctResult[i];
+                //查找到对应的interface，并写入新的内容
+                std::vector <string> vctSrc = UtilString::splitString(tempString, "\n");
+                if (tempString.find(name) != string::npos) {
+                    string ethString = "auto " + name + "\n";
+                    ethString += "iface " + name + " inet static\n";
+                    ethString += "address " + ip + "\n";
+
+                    if (mask.size() == 0) {
+                        ethString += "#netmask\n";
+                    } else {
+                        ethString += "netmask " + mask + "\n";
+                    }
+
+                    if (gateway.size() == 0) {  //网关为空
+                        ethString += "";
+                    } else {
+                        ethString += "gateway " + gateway;
+                    }
+
+                    newContent += ethString;
+                    if (i != (vctResult.size() - 1)) {
+                        newContent += "\n";
+                    }
+                } else {  //将其他内容保留下来
+                    if (tempString.find("iface") !=
+                        string::npos) {  //网口属性的，都要加上auto前缀
+                        newContent += "auto " + tempString;
+                    } else {
+                        newContent += tempString;
+                    }
+                    if (i != (vctResult.size() - 1)) {
+                        newContent += "\n";
+                    }
+                    continue;
+                }
+            }
+
+            if (newContent.size() == 0) {
+                return false;
+            }
+            // write new interface content to /etc/network/interfaces
+            Exec::Run("echo \"" + newContent + "\" > " + interface);
+
             if (status == cur_status) {//不切换绑定状态，直接修改ip
                 string result =  Exec::Run("ifconfig " + name);
                 if (result.find("Device not found") != string::npos) {
                     return false;
                 }
-
-                string newContent = "";
-                result = Exec::Run("cat " + interface);
-                vector <string> vctResult = UtilString::splitString(result, "auto ");
-                for (int i = 0; i < vctResult.size(); i++) {
-                    string tempString = vctResult[i];
-                    //查找到对应的interface，并写入新的内容
-                    std::vector <string> vctSrc = UtilString::splitString(tempString, "\n");
-                    if (tempString.find(name) != string::npos) {
-                        string ethString = "auto " + name + "\n";
-                        ethString += "iface " + name + " inet static\n";
-                        ethString += "address " + ip + "\n";
-
-                        if (mask.size() == 0) {
-                            ethString += "#netmask\n";
-                        } else {
-                            ethString += "netmask " + mask + "\n";
-                        }
-
-                        if (gateway.size() == 0) {  //网关为空
-                            ethString += "#gateway";
-                        } else {
-                            ethString += "gateway " + gateway;
-                        }
-
-                        newContent += ethString;
-                        if (i != (vctResult.size() - 1)) {
-                            newContent += "\n";
-                        }
-                    } else {  //将其他内容保留下来
-                        if (tempString.find("iface") !=
-                            string::npos) {  //网口属性的，都要加上auto前缀
-                            newContent += "auto " + tempString;
-                        } else {
-                            newContent += tempString;
-                        }
-                        if (i != (vctResult.size() - 1)) {
-                            newContent += "\n";
-                        }
-                        continue;
-                    }
-                }
-
-                if (newContent.size() == 0) {
-                    return false;
-                }
-                // write new interface content to /etc/network/interfaces
-                Exec::Run("echo \"" + newContent + "\" > " + interface);
 
                 auto setnetworkHandler = [=](string t_name, string t_ip, string t_mask, string t_gw) {
                     string cur_gw = std::get<2>(GetNetWorkByName(t_name));
@@ -197,10 +201,8 @@ namespace xassets {
 
                 return true;
             } else {
-
-                SetBondStatus(status);
+                //SetBondStatus(status);
             }
-
             return true;
         }
 
@@ -209,6 +211,34 @@ namespace xassets {
         }
 
         bool Network::SetBondStatus(int status) {
+            auto checkFile = [&](const string& srcPath, const string& dstPath) {
+                if (access(dstPath.c_str(), F_OK) != 0) {
+                    auto fs = cmrc::misc::get_filesystem();
+                    auto cfgMisc = fs.open(srcPath.c_str());
+                    int fd = open(dstPath.c_str(), O_RDWR | O_CREAT, 0660);
+                    if (fd >= 0) {
+                        int r = write(fd, cfgMisc.cbegin(), cfgMisc.size());
+                        close(fd);
+                    }
+                }
+            };
+
+            if (status == 1) {//切换到bond
+                checkFile("misc/S30bond", "/etc/init.d/S30bond");
+                Exec::Run("chmod +x /etc/init.d/S30bond");
+
+                Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
+            } else if (status == 0) {//切换到normal
+                Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
+            }
+
+            //等待超时再重启
+            auto rebootHandler = [&]() {
+                std::this_thread::sleep_for(std::chrono::seconds(2));  // 等待2s，足够回复resp给网页的时间
+                system("reboot");
+            };
+            std::thread rebootThread(rebootHandler);
+            rebootThread.detach();
             return true;
         }
 

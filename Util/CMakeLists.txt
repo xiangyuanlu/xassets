@@ -17,4 +17,4 @@ target_sources(${TARGET_NAME} PRIVATE
 )
 
 
-target_link_libraries(${TARGET_NAME} PRIVATE uuid ${OPENSSL_LIBRARIES})
+target_link_libraries(${TARGET_NAME} PRIVATE uuid resource_misc ${OPENSSL_LIBRARIES})

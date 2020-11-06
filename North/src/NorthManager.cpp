@@ -1,6 +1,7 @@
 
 #include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/North/NorthManager.h>
+#include <XAssets/Util/HwAgent.h>
 
 using namespace xassets::config;
 namespace xassets {
@@ -20,7 +21,11 @@ NorthManager::NorthManager() {
 
     string key = ip + ":" + port;
     if (mpKEMqtt.count(key) <= 0) {
-      auto kemqtt = make_shared<KEMQTT>(ip, std::stoi(port));
+      string sn;
+      auto& hw = xassets::util::HwAgent::GetInstance();
+      hw.GetSN(sn);
+      auto name = std::get<2>(cfgMqtt);
+      auto kemqtt = make_shared<KEMQTT>(sn, ip, std::stoi(port), name);
       mpKEMqtt[key] = keMqtt;
     }
   }

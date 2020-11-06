@@ -50,7 +50,7 @@ struct TableStruct_North_2fsrc_2fProtobuf_2fXLink_2eproto {
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
   static const ::PROTOBUF_NAMESPACE_ID::internal::AuxiliaryParseTableField aux[]
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
-  static const ::PROTOBUF_NAMESPACE_ID::internal::ParseTable schema[8]
+  static const ::PROTOBUF_NAMESPACE_ID::internal::ParseTable schema[9]
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
   static const ::PROTOBUF_NAMESPACE_ID::internal::FieldMetadata field_metadata[];
   static const ::PROTOBUF_NAMESPACE_ID::internal::SerializationTable serialization_table[];
@@ -73,6 +73,9 @@ extern ResourceDefaultTypeInternal _Resource_default_instance_;
 class ResourceBundle;
 class ResourceBundleDefaultTypeInternal;
 extern ResourceBundleDefaultTypeInternal _ResourceBundle_default_instance_;
+class RootAttributes;
+class RootAttributesDefaultTypeInternal;
+extern RootAttributesDefaultTypeInternal _RootAttributes_default_instance_;
 class Valpkg;
 class ValpkgDefaultTypeInternal;
 extern ValpkgDefaultTypeInternal _Valpkg_default_instance_;
@@ -89,6 +92,7 @@ template<> ::xassets::EventState* Arena::CreateMaybeMessage<::xassets::EventStat
 template<> ::xassets::GetResourceRequest* Arena::CreateMaybeMessage<::xassets::GetResourceRequest>(Arena*);
 template<> ::xassets::Resource* Arena::CreateMaybeMessage<::xassets::Resource>(Arena*);
 template<> ::xassets::ResourceBundle* Arena::CreateMaybeMessage<::xassets::ResourceBundle>(Arena*);
+template<> ::xassets::RootAttributes* Arena::CreateMaybeMessage<::xassets::RootAttributes>(Arena*);
 template<> ::xassets::Valpkg* Arena::CreateMaybeMessage<::xassets::Valpkg>(Arena*);
 template<> ::xassets::ValpkgBundle* Arena::CreateMaybeMessage<::xassets::ValpkgBundle>(Arena*);
 template<> ::xassets::Valpkg_LabelsEntry_DoNotUse* Arena::CreateMaybeMessage<::xassets::Valpkg_LabelsEntry_DoNotUse>(Arena*);
@@ -96,6 +100,251 @@ PROTOBUF_NAMESPACE_CLOSE
 namespace xassets {
 
 // ===================================================================
+
+class RootAttributes PROTOBUF_FINAL :
+    public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:xassets.RootAttributes) */ {
+ public:
+  inline RootAttributes() : RootAttributes(nullptr) {}
+  virtual ~RootAttributes();
+
+  RootAttributes(const RootAttributes& from);
+  RootAttributes(RootAttributes&& from) noexcept
+    : RootAttributes() {
+    *this = ::std::move(from);
+  }
+
+  inline RootAttributes& operator=(const RootAttributes& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline RootAttributes& operator=(RootAttributes&& from) noexcept {
+    if (GetArena() == from.GetArena()) {
+      if (this != &from) InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* GetDescriptor() {
+    return GetMetadataStatic().descriptor;
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Reflection* GetReflection() {
+    return GetMetadataStatic().reflection;
+  }
+  static const RootAttributes& default_instance();
+
+  static void InitAsDefaultInstance();  // FOR INTERNAL USE ONLY
+  static inline const RootAttributes* internal_default_instance() {
+    return reinterpret_cast<const RootAttributes*>(
+               &_RootAttributes_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages =
+    0;
+
+  friend void swap(RootAttributes& a, RootAttributes& b) {
+    a.Swap(&b);
+  }
+  inline void Swap(RootAttributes* other) {
+    if (other == this) return;
+    if (GetArena() == other->GetArena()) {
+      InternalSwap(other);
+    } else {
+      ::PROTOBUF_NAMESPACE_ID::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(RootAttributes* other) {
+    if (other == this) return;
+    GOOGLE_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  inline RootAttributes* New() const final {
+    return CreateMaybeMessage<RootAttributes>(nullptr);
+  }
+
+  RootAttributes* New(::PROTOBUF_NAMESPACE_ID::Arena* arena) const final {
+    return CreateMaybeMessage<RootAttributes>(arena);
+  }
+  void CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void CopyFrom(const RootAttributes& from);
+  void MergeFrom(const RootAttributes& from);
+  PROTOBUF_ATTRIBUTE_REINITIALIZES void Clear() final;
+  bool IsInitialized() const final;
+
+  size_t ByteSizeLong() const final;
+  const char* _InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::internal::ParseContext* ctx) final;
+  ::PROTOBUF_NAMESPACE_ID::uint8* _InternalSerialize(
+      ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const final;
+  int GetCachedSize() const final { return _cached_size_.Get(); }
+
+  private:
+  inline void SharedCtor();
+  inline void SharedDtor();
+  void SetCachedSize(int size) const final;
+  void InternalSwap(RootAttributes* other);
+  friend class ::PROTOBUF_NAMESPACE_ID::internal::AnyMetadata;
+  static ::PROTOBUF_NAMESPACE_ID::StringPiece FullMessageName() {
+    return "xassets.RootAttributes";
+  }
+  protected:
+  explicit RootAttributes(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  private:
+  static void ArenaDtor(void* object);
+  inline void RegisterArenaDtor(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  public:
+
+  ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadata() const final;
+  private:
+  static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
+    ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto);
+    return ::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto.file_level_metadata[kIndexInFileMessages];
+  }
+
+  public:
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  enum : int {
+    kDeviceIdFieldNumber = 1,
+    kNameFieldNumber = 2,
+    kAddrFieldNumber = 4,
+    kSystemNameFieldNumber = 5,
+    kHardwareInfoFieldNumber = 10,
+    kVersionFieldNumber = 22,
+    kSystemTypeFieldNumber = 3,
+  };
+  // string device_id = 1;
+  void clear_device_id();
+  const std::string& device_id() const;
+  void set_device_id(const std::string& value);
+  void set_device_id(std::string&& value);
+  void set_device_id(const char* value);
+  void set_device_id(const char* value, size_t size);
+  std::string* mutable_device_id();
+  std::string* release_device_id();
+  void set_allocated_device_id(std::string* device_id);
+  private:
+  const std::string& _internal_device_id() const;
+  void _internal_set_device_id(const std::string& value);
+  std::string* _internal_mutable_device_id();
+  public:
+
+  // string name = 2;
+  void clear_name();
+  const std::string& name() const;
+  void set_name(const std::string& value);
+  void set_name(std::string&& value);
+  void set_name(const char* value);
+  void set_name(const char* value, size_t size);
+  std::string* mutable_name();
+  std::string* release_name();
+  void set_allocated_name(std::string* name);
+  private:
+  const std::string& _internal_name() const;
+  void _internal_set_name(const std::string& value);
+  std::string* _internal_mutable_name();
+  public:
+
+  // string addr = 4;
+  void clear_addr();
+  const std::string& addr() const;
+  void set_addr(const std::string& value);
+  void set_addr(std::string&& value);
+  void set_addr(const char* value);
+  void set_addr(const char* value, size_t size);
+  std::string* mutable_addr();
+  std::string* release_addr();
+  void set_allocated_addr(std::string* addr);
+  private:
+  const std::string& _internal_addr() const;
+  void _internal_set_addr(const std::string& value);
+  std::string* _internal_mutable_addr();
+  public:
+
+  // string system_name = 5;
+  void clear_system_name();
+  const std::string& system_name() const;
+  void set_system_name(const std::string& value);
+  void set_system_name(std::string&& value);
+  void set_system_name(const char* value);
+  void set_system_name(const char* value, size_t size);
+  std::string* mutable_system_name();
+  std::string* release_system_name();
+  void set_allocated_system_name(std::string* system_name);
+  private:
+  const std::string& _internal_system_name() const;
+  void _internal_set_system_name(const std::string& value);
+  std::string* _internal_mutable_system_name();
+  public:
+
+  // string hardware_info = 10;
+  void clear_hardware_info();
+  const std::string& hardware_info() const;
+  void set_hardware_info(const std::string& value);
+  void set_hardware_info(std::string&& value);
+  void set_hardware_info(const char* value);
+  void set_hardware_info(const char* value, size_t size);
+  std::string* mutable_hardware_info();
+  std::string* release_hardware_info();
+  void set_allocated_hardware_info(std::string* hardware_info);
+  private:
+  const std::string& _internal_hardware_info() const;
+  void _internal_set_hardware_info(const std::string& value);
+  std::string* _internal_mutable_hardware_info();
+  public:
+
+  // string version = 22;
+  void clear_version();
+  const std::string& version() const;
+  void set_version(const std::string& value);
+  void set_version(std::string&& value);
+  void set_version(const char* value);
+  void set_version(const char* value, size_t size);
+  std::string* mutable_version();
+  std::string* release_version();
+  void set_allocated_version(std::string* version);
+  private:
+  const std::string& _internal_version() const;
+  void _internal_set_version(const std::string& value);
+  std::string* _internal_mutable_version();
+  public:
+
+  // int32 system_type = 3;
+  void clear_system_type();
+  ::PROTOBUF_NAMESPACE_ID::int32 system_type() const;
+  void set_system_type(::PROTOBUF_NAMESPACE_ID::int32 value);
+  private:
+  ::PROTOBUF_NAMESPACE_ID::int32 _internal_system_type() const;
+  void _internal_set_system_type(::PROTOBUF_NAMESPACE_ID::int32 value);
+  public:
+
+  // @@protoc_insertion_point(class_scope:xassets.RootAttributes)
+ private:
+  class _Internal;
+
+  template <typename T> friend class ::PROTOBUF_NAMESPACE_ID::Arena::InternalHelper;
+  typedef void InternalArenaConstructable_;
+  typedef void DestructorSkippable_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr device_id_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr name_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr addr_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr system_name_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr hardware_info_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr version_;
+  ::PROTOBUF_NAMESPACE_ID::int32 system_type_;
+  mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
+  friend struct ::TableStruct_North_2fsrc_2fProtobuf_2fXLink_2eproto;
+};
+// -------------------------------------------------------------------
 
 class Resource PROTOBUF_FINAL :
     public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:xassets.Resource) */ {
@@ -139,7 +388,7 @@ class Resource PROTOBUF_FINAL :
                &_Resource_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    0;
+    1;
 
   friend void swap(Resource& a, Resource& b) {
     a.Swap(&b);
@@ -341,7 +590,7 @@ class GetResourceRequest PROTOBUF_FINAL :
                &_GetResourceRequest_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    1;
+    2;
 
   friend void swap(GetResourceRequest& a, GetResourceRequest& b) {
     a.Swap(&b);
@@ -478,7 +727,7 @@ class ResourceBundle PROTOBUF_FINAL :
                &_ResourceBundle_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    2;
+    3;
 
   friend void swap(ResourceBundle& a, ResourceBundle& b) {
     a.Swap(&b);
@@ -608,7 +857,7 @@ public:
   private:
   static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
     ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto);
-    return ::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto.file_level_metadata[3];
+    return ::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto.file_level_metadata[4];
   }
 
   public:
@@ -658,7 +907,7 @@ class Valpkg PROTOBUF_FINAL :
                &_Valpkg_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    4;
+    5;
 
   friend void swap(Valpkg& a, Valpkg& b) {
     a.Swap(&b);
@@ -907,7 +1156,7 @@ class ValpkgBundle PROTOBUF_FINAL :
                &_ValpkgBundle_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    5;
+    6;
 
   friend void swap(ValpkgBundle& a, ValpkgBundle& b) {
     a.Swap(&b);
@@ -1053,7 +1302,7 @@ class Event PROTOBUF_FINAL :
                &_Event_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    6;
+    7;
 
   friend void swap(Event& a, Event& b) {
     a.Swap(&b);
@@ -1286,7 +1535,7 @@ class EventState PROTOBUF_FINAL :
                &_EventState_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    7;
+    8;
 
   friend void swap(EventState& a, EventState& b) {
     a.Swap(&b);
@@ -1471,6 +1720,402 @@ class EventState PROTOBUF_FINAL :
   #pragma GCC diagnostic push
   #pragma GCC diagnostic ignored "-Wstrict-aliasing"
 #endif  // __GNUC__
+// RootAttributes
+
+// string device_id = 1;
+inline void RootAttributes::clear_device_id() {
+  device_id_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RootAttributes::device_id() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.device_id)
+  return _internal_device_id();
+}
+inline void RootAttributes::set_device_id(const std::string& value) {
+  _internal_set_device_id(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.device_id)
+}
+inline std::string* RootAttributes::mutable_device_id() {
+  // @@protoc_insertion_point(field_mutable:xassets.RootAttributes.device_id)
+  return _internal_mutable_device_id();
+}
+inline const std::string& RootAttributes::_internal_device_id() const {
+  return device_id_.Get();
+}
+inline void RootAttributes::_internal_set_device_id(const std::string& value) {
+  
+  device_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RootAttributes::set_device_id(std::string&& value) {
+  
+  device_id_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RootAttributes.device_id)
+}
+inline void RootAttributes::set_device_id(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  device_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RootAttributes.device_id)
+}
+inline void RootAttributes::set_device_id(const char* value,
+    size_t size) {
+  
+  device_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RootAttributes.device_id)
+}
+inline std::string* RootAttributes::_internal_mutable_device_id() {
+  
+  return device_id_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RootAttributes::release_device_id() {
+  // @@protoc_insertion_point(field_release:xassets.RootAttributes.device_id)
+  return device_id_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RootAttributes::set_allocated_device_id(std::string* device_id) {
+  if (device_id != nullptr) {
+    
+  } else {
+    
+  }
+  device_id_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), device_id,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.device_id)
+}
+
+// string name = 2;
+inline void RootAttributes::clear_name() {
+  name_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RootAttributes::name() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.name)
+  return _internal_name();
+}
+inline void RootAttributes::set_name(const std::string& value) {
+  _internal_set_name(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.name)
+}
+inline std::string* RootAttributes::mutable_name() {
+  // @@protoc_insertion_point(field_mutable:xassets.RootAttributes.name)
+  return _internal_mutable_name();
+}
+inline const std::string& RootAttributes::_internal_name() const {
+  return name_.Get();
+}
+inline void RootAttributes::_internal_set_name(const std::string& value) {
+  
+  name_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RootAttributes::set_name(std::string&& value) {
+  
+  name_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RootAttributes.name)
+}
+inline void RootAttributes::set_name(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  name_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RootAttributes.name)
+}
+inline void RootAttributes::set_name(const char* value,
+    size_t size) {
+  
+  name_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RootAttributes.name)
+}
+inline std::string* RootAttributes::_internal_mutable_name() {
+  
+  return name_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RootAttributes::release_name() {
+  // @@protoc_insertion_point(field_release:xassets.RootAttributes.name)
+  return name_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RootAttributes::set_allocated_name(std::string* name) {
+  if (name != nullptr) {
+    
+  } else {
+    
+  }
+  name_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), name,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.name)
+}
+
+// int32 system_type = 3;
+inline void RootAttributes::clear_system_type() {
+  system_type_ = 0;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 RootAttributes::_internal_system_type() const {
+  return system_type_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 RootAttributes::system_type() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.system_type)
+  return _internal_system_type();
+}
+inline void RootAttributes::_internal_set_system_type(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  
+  system_type_ = value;
+}
+inline void RootAttributes::set_system_type(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  _internal_set_system_type(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.system_type)
+}
+
+// string system_name = 5;
+inline void RootAttributes::clear_system_name() {
+  system_name_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RootAttributes::system_name() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.system_name)
+  return _internal_system_name();
+}
+inline void RootAttributes::set_system_name(const std::string& value) {
+  _internal_set_system_name(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.system_name)
+}
+inline std::string* RootAttributes::mutable_system_name() {
+  // @@protoc_insertion_point(field_mutable:xassets.RootAttributes.system_name)
+  return _internal_mutable_system_name();
+}
+inline const std::string& RootAttributes::_internal_system_name() const {
+  return system_name_.Get();
+}
+inline void RootAttributes::_internal_set_system_name(const std::string& value) {
+  
+  system_name_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RootAttributes::set_system_name(std::string&& value) {
+  
+  system_name_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RootAttributes.system_name)
+}
+inline void RootAttributes::set_system_name(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  system_name_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RootAttributes.system_name)
+}
+inline void RootAttributes::set_system_name(const char* value,
+    size_t size) {
+  
+  system_name_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RootAttributes.system_name)
+}
+inline std::string* RootAttributes::_internal_mutable_system_name() {
+  
+  return system_name_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RootAttributes::release_system_name() {
+  // @@protoc_insertion_point(field_release:xassets.RootAttributes.system_name)
+  return system_name_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RootAttributes::set_allocated_system_name(std::string* system_name) {
+  if (system_name != nullptr) {
+    
+  } else {
+    
+  }
+  system_name_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), system_name,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.system_name)
+}
+
+// string addr = 4;
+inline void RootAttributes::clear_addr() {
+  addr_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RootAttributes::addr() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.addr)
+  return _internal_addr();
+}
+inline void RootAttributes::set_addr(const std::string& value) {
+  _internal_set_addr(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.addr)
+}
+inline std::string* RootAttributes::mutable_addr() {
+  // @@protoc_insertion_point(field_mutable:xassets.RootAttributes.addr)
+  return _internal_mutable_addr();
+}
+inline const std::string& RootAttributes::_internal_addr() const {
+  return addr_.Get();
+}
+inline void RootAttributes::_internal_set_addr(const std::string& value) {
+  
+  addr_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RootAttributes::set_addr(std::string&& value) {
+  
+  addr_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RootAttributes.addr)
+}
+inline void RootAttributes::set_addr(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  addr_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RootAttributes.addr)
+}
+inline void RootAttributes::set_addr(const char* value,
+    size_t size) {
+  
+  addr_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RootAttributes.addr)
+}
+inline std::string* RootAttributes::_internal_mutable_addr() {
+  
+  return addr_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RootAttributes::release_addr() {
+  // @@protoc_insertion_point(field_release:xassets.RootAttributes.addr)
+  return addr_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RootAttributes::set_allocated_addr(std::string* addr) {
+  if (addr != nullptr) {
+    
+  } else {
+    
+  }
+  addr_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), addr,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.addr)
+}
+
+// string hardware_info = 10;
+inline void RootAttributes::clear_hardware_info() {
+  hardware_info_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RootAttributes::hardware_info() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.hardware_info)
+  return _internal_hardware_info();
+}
+inline void RootAttributes::set_hardware_info(const std::string& value) {
+  _internal_set_hardware_info(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.hardware_info)
+}
+inline std::string* RootAttributes::mutable_hardware_info() {
+  // @@protoc_insertion_point(field_mutable:xassets.RootAttributes.hardware_info)
+  return _internal_mutable_hardware_info();
+}
+inline const std::string& RootAttributes::_internal_hardware_info() const {
+  return hardware_info_.Get();
+}
+inline void RootAttributes::_internal_set_hardware_info(const std::string& value) {
+  
+  hardware_info_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RootAttributes::set_hardware_info(std::string&& value) {
+  
+  hardware_info_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RootAttributes.hardware_info)
+}
+inline void RootAttributes::set_hardware_info(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  hardware_info_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RootAttributes.hardware_info)
+}
+inline void RootAttributes::set_hardware_info(const char* value,
+    size_t size) {
+  
+  hardware_info_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RootAttributes.hardware_info)
+}
+inline std::string* RootAttributes::_internal_mutable_hardware_info() {
+  
+  return hardware_info_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RootAttributes::release_hardware_info() {
+  // @@protoc_insertion_point(field_release:xassets.RootAttributes.hardware_info)
+  return hardware_info_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RootAttributes::set_allocated_hardware_info(std::string* hardware_info) {
+  if (hardware_info != nullptr) {
+    
+  } else {
+    
+  }
+  hardware_info_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), hardware_info,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.hardware_info)
+}
+
+// string version = 22;
+inline void RootAttributes::clear_version() {
+  version_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RootAttributes::version() const {
+  // @@protoc_insertion_point(field_get:xassets.RootAttributes.version)
+  return _internal_version();
+}
+inline void RootAttributes::set_version(const std::string& value) {
+  _internal_set_version(value);
+  // @@protoc_insertion_point(field_set:xassets.RootAttributes.version)
+}
+inline std::string* RootAttributes::mutable_version() {
+  // @@protoc_insertion_point(field_mutable:xassets.RootAttributes.version)
+  return _internal_mutable_version();
+}
+inline const std::string& RootAttributes::_internal_version() const {
+  return version_.Get();
+}
+inline void RootAttributes::_internal_set_version(const std::string& value) {
+  
+  version_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RootAttributes::set_version(std::string&& value) {
+  
+  version_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RootAttributes.version)
+}
+inline void RootAttributes::set_version(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  version_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RootAttributes.version)
+}
+inline void RootAttributes::set_version(const char* value,
+    size_t size) {
+  
+  version_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RootAttributes.version)
+}
+inline std::string* RootAttributes::_internal_mutable_version() {
+  
+  return version_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RootAttributes::release_version() {
+  // @@protoc_insertion_point(field_release:xassets.RootAttributes.version)
+  return version_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RootAttributes::set_allocated_version(std::string* version) {
+  if (version != nullptr) {
+    
+  } else {
+    
+  }
+  version_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), version,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.version)
+}
+
+// -------------------------------------------------------------------
+
 // Resource
 
 // string resource_id = 1;
@@ -2694,6 +3339,8 @@ inline void EventState::set_allocated_value(std::string* value) {
 #ifdef __GNUC__
   #pragma GCC diagnostic pop
 #endif  // __GNUC__
+// -------------------------------------------------------------------
+
 // -------------------------------------------------------------------
 
 // -------------------------------------------------------------------

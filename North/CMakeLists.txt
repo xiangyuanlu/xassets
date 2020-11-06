@@ -17,6 +17,7 @@ target_include_directories(
   ${PKG_MOSQUITTO_INCLUDE_DIRS}
   )
 
+find_package(Protobuf REQUIRED)
 
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
@@ -26,9 +27,11 @@ target_link_libraries(
   PUBLIC 
   ${DROGON_LIBRARIES}
   config
+  util
   biz
   spdlog
   ${PKG_MOSQUITTO_LIBRARIES}
+  ${Protobuf_LIBRARIES}
          pthread
          uuid
          -lstdc++fs

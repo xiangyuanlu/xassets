@@ -2,6 +2,16 @@ syntax = "proto3";
 
 package xassets;
 
+message RootAttributes {
+  string device_id =
+      1; //唯一标示符,用着topic通信,不要出现mqtt协议无法识别的字符
+  string name = 2;           //设备名称
+  int32 system_type = 3;     //可不填
+  string system_name = 5;    //可不填
+  string addr = 4;           // ip地址
+  string hardware_info = 10; //硬件名称
+  string version = 22; //标识版本,是否使用协商压缩算法api(兼容旧版本情况)
+}
 message Resource {
   string resource_id = 1;
   string parent_id = 2;

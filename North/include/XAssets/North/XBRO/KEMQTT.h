@@ -17,11 +17,13 @@ class KEMQTT : public mosqpp::mosquittopp {
   /* data */
   string host;
   int port;
+  string name;
+  string SN;
   pthread_t tHandle;
   shared_ptr<MetricQueue> mq;
 
  private:
-  void Publish();
+  void MetricPublish();
 
  protected:
   void on_connect(int rc) override;
@@ -29,7 +31,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   void on_publish(int mid) override;
 
  public:
-  KEMQTT(string host, int port);
+  KEMQTT(string cid, string host, int port, string name);
   ~KEMQTT();
 };
 

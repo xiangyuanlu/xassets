@@ -21,6 +21,10 @@ class KEMQTT : public mosqpp::mosquittopp {
   string SN;
   pthread_t tHandle;
   shared_ptr<MetricQueue> mq;
+  string topicReg;
+  string password;
+  bool regOK = false;
+  string token;
 
  private:
   void MetricPublish();
@@ -29,6 +33,9 @@ class KEMQTT : public mosqpp::mosquittopp {
   void on_connect(int rc) override;
   void on_disconnect(int rc) override;
   void on_publish(int mid) override;
+  void on_subscribe(int, int /*qos_count*/,
+                    const int* /*granted_qos*/) override;
+  void on_message(const struct mosquitto_message* /*message*/) override;
 
  public:
   KEMQTT(string cid, string host, int port, string name);

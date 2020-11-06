@@ -12,6 +12,11 @@ message RootAttributes {
   string hardware_info = 10; //硬件名称
   string version = 22; //标识版本,是否使用协商压缩算法api(兼容旧版本情况)
 }
+message RegisterResponse {
+  string token = 1;     // $ACCESS_TOKEN
+  string system_id = 2; //上层的子系统ID
+  string compress = 3;  //数据压缩方式
+}
 message Resource {
   string resource_id = 1;
   string parent_id = 2;

@@ -50,7 +50,7 @@ struct TableStruct_North_2fsrc_2fProtobuf_2fXLink_2eproto {
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
   static const ::PROTOBUF_NAMESPACE_ID::internal::AuxiliaryParseTableField aux[]
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
-  static const ::PROTOBUF_NAMESPACE_ID::internal::ParseTable schema[9]
+  static const ::PROTOBUF_NAMESPACE_ID::internal::ParseTable schema[10]
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
   static const ::PROTOBUF_NAMESPACE_ID::internal::FieldMetadata field_metadata[];
   static const ::PROTOBUF_NAMESPACE_ID::internal::SerializationTable serialization_table[];
@@ -67,6 +67,9 @@ extern EventStateDefaultTypeInternal _EventState_default_instance_;
 class GetResourceRequest;
 class GetResourceRequestDefaultTypeInternal;
 extern GetResourceRequestDefaultTypeInternal _GetResourceRequest_default_instance_;
+class RegisterResponse;
+class RegisterResponseDefaultTypeInternal;
+extern RegisterResponseDefaultTypeInternal _RegisterResponse_default_instance_;
 class Resource;
 class ResourceDefaultTypeInternal;
 extern ResourceDefaultTypeInternal _Resource_default_instance_;
@@ -90,6 +93,7 @@ PROTOBUF_NAMESPACE_OPEN
 template<> ::xassets::Event* Arena::CreateMaybeMessage<::xassets::Event>(Arena*);
 template<> ::xassets::EventState* Arena::CreateMaybeMessage<::xassets::EventState>(Arena*);
 template<> ::xassets::GetResourceRequest* Arena::CreateMaybeMessage<::xassets::GetResourceRequest>(Arena*);
+template<> ::xassets::RegisterResponse* Arena::CreateMaybeMessage<::xassets::RegisterResponse>(Arena*);
 template<> ::xassets::Resource* Arena::CreateMaybeMessage<::xassets::Resource>(Arena*);
 template<> ::xassets::ResourceBundle* Arena::CreateMaybeMessage<::xassets::ResourceBundle>(Arena*);
 template<> ::xassets::RootAttributes* Arena::CreateMaybeMessage<::xassets::RootAttributes>(Arena*);
@@ -346,6 +350,186 @@ class RootAttributes PROTOBUF_FINAL :
 };
 // -------------------------------------------------------------------
 
+class RegisterResponse PROTOBUF_FINAL :
+    public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:xassets.RegisterResponse) */ {
+ public:
+  inline RegisterResponse() : RegisterResponse(nullptr) {}
+  virtual ~RegisterResponse();
+
+  RegisterResponse(const RegisterResponse& from);
+  RegisterResponse(RegisterResponse&& from) noexcept
+    : RegisterResponse() {
+    *this = ::std::move(from);
+  }
+
+  inline RegisterResponse& operator=(const RegisterResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline RegisterResponse& operator=(RegisterResponse&& from) noexcept {
+    if (GetArena() == from.GetArena()) {
+      if (this != &from) InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* GetDescriptor() {
+    return GetMetadataStatic().descriptor;
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Reflection* GetReflection() {
+    return GetMetadataStatic().reflection;
+  }
+  static const RegisterResponse& default_instance();
+
+  static void InitAsDefaultInstance();  // FOR INTERNAL USE ONLY
+  static inline const RegisterResponse* internal_default_instance() {
+    return reinterpret_cast<const RegisterResponse*>(
+               &_RegisterResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages =
+    1;
+
+  friend void swap(RegisterResponse& a, RegisterResponse& b) {
+    a.Swap(&b);
+  }
+  inline void Swap(RegisterResponse* other) {
+    if (other == this) return;
+    if (GetArena() == other->GetArena()) {
+      InternalSwap(other);
+    } else {
+      ::PROTOBUF_NAMESPACE_ID::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(RegisterResponse* other) {
+    if (other == this) return;
+    GOOGLE_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  inline RegisterResponse* New() const final {
+    return CreateMaybeMessage<RegisterResponse>(nullptr);
+  }
+
+  RegisterResponse* New(::PROTOBUF_NAMESPACE_ID::Arena* arena) const final {
+    return CreateMaybeMessage<RegisterResponse>(arena);
+  }
+  void CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void CopyFrom(const RegisterResponse& from);
+  void MergeFrom(const RegisterResponse& from);
+  PROTOBUF_ATTRIBUTE_REINITIALIZES void Clear() final;
+  bool IsInitialized() const final;
+
+  size_t ByteSizeLong() const final;
+  const char* _InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::internal::ParseContext* ctx) final;
+  ::PROTOBUF_NAMESPACE_ID::uint8* _InternalSerialize(
+      ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const final;
+  int GetCachedSize() const final { return _cached_size_.Get(); }
+
+  private:
+  inline void SharedCtor();
+  inline void SharedDtor();
+  void SetCachedSize(int size) const final;
+  void InternalSwap(RegisterResponse* other);
+  friend class ::PROTOBUF_NAMESPACE_ID::internal::AnyMetadata;
+  static ::PROTOBUF_NAMESPACE_ID::StringPiece FullMessageName() {
+    return "xassets.RegisterResponse";
+  }
+  protected:
+  explicit RegisterResponse(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  private:
+  static void ArenaDtor(void* object);
+  inline void RegisterArenaDtor(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  public:
+
+  ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadata() const final;
+  private:
+  static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
+    ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto);
+    return ::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto.file_level_metadata[kIndexInFileMessages];
+  }
+
+  public:
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  enum : int {
+    kTokenFieldNumber = 1,
+    kSystemIdFieldNumber = 2,
+    kCompressFieldNumber = 3,
+  };
+  // string token = 1;
+  void clear_token();
+  const std::string& token() const;
+  void set_token(const std::string& value);
+  void set_token(std::string&& value);
+  void set_token(const char* value);
+  void set_token(const char* value, size_t size);
+  std::string* mutable_token();
+  std::string* release_token();
+  void set_allocated_token(std::string* token);
+  private:
+  const std::string& _internal_token() const;
+  void _internal_set_token(const std::string& value);
+  std::string* _internal_mutable_token();
+  public:
+
+  // string system_id = 2;
+  void clear_system_id();
+  const std::string& system_id() const;
+  void set_system_id(const std::string& value);
+  void set_system_id(std::string&& value);
+  void set_system_id(const char* value);
+  void set_system_id(const char* value, size_t size);
+  std::string* mutable_system_id();
+  std::string* release_system_id();
+  void set_allocated_system_id(std::string* system_id);
+  private:
+  const std::string& _internal_system_id() const;
+  void _internal_set_system_id(const std::string& value);
+  std::string* _internal_mutable_system_id();
+  public:
+
+  // string compress = 3;
+  void clear_compress();
+  const std::string& compress() const;
+  void set_compress(const std::string& value);
+  void set_compress(std::string&& value);
+  void set_compress(const char* value);
+  void set_compress(const char* value, size_t size);
+  std::string* mutable_compress();
+  std::string* release_compress();
+  void set_allocated_compress(std::string* compress);
+  private:
+  const std::string& _internal_compress() const;
+  void _internal_set_compress(const std::string& value);
+  std::string* _internal_mutable_compress();
+  public:
+
+  // @@protoc_insertion_point(class_scope:xassets.RegisterResponse)
+ private:
+  class _Internal;
+
+  template <typename T> friend class ::PROTOBUF_NAMESPACE_ID::Arena::InternalHelper;
+  typedef void InternalArenaConstructable_;
+  typedef void DestructorSkippable_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr token_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr system_id_;
+  ::PROTOBUF_NAMESPACE_ID::internal::ArenaStringPtr compress_;
+  mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
+  friend struct ::TableStruct_North_2fsrc_2fProtobuf_2fXLink_2eproto;
+};
+// -------------------------------------------------------------------
+
 class Resource PROTOBUF_FINAL :
     public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:xassets.Resource) */ {
  public:
@@ -388,7 +572,7 @@ class Resource PROTOBUF_FINAL :
                &_Resource_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    1;
+    2;
 
   friend void swap(Resource& a, Resource& b) {
     a.Swap(&b);
@@ -590,7 +774,7 @@ class GetResourceRequest PROTOBUF_FINAL :
                &_GetResourceRequest_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    2;
+    3;
 
   friend void swap(GetResourceRequest& a, GetResourceRequest& b) {
     a.Swap(&b);
@@ -727,7 +911,7 @@ class ResourceBundle PROTOBUF_FINAL :
                &_ResourceBundle_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    3;
+    4;
 
   friend void swap(ResourceBundle& a, ResourceBundle& b) {
     a.Swap(&b);
@@ -857,7 +1041,7 @@ public:
   private:
   static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
     ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto);
-    return ::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto.file_level_metadata[4];
+    return ::descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto.file_level_metadata[5];
   }
 
   public:
@@ -907,7 +1091,7 @@ class Valpkg PROTOBUF_FINAL :
                &_Valpkg_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    5;
+    6;
 
   friend void swap(Valpkg& a, Valpkg& b) {
     a.Swap(&b);
@@ -1156,7 +1340,7 @@ class ValpkgBundle PROTOBUF_FINAL :
                &_ValpkgBundle_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    6;
+    7;
 
   friend void swap(ValpkgBundle& a, ValpkgBundle& b) {
     a.Swap(&b);
@@ -1302,7 +1486,7 @@ class Event PROTOBUF_FINAL :
                &_Event_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    7;
+    8;
 
   friend void swap(Event& a, Event& b) {
     a.Swap(&b);
@@ -1535,7 +1719,7 @@ class EventState PROTOBUF_FINAL :
                &_EventState_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    8;
+    9;
 
   friend void swap(EventState& a, EventState& b) {
     a.Swap(&b);
@@ -2112,6 +2296,196 @@ inline void RootAttributes::set_allocated_version(std::string* version) {
   version_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), version,
       GetArena());
   // @@protoc_insertion_point(field_set_allocated:xassets.RootAttributes.version)
+}
+
+// -------------------------------------------------------------------
+
+// RegisterResponse
+
+// string token = 1;
+inline void RegisterResponse::clear_token() {
+  token_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RegisterResponse::token() const {
+  // @@protoc_insertion_point(field_get:xassets.RegisterResponse.token)
+  return _internal_token();
+}
+inline void RegisterResponse::set_token(const std::string& value) {
+  _internal_set_token(value);
+  // @@protoc_insertion_point(field_set:xassets.RegisterResponse.token)
+}
+inline std::string* RegisterResponse::mutable_token() {
+  // @@protoc_insertion_point(field_mutable:xassets.RegisterResponse.token)
+  return _internal_mutable_token();
+}
+inline const std::string& RegisterResponse::_internal_token() const {
+  return token_.Get();
+}
+inline void RegisterResponse::_internal_set_token(const std::string& value) {
+  
+  token_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RegisterResponse::set_token(std::string&& value) {
+  
+  token_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RegisterResponse.token)
+}
+inline void RegisterResponse::set_token(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  token_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RegisterResponse.token)
+}
+inline void RegisterResponse::set_token(const char* value,
+    size_t size) {
+  
+  token_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RegisterResponse.token)
+}
+inline std::string* RegisterResponse::_internal_mutable_token() {
+  
+  return token_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RegisterResponse::release_token() {
+  // @@protoc_insertion_point(field_release:xassets.RegisterResponse.token)
+  return token_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RegisterResponse::set_allocated_token(std::string* token) {
+  if (token != nullptr) {
+    
+  } else {
+    
+  }
+  token_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), token,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RegisterResponse.token)
+}
+
+// string system_id = 2;
+inline void RegisterResponse::clear_system_id() {
+  system_id_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RegisterResponse::system_id() const {
+  // @@protoc_insertion_point(field_get:xassets.RegisterResponse.system_id)
+  return _internal_system_id();
+}
+inline void RegisterResponse::set_system_id(const std::string& value) {
+  _internal_set_system_id(value);
+  // @@protoc_insertion_point(field_set:xassets.RegisterResponse.system_id)
+}
+inline std::string* RegisterResponse::mutable_system_id() {
+  // @@protoc_insertion_point(field_mutable:xassets.RegisterResponse.system_id)
+  return _internal_mutable_system_id();
+}
+inline const std::string& RegisterResponse::_internal_system_id() const {
+  return system_id_.Get();
+}
+inline void RegisterResponse::_internal_set_system_id(const std::string& value) {
+  
+  system_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RegisterResponse::set_system_id(std::string&& value) {
+  
+  system_id_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RegisterResponse.system_id)
+}
+inline void RegisterResponse::set_system_id(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  system_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RegisterResponse.system_id)
+}
+inline void RegisterResponse::set_system_id(const char* value,
+    size_t size) {
+  
+  system_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RegisterResponse.system_id)
+}
+inline std::string* RegisterResponse::_internal_mutable_system_id() {
+  
+  return system_id_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RegisterResponse::release_system_id() {
+  // @@protoc_insertion_point(field_release:xassets.RegisterResponse.system_id)
+  return system_id_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RegisterResponse::set_allocated_system_id(std::string* system_id) {
+  if (system_id != nullptr) {
+    
+  } else {
+    
+  }
+  system_id_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), system_id,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RegisterResponse.system_id)
+}
+
+// string compress = 3;
+inline void RegisterResponse::clear_compress() {
+  compress_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline const std::string& RegisterResponse::compress() const {
+  // @@protoc_insertion_point(field_get:xassets.RegisterResponse.compress)
+  return _internal_compress();
+}
+inline void RegisterResponse::set_compress(const std::string& value) {
+  _internal_set_compress(value);
+  // @@protoc_insertion_point(field_set:xassets.RegisterResponse.compress)
+}
+inline std::string* RegisterResponse::mutable_compress() {
+  // @@protoc_insertion_point(field_mutable:xassets.RegisterResponse.compress)
+  return _internal_mutable_compress();
+}
+inline const std::string& RegisterResponse::_internal_compress() const {
+  return compress_.Get();
+}
+inline void RegisterResponse::_internal_set_compress(const std::string& value) {
+  
+  compress_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
+}
+inline void RegisterResponse::set_compress(std::string&& value) {
+  
+  compress_.Set(
+    &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
+  // @@protoc_insertion_point(field_set_rvalue:xassets.RegisterResponse.compress)
+}
+inline void RegisterResponse::set_compress(const char* value) {
+  GOOGLE_DCHECK(value != nullptr);
+  
+  compress_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
+              GetArena());
+  // @@protoc_insertion_point(field_set_char:xassets.RegisterResponse.compress)
+}
+inline void RegisterResponse::set_compress(const char* value,
+    size_t size) {
+  
+  compress_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
+      reinterpret_cast<const char*>(value), size), GetArena());
+  // @@protoc_insertion_point(field_set_pointer:xassets.RegisterResponse.compress)
+}
+inline std::string* RegisterResponse::_internal_mutable_compress() {
+  
+  return compress_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline std::string* RegisterResponse::release_compress() {
+  // @@protoc_insertion_point(field_release:xassets.RegisterResponse.compress)
+  return compress_.Release(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+inline void RegisterResponse::set_allocated_compress(std::string* compress) {
+  if (compress != nullptr) {
+    
+  } else {
+    
+  }
+  compress_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), compress,
+      GetArena());
+  // @@protoc_insertion_point(field_set_allocated:xassets.RegisterResponse.compress)
 }
 
 // -------------------------------------------------------------------
@@ -3339,6 +3713,8 @@ inline void EventState::set_allocated_value(std::string* value) {
 #ifdef __GNUC__
   #pragma GCC diagnostic pop
 #endif  // __GNUC__
+// -------------------------------------------------------------------
+
 // -------------------------------------------------------------------
 
 // -------------------------------------------------------------------

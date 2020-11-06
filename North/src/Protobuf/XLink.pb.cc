@@ -23,6 +23,10 @@ class RootAttributesDefaultTypeInternal {
  public:
   ::PROTOBUF_NAMESPACE_ID::internal::ExplicitlyConstructed<RootAttributes> _instance;
 } _RootAttributes_default_instance_;
+class RegisterResponseDefaultTypeInternal {
+ public:
+  ::PROTOBUF_NAMESPACE_ID::internal::ExplicitlyConstructed<RegisterResponse> _instance;
+} _RegisterResponse_default_instance_;
 class ResourceDefaultTypeInternal {
  public:
   ::PROTOBUF_NAMESPACE_ID::internal::ExplicitlyConstructed<Resource> _instance;
@@ -98,6 +102,20 @@ static void InitDefaultsscc_info_GetResourceRequest_North_2fsrc_2fProtobuf_2fXLi
 
 ::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<0> scc_info_GetResourceRequest_North_2fsrc_2fProtobuf_2fXLink_2eproto =
     {{ATOMIC_VAR_INIT(::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase::kUninitialized), 0, 0, InitDefaultsscc_info_GetResourceRequest_North_2fsrc_2fProtobuf_2fXLink_2eproto}, {}};
+
+static void InitDefaultsscc_info_RegisterResponse_North_2fsrc_2fProtobuf_2fXLink_2eproto() {
+  GOOGLE_PROTOBUF_VERIFY_VERSION;
+
+  {
+    void* ptr = &::xassets::_RegisterResponse_default_instance_;
+    new (ptr) ::xassets::RegisterResponse();
+    ::PROTOBUF_NAMESPACE_ID::internal::OnShutdownDestroyMessage(ptr);
+  }
+  ::xassets::RegisterResponse::InitAsDefaultInstance();
+}
+
+::PROTOBUF_NAMESPACE_ID::internal::SCCInfo<0> scc_info_RegisterResponse_North_2fsrc_2fProtobuf_2fXLink_2eproto =
+    {{ATOMIC_VAR_INIT(::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase::kUninitialized), 0, 0, InitDefaultsscc_info_RegisterResponse_North_2fsrc_2fProtobuf_2fXLink_2eproto}, {}};
 
 static void InitDefaultsscc_info_Resource_North_2fsrc_2fProtobuf_2fXLink_2eproto() {
   GOOGLE_PROTOBUF_VERIFY_VERSION;
@@ -185,7 +203,7 @@ static void InitDefaultsscc_info_ValpkgBundle_North_2fsrc_2fProtobuf_2fXLink_2ep
     {{ATOMIC_VAR_INIT(::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase::kUninitialized), 1, 0, InitDefaultsscc_info_ValpkgBundle_North_2fsrc_2fProtobuf_2fXLink_2eproto}, {
       &scc_info_Valpkg_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,}};
 
-static ::PROTOBUF_NAMESPACE_ID::Metadata file_level_metadata_North_2fsrc_2fProtobuf_2fXLink_2eproto[9];
+static ::PROTOBUF_NAMESPACE_ID::Metadata file_level_metadata_North_2fsrc_2fProtobuf_2fXLink_2eproto[10];
 static constexpr ::PROTOBUF_NAMESPACE_ID::EnumDescriptor const** file_level_enum_descriptors_North_2fsrc_2fProtobuf_2fXLink_2eproto = nullptr;
 static constexpr ::PROTOBUF_NAMESPACE_ID::ServiceDescriptor const** file_level_service_descriptors_North_2fsrc_2fProtobuf_2fXLink_2eproto = nullptr;
 
@@ -202,6 +220,14 @@ const ::PROTOBUF_NAMESPACE_ID::uint32 TableStruct_North_2fsrc_2fProtobuf_2fXLink
   PROTOBUF_FIELD_OFFSET(::xassets::RootAttributes, addr_),
   PROTOBUF_FIELD_OFFSET(::xassets::RootAttributes, hardware_info_),
   PROTOBUF_FIELD_OFFSET(::xassets::RootAttributes, version_),
+  ~0u,  // no _has_bits_
+  PROTOBUF_FIELD_OFFSET(::xassets::RegisterResponse, _internal_metadata_),
+  ~0u,  // no _extensions_
+  ~0u,  // no _oneof_case_
+  ~0u,  // no _weak_field_map_
+  PROTOBUF_FIELD_OFFSET(::xassets::RegisterResponse, token_),
+  PROTOBUF_FIELD_OFFSET(::xassets::RegisterResponse, system_id_),
+  PROTOBUF_FIELD_OFFSET(::xassets::RegisterResponse, compress_),
   ~0u,  // no _has_bits_
   PROTOBUF_FIELD_OFFSET(::xassets::Resource, _internal_metadata_),
   ~0u,  // no _extensions_
@@ -278,18 +304,20 @@ const ::PROTOBUF_NAMESPACE_ID::uint32 TableStruct_North_2fsrc_2fProtobuf_2fXLink
 };
 static const ::PROTOBUF_NAMESPACE_ID::internal::MigrationSchema schemas[] PROTOBUF_SECTION_VARIABLE(protodesc_cold) = {
   { 0, -1, sizeof(::xassets::RootAttributes)},
-  { 12, -1, sizeof(::xassets::Resource)},
-  { 22, -1, sizeof(::xassets::GetResourceRequest)},
-  { 28, -1, sizeof(::xassets::ResourceBundle)},
-  { 34, 41, sizeof(::xassets::Valpkg_LabelsEntry_DoNotUse)},
-  { 43, -1, sizeof(::xassets::Valpkg)},
-  { 56, -1, sizeof(::xassets::ValpkgBundle)},
-  { 62, -1, sizeof(::xassets::Event)},
-  { 74, -1, sizeof(::xassets::EventState)},
+  { 12, -1, sizeof(::xassets::RegisterResponse)},
+  { 20, -1, sizeof(::xassets::Resource)},
+  { 30, -1, sizeof(::xassets::GetResourceRequest)},
+  { 36, -1, sizeof(::xassets::ResourceBundle)},
+  { 42, 49, sizeof(::xassets::Valpkg_LabelsEntry_DoNotUse)},
+  { 51, -1, sizeof(::xassets::Valpkg)},
+  { 64, -1, sizeof(::xassets::ValpkgBundle)},
+  { 70, -1, sizeof(::xassets::Event)},
+  { 82, -1, sizeof(::xassets::EventState)},
 };
 
 static ::PROTOBUF_NAMESPACE_ID::Message const * const file_default_instances[] = {
   reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_RootAttributes_default_instance_),
+  reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_RegisterResponse_default_instance_),
   reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_Resource_default_instance_),
   reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_GetResourceRequest_default_instance_),
   reinterpret_cast<const ::PROTOBUF_NAMESPACE_ID::Message*>(&::xassets::_ResourceBundle_default_instance_),
@@ -305,33 +333,36 @@ const char descriptor_table_protodef_North_2fsrc_2fProtobuf_2fXLink_2eproto[] PR
   "s\"\221\001\n\016RootAttributes\022\021\n\tdevice_id\030\001 \001(\t\022"
   "\014\n\004name\030\002 \001(\t\022\023\n\013system_type\030\003 \001(\005\022\023\n\013sy"
   "stem_name\030\005 \001(\t\022\014\n\004addr\030\004 \001(\t\022\025\n\rhardwar"
-  "e_info\030\n \001(\t\022\017\n\007version\030\026 \001(\t\"h\n\010Resourc"
-  "e\022\023\n\013resource_id\030\001 \001(\t\022\021\n\tparent_id\030\002 \001("
-  "\t\022\017\n\007version\030\003 \001(\003\022\017\n\007deleted\030\004 \001(\005\022\022\n\na"
-  "ttributes\030\005 \001(\t\"#\n\022GetResourceRequest\022\r\n"
-  "\005async\030\020 \001(\010\"6\n\016ResourceBundle\022$\n\tresour"
-  "ces\030\n \003(\0132\021.xassets.Resource\"\334\001\n\006Valpkg\022"
-  "\023\n\013resource_id\030\001 \001(\t\022\021\n\ttimestamp\030\004 \001(\003\022"
-  "+\n\006labels\030\017 \003(\0132\033.xassets.Valpkg.LabelsE"
-  "ntry\022\013\n\003val\030\005 \001(\001\022\013\n\003str\030\006 \001(\t\022\016\n\006status"
-  "\030\003 \001(\005\022\017\n\007quality\030\010 \001(\005\022\r\n\005value\030\002 \001(\t\032-"
-  "\n\013LabelsEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001("
-  "\t:\0028\001J\004\010\t\020\017\"0\n\014ValpkgBundle\022 \n\007Valpkgs\030\001"
-  " \003(\0132\017.xassets.Valpkg\"\237\001\n\005Event\022\014\n\004GUID\030"
-  "\001 \001(\t\022\023\n\013resource_id\030\002 \001(\t\022\014\n\004type\030\003 \001(\005"
-  "\022\r\n\005level\030\004 \001(\005\022\'\n\nlife_cycle\030\006 \003(\0132\023.xa"
-  "ssets.EventState\022\023\n\013system_type\030\007 \001(\005\022\030\n"
-  "\017QAQ_Passthrough\030\346N \001(\014\"u\n\nEventState\022\016\n"
-  "\006status\030\001 \001(\005\022\021\n\ttimestamp\030\002 \001(\003\022\023\n\013desc"
-  "ription\030\003 \001(\t\022\017\n\007suggest\030\006 \001(\t\022\017\n\007trigge"
-  "r\030\004 \001(\t\022\r\n\005value\030\005 \001(\tb\006proto3"
+  "e_info\030\n \001(\t\022\017\n\007version\030\026 \001(\t\"F\n\020Registe"
+  "rResponse\022\r\n\005token\030\001 \001(\t\022\021\n\tsystem_id\030\002 "
+  "\001(\t\022\020\n\010compress\030\003 \001(\t\"h\n\010Resource\022\023\n\013res"
+  "ource_id\030\001 \001(\t\022\021\n\tparent_id\030\002 \001(\t\022\017\n\007ver"
+  "sion\030\003 \001(\003\022\017\n\007deleted\030\004 \001(\005\022\022\n\nattribute"
+  "s\030\005 \001(\t\"#\n\022GetResourceRequest\022\r\n\005async\030\020"
+  " \001(\010\"6\n\016ResourceBundle\022$\n\tresources\030\n \003("
+  "\0132\021.xassets.Resource\"\334\001\n\006Valpkg\022\023\n\013resou"
+  "rce_id\030\001 \001(\t\022\021\n\ttimestamp\030\004 \001(\003\022+\n\006label"
+  "s\030\017 \003(\0132\033.xassets.Valpkg.LabelsEntry\022\013\n\003"
+  "val\030\005 \001(\001\022\013\n\003str\030\006 \001(\t\022\016\n\006status\030\003 \001(\005\022\017"
+  "\n\007quality\030\010 \001(\005\022\r\n\005value\030\002 \001(\t\032-\n\013Labels"
+  "Entry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001J\004\010"
+  "\t\020\017\"0\n\014ValpkgBundle\022 \n\007Valpkgs\030\001 \003(\0132\017.x"
+  "assets.Valpkg\"\237\001\n\005Event\022\014\n\004GUID\030\001 \001(\t\022\023\n"
+  "\013resource_id\030\002 \001(\t\022\014\n\004type\030\003 \001(\005\022\r\n\005leve"
+  "l\030\004 \001(\005\022\'\n\nlife_cycle\030\006 \003(\0132\023.xassets.Ev"
+  "entState\022\023\n\013system_type\030\007 \001(\005\022\030\n\017QAQ_Pas"
+  "sthrough\030\346N \001(\014\"u\n\nEventState\022\016\n\006status\030"
+  "\001 \001(\005\022\021\n\ttimestamp\030\002 \001(\003\022\023\n\013description\030"
+  "\003 \001(\t\022\017\n\007suggest\030\006 \001(\t\022\017\n\007trigger\030\004 \001(\t\022"
+  "\r\n\005value\030\005 \001(\tb\006proto3"
   ;
 static const ::PROTOBUF_NAMESPACE_ID::internal::DescriptorTable*const descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_deps[1] = {
 };
-static ::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase*const descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_sccs[9] = {
+static ::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase*const descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_sccs[10] = {
   &scc_info_Event_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
   &scc_info_EventState_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
   &scc_info_GetResourceRequest_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
+  &scc_info_RegisterResponse_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
   &scc_info_Resource_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
   &scc_info_ResourceBundle_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
   &scc_info_RootAttributes_North_2fsrc_2fProtobuf_2fXLink_2eproto.base,
@@ -341,10 +372,10 @@ static ::PROTOBUF_NAMESPACE_ID::internal::SCCInfoBase*const descriptor_table_Nor
 };
 static ::PROTOBUF_NAMESPACE_ID::internal::once_flag descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_once;
 const ::PROTOBUF_NAMESPACE_ID::internal::DescriptorTable descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto = {
-  false, false, descriptor_table_protodef_North_2fsrc_2fProtobuf_2fXLink_2eproto, "North/src/Protobuf/XLink.proto", 950,
-  &descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_once, descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_sccs, descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_deps, 9, 0,
+  false, false, descriptor_table_protodef_North_2fsrc_2fProtobuf_2fXLink_2eproto, "North/src/Protobuf/XLink.proto", 1022,
+  &descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_once, descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_sccs, descriptor_table_North_2fsrc_2fProtobuf_2fXLink_2eproto_deps, 10, 0,
   schemas, file_default_instances, TableStruct_North_2fsrc_2fProtobuf_2fXLink_2eproto::offsets,
-  file_level_metadata_North_2fsrc_2fProtobuf_2fXLink_2eproto, 9, file_level_enum_descriptors_North_2fsrc_2fProtobuf_2fXLink_2eproto, file_level_service_descriptors_North_2fsrc_2fProtobuf_2fXLink_2eproto,
+  file_level_metadata_North_2fsrc_2fProtobuf_2fXLink_2eproto, 10, file_level_enum_descriptors_North_2fsrc_2fProtobuf_2fXLink_2eproto, file_level_service_descriptors_North_2fsrc_2fProtobuf_2fXLink_2eproto,
 };
 
 // Force running AddDescriptors() at dynamic initialization time.
@@ -773,6 +804,291 @@ void RootAttributes::InternalSwap(RootAttributes* other) {
 }
 
 ::PROTOBUF_NAMESPACE_ID::Metadata RootAttributes::GetMetadata() const {
+  return GetMetadataStatic();
+}
+
+
+// ===================================================================
+
+void RegisterResponse::InitAsDefaultInstance() {
+}
+class RegisterResponse::_Internal {
+ public:
+};
+
+RegisterResponse::RegisterResponse(::PROTOBUF_NAMESPACE_ID::Arena* arena)
+  : ::PROTOBUF_NAMESPACE_ID::Message(arena) {
+  SharedCtor();
+  RegisterArenaDtor(arena);
+  // @@protoc_insertion_point(arena_constructor:xassets.RegisterResponse)
+}
+RegisterResponse::RegisterResponse(const RegisterResponse& from)
+  : ::PROTOBUF_NAMESPACE_ID::Message() {
+  _internal_metadata_.MergeFrom<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(from._internal_metadata_);
+  token_.UnsafeSetDefault(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  if (!from._internal_token().empty()) {
+    token_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), from._internal_token(),
+      GetArena());
+  }
+  system_id_.UnsafeSetDefault(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  if (!from._internal_system_id().empty()) {
+    system_id_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), from._internal_system_id(),
+      GetArena());
+  }
+  compress_.UnsafeSetDefault(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  if (!from._internal_compress().empty()) {
+    compress_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), from._internal_compress(),
+      GetArena());
+  }
+  // @@protoc_insertion_point(copy_constructor:xassets.RegisterResponse)
+}
+
+void RegisterResponse::SharedCtor() {
+  ::PROTOBUF_NAMESPACE_ID::internal::InitSCC(&scc_info_RegisterResponse_North_2fsrc_2fProtobuf_2fXLink_2eproto.base);
+  token_.UnsafeSetDefault(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  system_id_.UnsafeSetDefault(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  compress_.UnsafeSetDefault(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+}
+
+RegisterResponse::~RegisterResponse() {
+  // @@protoc_insertion_point(destructor:xassets.RegisterResponse)
+  SharedDtor();
+  _internal_metadata_.Delete<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>();
+}
+
+void RegisterResponse::SharedDtor() {
+  GOOGLE_DCHECK(GetArena() == nullptr);
+  token_.DestroyNoArena(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  system_id_.DestroyNoArena(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+  compress_.DestroyNoArena(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited());
+}
+
+void RegisterResponse::ArenaDtor(void* object) {
+  RegisterResponse* _this = reinterpret_cast< RegisterResponse* >(object);
+  (void)_this;
+}
+void RegisterResponse::RegisterArenaDtor(::PROTOBUF_NAMESPACE_ID::Arena*) {
+}
+void RegisterResponse::SetCachedSize(int size) const {
+  _cached_size_.Set(size);
+}
+const RegisterResponse& RegisterResponse::default_instance() {
+  ::PROTOBUF_NAMESPACE_ID::internal::InitSCC(&::scc_info_RegisterResponse_North_2fsrc_2fProtobuf_2fXLink_2eproto.base);
+  return *internal_default_instance();
+}
+
+
+void RegisterResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:xassets.RegisterResponse)
+  ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  token_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+  system_id_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+  compress_.ClearToEmpty(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+  _internal_metadata_.Clear<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>();
+}
+
+const char* RegisterResponse::_InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::internal::ParseContext* ctx) {
+#define CHK_(x) if (PROTOBUF_PREDICT_FALSE(!(x))) goto failure
+  ::PROTOBUF_NAMESPACE_ID::Arena* arena = GetArena(); (void)arena;
+  while (!ctx->Done(&ptr)) {
+    ::PROTOBUF_NAMESPACE_ID::uint32 tag;
+    ptr = ::PROTOBUF_NAMESPACE_ID::internal::ReadTag(ptr, &tag);
+    CHK_(ptr);
+    switch (tag >> 3) {
+      // string token = 1;
+      case 1:
+        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 10)) {
+          auto str = _internal_mutable_token();
+          ptr = ::PROTOBUF_NAMESPACE_ID::internal::InlineGreedyStringParser(str, ptr, ctx);
+          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "xassets.RegisterResponse.token"));
+          CHK_(ptr);
+        } else goto handle_unusual;
+        continue;
+      // string system_id = 2;
+      case 2:
+        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 18)) {
+          auto str = _internal_mutable_system_id();
+          ptr = ::PROTOBUF_NAMESPACE_ID::internal::InlineGreedyStringParser(str, ptr, ctx);
+          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "xassets.RegisterResponse.system_id"));
+          CHK_(ptr);
+        } else goto handle_unusual;
+        continue;
+      // string compress = 3;
+      case 3:
+        if (PROTOBUF_PREDICT_TRUE(static_cast<::PROTOBUF_NAMESPACE_ID::uint8>(tag) == 26)) {
+          auto str = _internal_mutable_compress();
+          ptr = ::PROTOBUF_NAMESPACE_ID::internal::InlineGreedyStringParser(str, ptr, ctx);
+          CHK_(::PROTOBUF_NAMESPACE_ID::internal::VerifyUTF8(str, "xassets.RegisterResponse.compress"));
+          CHK_(ptr);
+        } else goto handle_unusual;
+        continue;
+      default: {
+      handle_unusual:
+        if ((tag & 7) == 4 || tag == 0) {
+          ctx->SetLastTag(tag);
+          goto success;
+        }
+        ptr = UnknownFieldParse(tag,
+            _internal_metadata_.mutable_unknown_fields<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(),
+            ptr, ctx);
+        CHK_(ptr != nullptr);
+        continue;
+      }
+    }  // switch
+  }  // while
+success:
+  return ptr;
+failure:
+  ptr = nullptr;
+  goto success;
+#undef CHK_
+}
+
+::PROTOBUF_NAMESPACE_ID::uint8* RegisterResponse::_InternalSerialize(
+    ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const {
+  // @@protoc_insertion_point(serialize_to_array_start:xassets.RegisterResponse)
+  ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  // string token = 1;
+  if (this->token().size() > 0) {
+    ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
+      this->_internal_token().data(), static_cast<int>(this->_internal_token().length()),
+      ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
+      "xassets.RegisterResponse.token");
+    target = stream->WriteStringMaybeAliased(
+        1, this->_internal_token(), target);
+  }
+
+  // string system_id = 2;
+  if (this->system_id().size() > 0) {
+    ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
+      this->_internal_system_id().data(), static_cast<int>(this->_internal_system_id().length()),
+      ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
+      "xassets.RegisterResponse.system_id");
+    target = stream->WriteStringMaybeAliased(
+        2, this->_internal_system_id(), target);
+  }
+
+  // string compress = 3;
+  if (this->compress().size() > 0) {
+    ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::VerifyUtf8String(
+      this->_internal_compress().data(), static_cast<int>(this->_internal_compress().length()),
+      ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::SERIALIZE,
+      "xassets.RegisterResponse.compress");
+    target = stream->WriteStringMaybeAliased(
+        3, this->_internal_compress(), target);
+  }
+
+  if (PROTOBUF_PREDICT_FALSE(_internal_metadata_.have_unknown_fields())) {
+    target = ::PROTOBUF_NAMESPACE_ID::internal::WireFormat::InternalSerializeUnknownFieldsToArray(
+        _internal_metadata_.unknown_fields<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(::PROTOBUF_NAMESPACE_ID::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:xassets.RegisterResponse)
+  return target;
+}
+
+size_t RegisterResponse::ByteSizeLong() const {
+// @@protoc_insertion_point(message_byte_size_start:xassets.RegisterResponse)
+  size_t total_size = 0;
+
+  ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  // string token = 1;
+  if (this->token().size() > 0) {
+    total_size += 1 +
+      ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::StringSize(
+        this->_internal_token());
+  }
+
+  // string system_id = 2;
+  if (this->system_id().size() > 0) {
+    total_size += 1 +
+      ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::StringSize(
+        this->_internal_system_id());
+  }
+
+  // string compress = 3;
+  if (this->compress().size() > 0) {
+    total_size += 1 +
+      ::PROTOBUF_NAMESPACE_ID::internal::WireFormatLite::StringSize(
+        this->_internal_compress());
+  }
+
+  if (PROTOBUF_PREDICT_FALSE(_internal_metadata_.have_unknown_fields())) {
+    return ::PROTOBUF_NAMESPACE_ID::internal::ComputeUnknownFieldsSize(
+        _internal_metadata_, total_size, &_cached_size_);
+  }
+  int cached_size = ::PROTOBUF_NAMESPACE_ID::internal::ToCachedSize(total_size);
+  SetCachedSize(cached_size);
+  return total_size;
+}
+
+void RegisterResponse::MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) {
+// @@protoc_insertion_point(generalized_merge_from_start:xassets.RegisterResponse)
+  GOOGLE_DCHECK_NE(&from, this);
+  const RegisterResponse* source =
+      ::PROTOBUF_NAMESPACE_ID::DynamicCastToGenerated<RegisterResponse>(
+          &from);
+  if (source == nullptr) {
+  // @@protoc_insertion_point(generalized_merge_from_cast_fail:xassets.RegisterResponse)
+    ::PROTOBUF_NAMESPACE_ID::internal::ReflectionOps::Merge(from, this);
+  } else {
+  // @@protoc_insertion_point(generalized_merge_from_cast_success:xassets.RegisterResponse)
+    MergeFrom(*source);
+  }
+}
+
+void RegisterResponse::MergeFrom(const RegisterResponse& from) {
+// @@protoc_insertion_point(class_specific_merge_from_start:xassets.RegisterResponse)
+  GOOGLE_DCHECK_NE(&from, this);
+  _internal_metadata_.MergeFrom<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(from._internal_metadata_);
+  ::PROTOBUF_NAMESPACE_ID::uint32 cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (from.token().size() > 0) {
+    _internal_set_token(from._internal_token());
+  }
+  if (from.system_id().size() > 0) {
+    _internal_set_system_id(from._internal_system_id());
+  }
+  if (from.compress().size() > 0) {
+    _internal_set_compress(from._internal_compress());
+  }
+}
+
+void RegisterResponse::CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) {
+// @@protoc_insertion_point(generalized_copy_from_start:xassets.RegisterResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void RegisterResponse::CopyFrom(const RegisterResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:xassets.RegisterResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool RegisterResponse::IsInitialized() const {
+  return true;
+}
+
+void RegisterResponse::InternalSwap(RegisterResponse* other) {
+  using std::swap;
+  _internal_metadata_.Swap<::PROTOBUF_NAMESPACE_ID::UnknownFieldSet>(&other->_internal_metadata_);
+  token_.Swap(&other->token_, &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+  system_id_.Swap(&other->system_id_, &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+  compress_.Swap(&other->compress_, &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
+}
+
+::PROTOBUF_NAMESPACE_ID::Metadata RegisterResponse::GetMetadata() const {
   return GetMetadataStatic();
 }
 
@@ -2987,6 +3303,9 @@ void EventState::InternalSwap(EventState* other) {
 PROTOBUF_NAMESPACE_OPEN
 template<> PROTOBUF_NOINLINE ::xassets::RootAttributes* Arena::CreateMaybeMessage< ::xassets::RootAttributes >(Arena* arena) {
   return Arena::CreateMessageInternal< ::xassets::RootAttributes >(arena);
+}
+template<> PROTOBUF_NOINLINE ::xassets::RegisterResponse* Arena::CreateMaybeMessage< ::xassets::RegisterResponse >(Arena* arena) {
+  return Arena::CreateMessageInternal< ::xassets::RegisterResponse >(arena);
 }
 template<> PROTOBUF_NOINLINE ::xassets::Resource* Arena::CreateMaybeMessage< ::xassets::Resource >(Arena* arena) {
   return Arena::CreateMessageInternal< ::xassets::Resource >(arena);

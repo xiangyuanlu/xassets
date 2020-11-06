@@ -316,8 +316,8 @@ namespace xassets {
             if (!CheckPort(master, slave)) return -1;
 
             char buf[4] = {0};
-            buf[0] = (addr_old >> 8) & 0xff;
-            buf[1] = (addr_old >> 0) & 0xff;
+            buf[0] = 0x00;
+            buf[1] = 0x01;
             buf[2] = (addr_new >> 8) & 0xff;
             buf[3] = (addr_new >> 0) & 0xff;
             auto res = channel->Set(addr_old, 0x06, const_cast<char*>(buf), 4);

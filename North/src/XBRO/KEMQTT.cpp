@@ -27,7 +27,9 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   connect_async(host.c_str(), port, 60);
 
   tHandle = 0;
+  std::cout << "sssss" << std::endl;
   mq = MetricManager::GetInstance().AddMetricQueue();
+  std::cout << "sssss11111" << std::endl;
   if (mq != nullptr) {
     thread trdPublish(&KEMQTT::MetricPublish, this);
 
@@ -47,6 +49,7 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::MetricPublish() {
   for (;;) {
+    std::cout << "gr" << std::endl;
     auto metrics = mq->GetMetrics();
 
     if (metrics.empty()) continue;

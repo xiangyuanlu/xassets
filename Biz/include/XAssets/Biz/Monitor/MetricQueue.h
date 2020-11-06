@@ -19,7 +19,9 @@ class MetricQueue {
   condition_variable cvMetrics;
   queue<shared_ptr<Metric>> qMetrics;
 
+ private:
  public:
+  int AddMetric(shared_ptr<Metric> m);
   vector<shared_ptr<Metric>> GetMetrics();
 };
 }  // namespace biz

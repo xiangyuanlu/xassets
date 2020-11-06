@@ -12,12 +12,11 @@ Telemetry::Telemetry(std::string id, std::string name,
     : id(id), name(name), getter(getter) {}
 
 int Telemetry::Invalidate() {
-  std::cout << "tele invalidate" << std::endl;
   auto m = getter();
 
   if (m != nullptr) {
     std::cout << "mmm" << std::endl;
-    // MetricManager::GetInstance().AddMetric(m);
+    MetricManager::GetInstance().AddMetric(m);
   }
 }
 }  // namespace biz

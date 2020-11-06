@@ -200,7 +200,7 @@ void handleTimeNtp(request &req, response &res) {
     if (now_update) {
         string strCmd = "/usr/bin/ntpdate -b " + time_server + " && hwclock -uw";
         string strRet = Exec::Run(strCmd);
-        if (strRet.find("no server") == string::npos)
+        if (strRet.find("no server") == string::npos) {
             nodeYml["update_status"] = 1;
         } else {
             nodeYml["update_status"] = 0;
@@ -233,7 +233,7 @@ void handleTimeNtp(request &req, response &res) {
 
                     string strCmd = "/usr/bin/ntpdate -b " + server + " && hwclock -uw";
                     string strRet = Exec::Run(strCmd);
-                    if (strRet.find("no server") == string::npos)
+                    if (strRet.find("no server") == string::npos) {
                         ntpYml["update_status"] = 1;
                     } else {
                         ntpYml["update_status"] = 0;

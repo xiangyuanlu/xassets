@@ -7,8 +7,11 @@
 #include <cinatra/nlohmann_json.hpp>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <vector>
+
+#include "XAssets/Biz/Monitor/Telemetry.h"
 
 using namespace std;
 using namespace xassets::biz::transfer;
@@ -73,6 +76,8 @@ class AssetStrip : public Transaction {
   int collection = -1;  // 0 collect 1,stop
   int upgradeSts = -1;  // 1:start upgrade,
 
+  map<string, shared_ptr<Telemetry>> mpTelemetry;
+
  private:
   StripState state = QueryESN;
   int UNum = -1;  // U number
@@ -90,6 +95,9 @@ class AssetStrip : public Transaction {
 
  private:
   string EnvTxt(int val);
+
+  void AddTelemetry(string id, string name,
+                    function<shared_ptr<Metric>()> getter);
 };
 }  // namespace biz
 }  // namespace xassets

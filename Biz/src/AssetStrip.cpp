@@ -34,6 +34,12 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
   }
 
   timeUpdate = std::time(nullptr);
+
+  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
+  AddTelemetry("1_1_0", "内置温度(上)", [&] { return nullptr; });
 }
 void AssetStrip::Dispose() {
   collection = 1;
@@ -237,6 +243,8 @@ string AssetStrip::EnvTxt(int val) {
   ss << fixed << setprecision(2) << val * 0.01f;
   return ss.str();
 }
+void AssetStrip::AddTelemetry(string id, string name,
+                              function<shared_ptr<Metric>()> getter) {}
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;

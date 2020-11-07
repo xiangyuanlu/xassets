@@ -342,5 +342,14 @@ namespace xassets {
             }
             return 0;
         }
+
+        bool StripTest::SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
+            if (!CheckPort(master, slave)) return -1;
+
+            //校验e_tag
+
+
+
+        }
     }  // namespace biz
 }  // namespace xassets

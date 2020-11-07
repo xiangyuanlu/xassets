@@ -33,7 +33,7 @@ namespace xassets {
             int SetTopLed(const string& master, const string& slave, int addr, char* status);
 
             //bool SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status);
-            int Cali(const string& master, const string& slave, int addr, int type, int pos, float& value);
+            //int Cali(const string& master, const string& slave, int addr, int type, int pos, float& value);
 
             int ReadTH(const string& master, const string& slave, int addr, vector<int>& value);
 

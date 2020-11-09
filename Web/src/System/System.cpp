@@ -70,7 +70,7 @@ void handleSystem(request &req, response &res) {
     }
 
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(),
                                req_content_type::json);
 }
@@ -116,7 +116,7 @@ void handleUpdate(request &req, response &res) {
         rebootThread.detach();
 
         rJs["error_code"] = "00";
-        rJs["error_msg"] = "Seccessed";
+        rJs["error_msg"] = "Okay";
     } else {
         rJs["error_code"] = "99";
         rJs["error_msg"] = "Failed";
@@ -170,7 +170,7 @@ void handleSystemTime(request &req, response &res) {
     }
 
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(),
                                req_content_type::json);
 }
@@ -253,7 +253,7 @@ void handleTimeNtp(request &req, response &res) {
     std::ofstream fout(fullPath);
     fout << nodeYml;
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(),
                                req_content_type::json);
 }
@@ -272,7 +272,7 @@ void handleMode(request &req, response &res) {
         confGbl.SetMode(atoi(tempStr.c_str()));
     }
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(),
                                req_content_type::json);
 }
@@ -389,7 +389,7 @@ void handleNorth(request &req, response &res) {
         }
     }
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(),
                                req_content_type::json);
 }

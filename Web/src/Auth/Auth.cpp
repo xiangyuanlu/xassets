@@ -33,7 +33,7 @@ void handleLogin(request& req, response& res) {
     session->set_data("userid", string("1"));
     session->set_max_age(3600);
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
 
     json data;
     data["account"] = "admin";
@@ -75,7 +75,7 @@ void handleLogout(request& req, response& res) {
 
   json rJs;
   rJs["error_code"] = "00";
-  rJs["error_msg"] = "Seccessed";
+  rJs["error_msg"] = "Okay";
 
   res.set_status_and_content(status_type::ok, rJs.dump(),
                              req_content_type::json);
@@ -104,7 +104,7 @@ void handleChangePassword(request& req, response& res) {
     }
 
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
 
     res.set_status_and_content(status_type::ok, rJs.dump(),
                                req_content_type::json);

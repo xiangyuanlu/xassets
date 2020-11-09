@@ -348,8 +348,6 @@ namespace xassets {
 
             //校验e_tag
 
-
-
         }
     }  // namespace biz
 }  // namespace xassets

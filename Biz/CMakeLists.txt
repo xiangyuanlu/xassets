@@ -22,6 +22,7 @@ target_sources(
   "src/Monitor/Metric.cpp"
   "src/Monitor/MetricQueue.cpp"
   "src/Monitor/MetricManager.cpp"
+  "src/Monitor/TelemetryManager.cpp"
   "src/Transfer/Channel.cpp"
   "src/Transfer/PairChannel.cpp"
   "src/Transfer/ZigbeeChannel.cpp"

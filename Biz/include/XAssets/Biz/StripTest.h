@@ -17,7 +17,7 @@ namespace xassets {
             int Start(const string& master, const string& slave);
             bool Stop();
 
-            bool AutoAddress(const string& master, const string& slave, int addr);
+            int AutoAddress(const string& master, const string& slave, int addr);
 
             int ReadULen(const string& master, const string& slave, int addr);
             int SetULen(const string& master, const string& slave, int addr, int u_len);
@@ -27,12 +27,12 @@ namespace xassets {
             int ReadInsMode(const string& master, const string& slave, int addr);
             int SetInsMode(const string& master, const string& slave, int addr, int ins_mode);
 
-            int ReadUTag(const string& master, const string& slave, int addr, int u, string& id);
+            int ReadUTag(const string& master, const string& slave, int addr, int u_pos, string& id);
 
-            int SetLed(const string& master, const string& slave, int addr, int u, char* status);
+            int SetLed(const string& master, const string& slave, int addr, int u_pos, char* status);
             int SetTopLed(const string& master, const string& slave, int addr, char* status);
 
-            bool SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status);
+            int SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status);
             int Cali(const string& master, const string& slave, int addr, int type, int pos, float& value);
 
             int ReadTH(const string& master, const string& slave, int addr, vector<int>& value);

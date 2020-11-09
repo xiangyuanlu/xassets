@@ -26,7 +26,7 @@ NorthManager::NorthManager() {
       hw.GetSN(sn);
       auto name = std::get<2>(cfgMqtt);
       auto kemqtt = make_shared<KEMQTT>(sn, ip, std::stoi(port), name);
-      mpKEMqtt[key] = keMqtt;
+      mpKEMqtt[key] = kemqtt;
     }
   }
 }

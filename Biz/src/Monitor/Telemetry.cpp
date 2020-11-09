@@ -15,7 +15,7 @@ int Telemetry::Invalidate() {
   auto m = getter();
 
   if (m != nullptr) {
-    std::cout << "mmm" << std::endl;
+    m->id = id;
     MetricManager::GetInstance().AddMetric(m);
   }
 }

@@ -6,6 +6,8 @@ namespace xassets {
 namespace biz {
 
 class Metric {
+  friend class Telemetry;
+
  private:
   string id;
   string valueTxt;

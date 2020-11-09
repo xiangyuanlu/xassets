@@ -3,9 +3,9 @@
 #include <XAssets/Biz/Monitor/Metric.h>
 
 #include <condition_variable>
+#include <list>
 #include <memory>
 #include <mutex>
-#include <queue>
 #include <string>
 #include <vector>
 
@@ -17,7 +17,7 @@ class MetricQueue {
  private:
   mutex mtxMetrics;
   condition_variable cvMetrics;
-  queue<shared_ptr<Metric>> qMetrics;
+  list<shared_ptr<Metric>> lstMetrics;
 
  private:
  public:

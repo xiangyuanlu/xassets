@@ -6,30 +6,27 @@ namespace xassets {
 namespace biz {
 
 int MetricQueue::AddMetric(shared_ptr<Metric> m) {
-  std::cout << "add" << std::endl;
-  std::unique_lock<mutex> lk(mtxMetrics);
-  // if (qMetrics.size() > 16) {
-  //   qMetrics.pop();
-  // }
-  qMetrics.push(m);
+    std::unique_lock<mutex> lk(mtxMetrics);
+  if (lstMetrics.size() > 32) {
+    lstMetrics.pop_front();
+  }
+  lstMetrics.push_back(m);
+
   cvMetrics.notify_all();
   return 0;
 }
 vector<shared_ptr<Metric>> MetricQueue::GetMetrics() {
-  // std::cout << "gm" << std::endl;
+  std::unique_lock<mutex> lk(mtxMetrics);
+  cvMetrics.wait_for(lk, 5s, [this] { return lstMetrics.empty() == false; });
 
-  // std::unique_lock<mutex> lk(mtxMetrics);
-  // cvMetrics.wait_for(lk, 500ms, [this] { return qMetrics.empty() != false;
-  // });
-  std::cout << "grrr" << std::endl;
-  // while (qMetrics.empty() != false) {
-  //   metrics.push_back(qMetrics.front());
-  //   qMetrics.pop();
-  // }
+  std::vector<shared_ptr<Metric>> metrics;
 
-  vector<shared_ptr<Metric>> vec;
-  std::cout << "grrr11" << std::endl;
-  return vec;
+  while (lstMetrics.empty() == false) {
+    metrics.push_back(lstMetrics.front());
+    lstMetrics.pop_front();
+  }
+
+  return metrics;
 }
 }  // namespace biz
 }  // namespace xassets

@@ -154,7 +154,7 @@ int HwAgent::CheckSN() {
   }
   SN = string(((char *)decryptMsg), snLen);
   if (SN.empty() == false) {
-    SN = SN.substr(3);
+    SN = SN.substr(4);
   }
 
   char macBuf[32];

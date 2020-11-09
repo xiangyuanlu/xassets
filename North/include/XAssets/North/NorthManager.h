@@ -14,7 +14,6 @@ class NorthManager {
 
  private:
   map<string, shared_ptr<KEMQTT>> mpKEMqtt;
-  shared_ptr<KEMQTT> keMqtt;
 
  private:
   NorthManager();

@@ -27,9 +27,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   connect_async(host.c_str(), port, 60);
 
   tHandle = 0;
-  std::cout << "sssss" << std::endl;
   mq = MetricManager::GetInstance().AddMetricQueue();
-  std::cout << "sssss11111" << std::endl;
   if (mq != nullptr) {
     thread trdPublish(&KEMQTT::MetricPublish, this);
 
@@ -49,10 +47,13 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::MetricPublish() {
   for (;;) {
-    std::cout << "gr" << std::endl;
     auto metrics = mq->GetMetrics();
 
+    if (regOK == false) {
+      continue;
+    }
     if (metrics.empty()) continue;
+
     xassets::ValpkgBundle vb;
     for (auto m : metrics) {
       auto vp = vb.add_valpkgs();
@@ -62,7 +63,7 @@ void KEMQTT::MetricPublish() {
     }
 
     auto size = vb.ByteSize();
-    if (size <= sizeof(buffer)) {
+    if (size >= sizeof(buffer)) {
       SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
     } else {
       vb.SerializeToArray(buffer, size);
@@ -86,8 +87,8 @@ void KEMQTT::on_disconnect(int rc) {
   SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", host, port, rc);
 }
 void KEMQTT::on_publish(int mid) {
-  std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "
-            << std::endl;
+  // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "
+  //           << std::endl;
 }
 
 void KEMQTT::on_subscribe(int, int /*qos_count*/, const int* /*granted_qos*/) {}

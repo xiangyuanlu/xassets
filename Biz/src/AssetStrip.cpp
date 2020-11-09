@@ -9,6 +9,7 @@
 #include <array>
 #include <chrono>
 #include <iomanip>
+#include <strstream>
 
 #include "spdlog/fmt/bin_to_hex.h"
 
@@ -264,9 +265,16 @@ string AssetStrip::EnvTxt(int val) {
 }
 void AssetStrip::AddTelemetry(string id, string name,
                               function<shared_ptr<Metric>()> getter) {
-  auto telem = std::make_shared<Telemetry>(id, name, getter);
+  auto pInfo = channel->PortInfo();
+  auto comName = std::get<0>(pInfo);
 
-  mpTelemetry[id] = telem;
+  std::stringstream stream;
+  stream << "0_" << comName.substr(3) << std::setfill('0') << std::setw(2)
+         << addr << "_" << id;
+  auto tid = stream.str();
+  auto telem = std::make_shared<Telemetry>(tid, name, getter);
+
+  mpTelemetry[tid] = telem;
 }
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);

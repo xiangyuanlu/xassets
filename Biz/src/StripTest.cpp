@@ -328,7 +328,7 @@ namespace xassets {
             return 0;
         }
 
-        bool StripTest::AutoAddress(const string& master, const string& slave, int addr) {
+        int StripTest::AutoAddress(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
 
             char buf[4] = {0};
@@ -343,10 +343,10 @@ namespace xassets {
             return 0;
         }
 
-        bool StripTest::SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
+        int StripTest::SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
             if (!CheckPort(master, slave)) return -1;
 
-            //校验e_tag
+            return -2;
 
         }
     }  // namespace biz

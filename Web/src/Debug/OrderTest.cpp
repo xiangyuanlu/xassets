@@ -7,10 +7,6 @@
 #include <XAssets/Util/UtilString.h>
 #include <cinatra/nlohmann_json.hpp>
 
-//#include <vector>
-//#include <chrono>
-//#include <iomanip>
-
 using namespace xassets::biz;
 using namespace xassets::util;
 using namespace nlohmann;
@@ -23,12 +19,20 @@ string getStringParam(request& req, const string& name) {
         json js = json::parse(bodyStr.c_str());
         try {
             json::value_t type = js.at(name).type();
-            if (type == json::value_t::string) {
-                value = js.at(name).get<string>();
-            } else if (type == json::value_t::number_integer || type == json::value_t::number_unsigned) {
-                value = to_string(js.at(name).get<int>());
-            } else {
-                cout<<name<<" other type:"<<(int)type<<endl;
+            switch (type) {
+                case json::value_t::string:
+                    value = js.at(name).get<string>();
+                    break;
+                case json::value_t::number_integer:
+                case json::value_t::number_unsigned:
+                    value = to_string(js.at(name).get<int>());
+                    break;
+                case json::value_t::number_float:
+                    value = to_string(js.at(name).get<float>());
+                    break;
+                default:
+                    cout<<name<<" other type:"<<(int)type<<endl;
+                    break;
             }
         } catch (const std::exception& e) {
 
@@ -462,6 +466,38 @@ void handleOrderAddr(request& req, response& res) {
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
+
+void handleOrderUInfo(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    if ((pPort == "" && w_channel == "")) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    int addr = getIntParam(req, "addr");
+    int u_pos = getIntParam(req, "u_pos");
+    int u_len = getIntParam(req, "u_len");
+    int bus_status = getIntParam(req, "bus_status");
+    string e_tag = getStringParam(req, "e_tag");
+
+    //check param
+    if (e_tag.size() != 8 || (addr <=0 || addr > 254)) {
+        setRetParam(res, 99);
+        return;
+    }
+    int iRet = StripTest::GetInstance().SetStripInfo(pPort, sPort, addr, u_pos, e_tag, u_len, bus_status);
+    if (iRet < 0) {
+        setRetParam(res, iRet);
+        return;
+    }
+
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
     server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
@@ -475,4 +511,5 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<GET>("/api/v1/order/read", handleOrderReadTH);
     server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali);
     server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr);
+    server->set_http_handler<POST>("/api/v1/order/u_ifno", handleOrderUInfo);
 }

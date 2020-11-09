@@ -2,6 +2,7 @@
 #include <XAssets/Biz/AssetStrip.h>
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/FirmwareManager.h>
+#include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <spdlog/spdlog.h>
@@ -36,24 +37,33 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
 
   timeUpdate = std::time(nullptr);
 
-  AddTelemetry("1_1_0", "内置温度(上)", [&]() -> shared_ptr<Metric> {
-    if (envChg[0] != 0) {
-      envChg[0] = 0;
-      return make_shared<Metric>(EnvTxt(envVal[0]));
-    }
-    return nullptr;
-  });
-  AddTelemetry("1_2_0", "内置温度(中)", [&] { return nullptr; });
-  AddTelemetry("1_3_0", "内置温度(下)", [&] { return nullptr; });
-  AddTelemetry("1_4_0", "外置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_5_0", "外置温度(中)", [&] { return nullptr; });
-  AddTelemetry("1_6_0", "外置温度(下)", [&] { return nullptr; });
-  AddTelemetry("1_7_0", "内置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_8_0", "内置温度(中)", [&] { return nullptr; });
-  AddTelemetry("1_9_0", "内置温度(下)", [&] { return nullptr; });
-  AddTelemetry("1_10_0", "内置温度(上)", [&] { return nullptr; });
-  AddTelemetry("1_11_0", "内置温度(中)", [&] { return nullptr; });
-  AddTelemetry("1_12_0", "内置温度(下)", [&] { return nullptr; });
+  auto pInfo = channel->PortInfo();
+  auto comName = std::get<0>(pInfo);
+  std::stringstream stream;
+  stream << "0_" << comName.substr(3) << std::setfill('0') << std::setw(2)
+         << addr;
+  cid = stream.str();
+  AddTelemetry("project_root");
+  AddTelemetry("1_1_0", "内置温度(上)", "float", "V",
+               [&]() -> shared_ptr<Metric> {
+                 if (envChg[0] != 0) {
+                   envChg[0] = 0;
+                   return make_shared<Metric>(EnvTxt(envVal[0]));
+                 }
+                 return nullptr;
+               });
+
+  AddTelemetry("1_2_0", "内置温度(中)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_3_0", "内置温度(下)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_4_0", "外置温度(上)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_5_0", "外置温度(中)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_6_0", "外置温度(下)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_7_0", "内置温度(上)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_8_0", "内置温度(中)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_9_0", "内置温度(下)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_10_0", "内置温度(上)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_11_0", "内置温度(中)", "float", "V", [&] { return nullptr; });
+  AddTelemetry("1_12_0", "内置温度(下)", "float", "V", [&] { return nullptr; });
 }
 void AssetStrip::Dispose() {
   collection = 1;
@@ -263,19 +273,26 @@ string AssetStrip::EnvTxt(int val) {
   ss << fixed << setprecision(2) << val * 0.01f;
   return ss.str();
 }
-void AssetStrip::AddTelemetry(string id, string name,
-                              function<shared_ptr<Metric>()> getter) {
-  auto pInfo = channel->PortInfo();
-  auto comName = std::get<0>(pInfo);
 
-  std::stringstream stream;
-  stream << "0_" << comName.substr(3) << std::setfill('0') << std::setw(2)
-         << addr << "_" << id;
-  auto tid = stream.str();
-  auto telem = std::make_shared<Telemetry>(tid, name, getter);
+void AssetStrip::AddTelemetry(string parentId) {
+  auto telem = std::make_shared<Telemetry>(parentId, cid, name);
+
+  mpTelemetry[cid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
+                              function<shared_ptr<Metric>()> getter) {
+  auto tid = cid + "_" + id;
+  auto telem =
+      std::make_shared<Telemetry>(cid, tid, id, name, vtype, unit, getter);
 
   mpTelemetry[tid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
 }
+
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;

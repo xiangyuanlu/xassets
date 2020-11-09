@@ -13,7 +13,7 @@ class Metric {
   string valueTxt;
   int valueInt;
   int type;
-  int state;
+  int state = 1;
   uint time;
 
  public:

@@ -12,6 +12,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
+  topicResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
@@ -27,13 +28,6 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   connect_async(host.c_str(), port, 60);
 
   tHandle = 0;
-  mq = MetricManager::GetInstance().AddMetricQueue();
-  if (mq != nullptr) {
-    thread trdPublish(&KEMQTT::MetricPublish, this);
-
-    tHandle = trdPublish.native_handle();
-    trdPublish.detach();
-  }
 }
 
 KEMQTT::~KEMQTT() {
@@ -46,7 +40,62 @@ KEMQTT::~KEMQTT() {
 }
 
 void KEMQTT::MetricPublish() {
+  {
+    auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
+    xassets::ResourceBundle rb;
+    int num = 0;
+    std::cout << "tele num:" << teleAll.size() << std::endl;
+    for (auto t : teleAll) {
+      auto r = rb.add_resources();
+      r->set_resource_id(t->ID());
+      r->set_parent_id(t->PID());
+      r->set_attributes(t->Attribute());
+      num++;
+      if (num > 1000) {
+        auto size = rb.ByteSize();
+        if (size >= sizeof(buffer)) {
+          SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+        } else {
+          rb.SerializeToArray(buffer, size);
+          publish(NULL, topicResource.c_str(), size, buffer, 1);
+          SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+        }
+        rb.clear_resources();
+        num = 0;
+      }
+    }
+
+    auto size = rb.ByteSize();
+    if (size >= sizeof(buffer)) {
+      SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+    } else if (size > 0) {
+      rb.SerializeToArray(buffer, size);
+      publish(NULL, topicResource.c_str(), size, buffer, 1);
+      SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+    }
+  }
+
   for (;;) {
+    auto teles = mq->GetTelemetry();
+    if (teles.empty() == false) {
+      xassets::ResourceBundle rb;
+
+      for (auto t : teles) {
+        auto r = rb.add_resources();
+        r->set_resource_id(t->ID());
+        r->set_parent_id(t->PID());
+        r->set_attributes(t->Attribute());
+      }
+
+      auto size = rb.ByteSize();
+      if (size >= sizeof(buffer)) {
+        SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+      } else {
+        rb.SerializeToArray(buffer, size);
+        publish(NULL, topicResource.c_str(), size, buffer, 1);
+        SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+      }
+    }
     auto metrics = mq->GetMetrics();
 
     if (regOK == false) {
@@ -57,9 +106,12 @@ void KEMQTT::MetricPublish() {
     xassets::ValpkgBundle vb;
     for (auto m : metrics) {
       auto vp = vb.add_valpkgs();
+
       vp->set_resource_id(m->ID());
+      vp->set_timestamp(m->Time());
       vp->set_status(m->State());
-      vp->set_val(0.1f);
+      //  vp->set_val(0.1f);
+      vp->set_value("12.3");
     }
 
     auto size = vb.ByteSize();
@@ -78,6 +130,16 @@ void KEMQTT::on_connect(int rc) {
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", host, port, regOK);
     if (!regOK) {
       subscribe(NULL, topicReg.c_str(), 1);
+    } else {
+      if (tHandle == 0) {
+        mq = MetricManager::GetInstance().AddMetricQueue();
+        if (mq != nullptr) {
+          thread trdPublish(&KEMQTT::MetricPublish, this);
+
+          tHandle = trdPublish.native_handle();
+          trdPublish.detach();
+        }
+      }
     }
   } else {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", host, port, rc);
@@ -102,6 +164,7 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     username_pw_set(token.c_str(), password.c_str());
     SPDLOG_INFO("token : {0}", token);
     regOK = true;
+
     reconnect_async();
   }
 }

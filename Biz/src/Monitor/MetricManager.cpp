@@ -19,6 +19,27 @@ int MetricManager::AddMetric(shared_ptr<Metric> m) {
   }
   return 0;
 }
+
+int MetricManager::AddTelemetry(shared_ptr<Telemetry> t) {
+  if (mpTelemetry.count(t->ID()) <= 0) {
+    mpTelemetry[t->ID()] = t;
+  }
+  for (int i = 0; i < 16; i++) {
+    if (auto q = mqArray[i].lock()) {
+      q->AddTelemetry(t);
+    }
+  }
+  return 0;
+}
+
+std::vector<shared_ptr<Telemetry>> MetricManager::GetAllTelemetry() {
+  std::vector<shared_ptr<Telemetry>> vec;
+
+  for (auto itm : mpTelemetry) {
+    vec.push_back(itm.second);
+  }
+  return vec;
+}
 shared_ptr<MetricQueue> MetricManager::AddMetricQueue() {
   std::unique_lock<std::mutex> lk(mtxMq);
   for (int i = 0; i < 16; i++) {

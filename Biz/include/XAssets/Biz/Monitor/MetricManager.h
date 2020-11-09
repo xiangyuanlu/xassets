@@ -3,14 +3,19 @@
 #pragma once
 
 #include <XAssets/Biz/Monitor/MetricQueue.h>
+#include <XAssets/Biz/Monitor/Telemetry.h>
 
+#include <map>
 #include <memory>
 #include <mutex>
+#include <vector>
+
 namespace xassets {
 namespace biz {
 
 class MetricManager {
   friend class Telemetry;
+  friend class AssetStrip;
 
  private:
   MetricManager();
@@ -22,11 +27,14 @@ class MetricManager {
   std::mutex mtxMq;
   weak_ptr<MetricQueue> mqArray[16];
 
+  std::map<string, shared_ptr<Telemetry>> mpTelemetry;
   int AddMetric(shared_ptr<Metric> m);
+  int AddTelemetry(shared_ptr<Telemetry> m);
 
  public:
   static MetricManager& GetInstance();
 
+  std::vector<shared_ptr<Telemetry>> GetAllTelemetry();
   shared_ptr<MetricQueue> AddMetricQueue();
 };
 }  // namespace biz

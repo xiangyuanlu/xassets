@@ -70,6 +70,7 @@ class AssetStrip : public Transaction {
   int tryCnt;
   string esn;  // strip id
   string rid;  // assets id
+  string cid;  // id in cmdb
   string name;
   string version;
   string insMod;  // instal mode
@@ -103,7 +104,8 @@ class AssetStrip : public Transaction {
  private:
   string EnvTxt(int val);
 
-  void AddTelemetry(string id, string name,
+  void AddTelemetry(string parentId);
+  void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);
 };
 }  // namespace biz

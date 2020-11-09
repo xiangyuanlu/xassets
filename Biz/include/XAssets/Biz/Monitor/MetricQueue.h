@@ -1,6 +1,7 @@
 #pragma once
 
 #include <XAssets/Biz/Monitor/Metric.h>
+#include <XAssets/Biz/Monitor/Telemetry.h>
 
 #include <condition_variable>
 #include <list>
@@ -19,10 +20,15 @@ class MetricQueue {
   condition_variable cvMetrics;
   list<shared_ptr<Metric>> lstMetrics;
 
- private:
+  mutex mtxTelemetry;
+  condition_variable cvTelemetry;
+  list<shared_ptr<Telemetry>> lstTelemetry;
+
  public:
   int AddMetric(shared_ptr<Metric> m);
+  int AddTelemetry(shared_ptr<Telemetry> m);
   vector<shared_ptr<Metric>> GetMetrics();
+  vector<shared_ptr<Telemetry>> GetTelemetry();
 };
 }  // namespace biz
 }  // namespace xassets

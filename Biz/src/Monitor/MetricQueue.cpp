@@ -6,7 +6,7 @@ namespace xassets {
 namespace biz {
 
 int MetricQueue::AddMetric(shared_ptr<Metric> m) {
-    std::unique_lock<mutex> lk(mtxMetrics);
+  std::unique_lock<mutex> lk(mtxMetrics);
   if (lstMetrics.size() > 32) {
     lstMetrics.pop_front();
   }
@@ -15,9 +15,21 @@ int MetricQueue::AddMetric(shared_ptr<Metric> m) {
   cvMetrics.notify_all();
   return 0;
 }
+
+int MetricQueue::AddTelemetry(shared_ptr<Telemetry> t) {
+  std::unique_lock<mutex> lk(mtxTelemetry);
+  if (lstTelemetry.size() > 512) {
+    lstTelemetry.pop_front();
+  }
+  lstTelemetry.push_back(t);
+
+  cvTelemetry.notify_all();
+  return 0;
+}
+
 vector<shared_ptr<Metric>> MetricQueue::GetMetrics() {
   std::unique_lock<mutex> lk(mtxMetrics);
-  cvMetrics.wait_for(lk, 5s, [this] { return lstMetrics.empty() == false; });
+  cvMetrics.wait_for(lk, 500ms, [this] { return lstMetrics.empty() == false; });
 
   std::vector<shared_ptr<Metric>> metrics;
 
@@ -28,5 +40,21 @@ vector<shared_ptr<Metric>> MetricQueue::GetMetrics() {
 
   return metrics;
 }
+
+vector<shared_ptr<Telemetry>> MetricQueue::GetTelemetry() {
+  std::unique_lock<mutex> lk(mtxTelemetry);
+  cvTelemetry.wait_for(lk, 200ms,
+                       [this] { return lstTelemetry.empty() == false; });
+
+  std::vector<shared_ptr<Telemetry>> tele;
+
+  while (lstTelemetry.empty() == false) {
+    tele.push_back(lstTelemetry.front());
+    lstTelemetry.pop_front();
+  }
+
+  return tele;
+}
+
 }  // namespace biz
 }  // namespace xassets

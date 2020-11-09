@@ -156,7 +156,7 @@ namespace xassets {
             return 0;
         }
 
-        int StripTest::ReadUTag(const string& master, const string& slave, int addr, int u, string& id) {
+        int StripTest::ReadUTag(const string& master, const string& slave, int addr, int u_pos, string& id) {
             if (!CheckPort(master, slave)) return -1;
             string version;
 
@@ -183,7 +183,7 @@ namespace xassets {
 
             uint16_t ida, idb, idc, idd;
             if (version.find("4.8") == 0) {
-                auto resp = channel->Query(addr, 4, 0x2000 + (u-1) * 5, 5);
+                auto resp = channel->Query(addr, 4, 0x2000 + (u_pos-1) * 5, 5);
                 if (resp == nullptr) {
                     return -2;
                 }
@@ -192,7 +192,7 @@ namespace xassets {
                 idc = resp->GetUint16(2);
                 idd = resp->GetUint16(3);
             } else {
-                auto resp = channel->Query(addr, 4, (u-1) * 4, 4);
+                auto resp = channel->Query(addr, 4, (u_pos-1) * 4, 4);
                 if (resp == nullptr) {
                     return -2;
                 }
@@ -216,19 +216,22 @@ namespace xassets {
             return 0;
         }
 
-        int StripTest::SetLed(const string& master, const string& slave, int addr, int u, char* status) {
+        int StripTest::SetLed(const string& master, const string& slave, int addr, int u_pos, char* status) {
             if (!CheckPort(master, slave)) return -1;
 
             int len = 2;
+            int reg =  0x0100 + u_pos -1;
             char *buf = status;
             char temp[128] = {0};
-            if (u == 0) {
+            if (u_pos == 0) {
+                reg = 0x0100;
+                len = 128;
                 for (int i = 0; i < 64; i++) {
                     memcpy(temp+2*i, status, 2);
                 }
                 buf = temp;
             }
-            auto req = channel->SetAsync(addr, 0x10, 0x0100 + u -1, 1, const_cast<char*>(buf), len);
+            auto req = channel->SetAsync(addr, 0x10, reg, 1, const_cast<char*>(buf), len);
             if (req == nullptr) return -2;
 
             auto res = req->Wait(500);
@@ -346,8 +349,39 @@ namespace xassets {
         int StripTest::SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
             if (!CheckPort(master, slave)) return -1;
 
-            return -2;
+            int len = 0;
+            int reg =  0x0300;
+            char buf[255] = {0};
+            for (int i = 0; i < 64; i++) {
+                if (len >= 200 || i == 63) {
+                    auto req = channel->SetAsync(addr, 0x10, reg, 1, const_cast<char*>(buf), len);
+                    if (req == nullptr) return -2;
+                    //cout<<"SetStripInfo send data:"<<req->Dump()<<endl;
+                    auto res = req->Wait(500);
+                    if (res == nullptr) {
+                        return -2;
+                    }
+                    reg += len;
+                    len = 0;
+                }
 
+                char tempC[10] = {0};
+                if (i == u_pos-1) {
+                    string tempStr = e_tag;
+                    tempStr += u_len < 10 ? "" : "0";
+                    tempStr += to_string(u_len) + "0" + to_string(bus_status);
+                    UtilString::StringToHexIntArray(e_tag, tempC, 10);
+                } else if ((i > u_pos-1) && (i < u_pos + u_len)) {
+                    string tempStr = e_tag + "010" + to_string(bus_status);
+                    UtilString::StringToHexIntArray(e_tag, tempC, 10);
+                } else {
+                    string tempStr = "FFFFFFFFFFFFFFFF0100";
+                    UtilString::StringToHexIntArray(e_tag, tempC, 10);
+                }
+                memcpy(buf + len, tempC, 10);
+                len += 10;
+            }
+            return 0;
         }
     }  // namespace biz
 }  // namespace xassets

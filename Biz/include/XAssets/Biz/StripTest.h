@@ -27,9 +27,9 @@ namespace xassets {
             int ReadInsMode(const string& master, const string& slave, int addr);
             int SetInsMode(const string& master, const string& slave, int addr, int ins_mode);
 
-            int ReadUTag(const string& master, const string& slave, int addr, int u, string& id);
+            int ReadUTag(const string& master, const string& slave, int addr, int u_pos, string& id);
 
-            int SetLed(const string& master, const string& slave, int addr, int u, char* status);
+            int SetLed(const string& master, const string& slave, int addr, int u_pos, char* status);
             int SetTopLed(const string& master, const string& slave, int addr, char* status);
 
             int SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status);

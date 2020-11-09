@@ -203,8 +203,13 @@ bool AssetStrip::Match(int sts, const string& id) {
 }
 
 int AssetStrip::UpdateAsset(const string& rid) {
-  auto txtBuf = ("0000000" + rid.substr(3)).c_str();
-  int len = rid.length();
+  string tempStr = rid;
+  while (tempStr.size() < 20) {
+      tempStr += "0";
+  }
+  auto txtBuf = tempStr.c_str();
+
+  int len = 20;
   char buffer[len];
   for (int i = 0; i < len; i++) {
     buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
@@ -351,7 +356,11 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         auto trid = resp->GetString();
-        rid = "PMS" + trid.substr(7);
+        if (esn == trid) {
+          rid = "PMS" + trid.substr(7);
+        } else {
+          rid = trid;
+        }
         state = QueryInfo;
       } else {
         timeout++;
@@ -482,7 +491,7 @@ int AssetStrip::DO() {
               auto tag = etags[index];
               if (tag != nullptr) {
                 if (version.find("4.8") == 0) {
-                  auto resp1 = pc->Query(addr, 4, 0x2000 + index * 4, 5);
+                  auto resp1 = pc->Query(addr, 4, 0x2000 + index * 5, 5);
                   if (resp1 != nullptr) {
                     tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
                                 resp1->GetUint16(2), resp1->GetUint16(3),

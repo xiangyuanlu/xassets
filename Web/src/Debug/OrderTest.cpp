@@ -483,7 +483,7 @@ void handleOrderUInfo(request& req, response& res) {
     string e_tag = getStringParam(req, "e_tag");
 
     //check param
-    if (e_tag.size() != 8 || (addr <=0 || addr > 254)) {
+    if (e_tag.size() != 16 || (addr <=0 || addr > 254) || (u_pos + u_len > 64)) {
         setRetParam(res, 99);
         return;
     }

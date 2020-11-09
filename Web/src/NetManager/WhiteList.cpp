@@ -15,7 +15,7 @@ void handleWhiteList(request& req, response& res) {
   if (req.get_method() == "GET") {
     json data;
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
 
     auto whiteList = confWhl.GetWhiteList();
     for (auto ip : whiteList) {
@@ -60,7 +60,7 @@ void handleWhiteList(request& req, response& res) {
     }
     if (bRet) {
       rJs["error_code"] = "00";
-      rJs["error_msg"] = "Seccessed";
+      rJs["error_msg"] = "Okay";
     } else {
       rJs["error_code"] = "99";
       rJs["error_msg"] = "Failed";

@@ -32,7 +32,7 @@ void getNetwork(request &req, response &res) {
     GetNetConfig("eth1");
     rJs["data"] = data;
     rJs["error_code"] = "00";
-    rJs["error_msg"] = "Seccessed";
+    rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
 }
 
@@ -49,7 +49,7 @@ void setNetwork(request &req, response &res) {
         int status = body["status"];
         if (Network::SetNetwork(sInterfaceId, address, netmask, gateway, status)) {
             rJs["error_code"] = "00";
-            rJs["error_msg"] = "Seccessed";
+            rJs["error_msg"] = "Okay";
             res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
             return;
         }

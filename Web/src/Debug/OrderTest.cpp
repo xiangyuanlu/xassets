@@ -82,7 +82,7 @@ void setRetParam(response& res, int err) {
     switch (err) {
         case 0:
             js["error_code"] = "00";
-            js["error_msg"] = "Seccessed";
+            js["error_msg"] = "Okay";
             break;
         case -1:
             js["error_code"] = "99";
@@ -154,7 +154,7 @@ void handleOrderAutoAddr(request& req, response& res) {
     }
 
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -194,7 +194,7 @@ void handleOrderULen(request& req, response& res) {
     }
 
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -222,7 +222,7 @@ void handleOrderESN(request& req, response& res) {
 
     }
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -265,7 +265,7 @@ void handleOrderInsMode(request& req, response& res) {
         }
     }
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -290,7 +290,7 @@ void handleOrderETag(request& req, response& res) {
 
     js["data"] = data;
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -316,7 +316,7 @@ void handleOrderLED(request& req, response& res) {
     }
 
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -342,7 +342,7 @@ void handleOrderTopLED(request& req, response& res) {
     }
 
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -392,7 +392,7 @@ void handleOrderReadTH(request& req, response& res) {
 
     js["data"] = data;
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -424,7 +424,7 @@ void handleOrderCali(request& req, response& res) {
 
     js["data"] = data;
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
@@ -458,7 +458,7 @@ void handleOrderAddr(request& req, response& res) {
         }
     }
     js["error_code"] = "00";
-    js["error_msg"] = "Seccessed";
+    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 

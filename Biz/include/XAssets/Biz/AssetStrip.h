@@ -54,7 +54,7 @@ class AssetStrip : public Transaction {
              const string& addr);
 
   int UpdateAsset(const string& rid);
-  int UpdateAsset(const string& rid, int insMOd);
+  int UpdateAsset(const string& rid, int insMOd, int retry, const string nPrefix);
 
   int Upgrade(int state);
 
@@ -75,6 +75,7 @@ class AssetStrip : public Transaction {
   string name;
   string version;
   string insMod;  // instal mode
+  string self_status;
   shared_ptr<transfer::Channel> channel;
 
   int collection = -1;  // 0 collect 1,stop
@@ -108,6 +109,8 @@ class AssetStrip : public Transaction {
   void AddTelemetry(string parentId);
   void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);
+
+  void QuerySelfStatus();
 };
 }  // namespace biz
 }  // namespace xassets

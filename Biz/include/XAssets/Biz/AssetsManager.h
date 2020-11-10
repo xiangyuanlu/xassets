@@ -37,7 +37,7 @@ class AssetsManager {
   int DeleteStrips(const vector<string>& strips);
 
   int UpdateAssetID(const string& rid);
-  int UpdateAssetID(const string& esn, const string& rid, int indMOd);
+  int UpdateAssetID(const string& esn, const string& rid, int indMOd, int retry, const string nPrefix);
   bool CheckPairChannel(const string& com1, const string& com2);
 
   shared_ptr<Channel> GetPairChannel(const string& com1, const string& com2);

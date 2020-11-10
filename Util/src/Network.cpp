@@ -219,6 +219,9 @@ namespace xassets {
                 content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
 
                 Exec::Run("echo \"" + content + "\" > /etc/network/interfaces_bond");
+                if (GetBondStatus()) {
+                    Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
+                }
             } else {
                 //修改对应文件内容
                 string interface = "/etc/network/interfaces_normal";
@@ -254,6 +257,9 @@ namespace xassets {
                 addNetString("eth1");
 
                 Exec::Run("echo \"" + content + "\" > " + interface);
+                if (!GetBondStatus()) {
+                    Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
+                }
             }
 
 

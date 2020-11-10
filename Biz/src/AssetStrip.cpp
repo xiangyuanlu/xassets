@@ -80,12 +80,13 @@ json AssetStrip::ToJson() {
   j["esn"] = esn;
   j["rid"] = rid;
   j["name"] = name;
+  j["retry"] = tryCnt;
   j["protocol_v"] = "V" + version;
   j["primary_port"] = std::get<0>(portInfo);
   j["standby_port"] = std::get<1>(portInfo);
   j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
-  j["comm_status"] = timeout > 3 ? 1 : 0;
+  j["comm_status"] = timeout > 5 ? 1 : 0;
   j["collect_status"] = collection;
   j["instal_mode"] = insMod == "U" ? "上安装" : "下安装";
   std::stringstream ss;
@@ -108,10 +109,10 @@ json AssetStrip::JsonDetial() {
   jsBase["u_length"] = UNum;
 
   json jsDevice;
-  jsDevice["comm_status"] = 0;
+  jsDevice["comm_status"] = timeout > 5 ? 1 : 0;
   jsDevice["signal"] = 0;
   jsDevice["power_status"] = 0;
-  jsDevice["self_status"] = 0;
+  jsDevice["self_status"] = self_status;
   jsDevice["red_status"] = 0;
   jsDevice["blue_status"] = 0;
   jsDevice["green_status"] = 0;
@@ -201,7 +202,7 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
 }
 
 bool AssetStrip::Match(int sts, const string& id) {
-  int s = timeout > 3 ? 1 : 0;
+  int s = timeout > 5 ? 1 : 0;
   if (sts >= 0 && sts != s) {
     return false;
   }
@@ -237,9 +238,13 @@ int AssetStrip::UpdateAsset(const string& rid) {
   return 0;
 }
 
-int AssetStrip::UpdateAsset(const string& rid, int insMOd) {
+int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry, const string nPrefix) {
   auto rc = UpdateAsset(rid);
   if (rc != 0) return rc;
+
+  name = nPrefix + to_string(addr);
+  tryCnt = retry;
+  ConfigStrip::GetInstance().UpdateStrip(addr, name, tryCnt);
 
   char args[4] = {0};
   args[0] = 0x00;
@@ -560,6 +565,7 @@ int AssetStrip::DO() {
           }
           Invalidate();
         }
+        QuerySelfStatus();
       }
 
     } break;
@@ -570,5 +576,28 @@ int AssetStrip::DO() {
 
   return rc;
 }
+
+void AssetStrip::QuerySelfStatus() {
+    auto pc = dynamic_pointer_cast<PairChannel>(channel);
+    auto resp = pc->Query(addr, 02, 0x140, 8);
+    if (resp != nullptr) {
+        self_status = "";
+        for (int index = 0; index < 8; index++) {
+            if (resp->GetBit(index)) {
+                if (self_status.size() == 0) {
+                    self_status += "告警";
+                }
+                self_status += index == 0 ? "，通信异常" : "";
+                self_status += index == 1 ? "，U位不匹配，" : "";
+                self_status += index == 2 ? "，温度异常" : "";
+                self_status += index == 3 ? "，EIC异常" : "";
+            }
+        }
+        if (self_status.size() == 0) {
+            self_status = "正常";
+        }
+    }
+}
+
 }  // namespace biz
 }  // namespace xassets

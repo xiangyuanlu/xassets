@@ -39,6 +39,13 @@ int ConfigStrip::StripAddress(int index) {
   }
   return 0;
 }
+int ConfigStrip::StripTrycnt(int index) {
+    auto pNode = nodeYml["strips"][index];
+    if (pNode) {
+        return pNode["retry"].as<int>();
+    }
+    return 0;
+}
 string ConfigStrip::StripESN(int index) {
   auto pNode = nodeYml["strips"][index];
   if (pNode) {
@@ -97,7 +104,6 @@ int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
                              string version) {
   if (index <= 0) return 0;
   index--;
-  bool changed = false;
   auto pNode = nodeYml["strips"];
 
   auto idxO = pNode[index]["id"].as<int>();
@@ -123,6 +129,31 @@ int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
   }
   Save();
   return 0;
+}
+
+int ConfigStrip::UpdateStrip(int index, string name, int tryCnt) {
+    if (index <= 0) return 0;
+    index--;
+    auto pNode = nodeYml["strips"];
+
+    auto idxO = pNode[index]["id"].as<int>();
+    if (idxO <= 0) {
+        pNode[index]["id"] = index + 1;
+        FileChange();
+    }
+
+    auto nameO = pNode[index]["name"].as<string>();
+    if (nameO != name) {
+        pNode[index]["name"] = name;
+        FileChange();
+    }
+    auto retryO = pNode[index]["tryCnt"].as<int>();
+    if (retryO != tryCnt) {
+        pNode[index]["tryCnt"] = tryCnt;
+        FileChange();
+    }
+    Save();
+    return 0;
 }
 
 int ConfigStrip::DeleteStrip(int index) {

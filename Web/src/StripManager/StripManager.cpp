@@ -137,8 +137,10 @@ void handleStripUpdate(request& req, response& res) {
   string rid = jsReq["id"].get<string>();
   string ens = jsReq["esn"].get<string>();
   int insMod = jsReq["install_mode"].get<int>();
+  int retry = jsReq["retry"].get<int>();
+  string namePrefix = jsReq["name_prefix"].get<string>();
   auto& mng = AssetsManager::GetInstance();
-  int rc = mng.UpdateAssetID(ens, rid, insMod);
+  int rc = mng.UpdateAssetID(ens, rid, insMod, retry, namePrefix);
   json js;
   if (rc == 0) {
     js["error_code"] = "00";

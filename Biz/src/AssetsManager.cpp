@@ -61,11 +61,11 @@ AssetsManager::AssetsManager() {
     string name = cfgStrip.StripName(i);
     string ver = cfgStrip.StripVersion(i);
     string insMod = cfgStrip.StripInsMod(i);
-
+    int tryCnt = cfgStrip.StripTrycnt(i);
     shared_ptr<Channel> chan = mapChannel[pair];
 
     auto strip =
-        make_shared<AssetStrip>(id, addr, 3, esn, name, ver, insMod, chan);
+        make_shared<AssetStrip>(id, addr, tryCnt, esn, name, ver, insMod, chan);
     // EnableCollect(chan, strip, true);
     strip->Collection(true);
     mapStripID[chan->ID() + ":" + std::to_string(addr)] = strip;
@@ -270,7 +270,7 @@ int AssetsManager::UpdateAssetID(const string& rid) {
 }
 
 int AssetsManager::UpdateAssetID(const string& esn, const string& rid,
-                                 int indMOd) {
+                                 int indMOd, int retry, const string nPrefix) {
   shared_ptr<AssetStrip> strip = nullptr;
   {
     std::unique_lock<mutex> lk(mtxStrip);
@@ -284,7 +284,7 @@ int AssetsManager::UpdateAssetID(const string& esn, const string& rid,
   }
   if (strip == nullptr) return -1;
 
-  return strip->UpdateAsset(rid, indMOd);
+  return strip->UpdateAsset(rid, indMOd, retry, nPrefix);
 }
 
 bool AssetsManager::CheckPairChannel(const string& com1, const string& com2) {

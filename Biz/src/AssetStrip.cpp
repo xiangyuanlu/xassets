@@ -214,16 +214,16 @@ bool AssetStrip::Match(int sts, const string& id) {
 }
 
 int AssetStrip::UpdateAsset(const string& rid) {
-  string tempStr = rid;
-  while (tempStr.size() < 20) {
-      tempStr += "0";
-  }
-  auto txtBuf = tempStr.c_str();
+  auto txtBuf = rid.c_str();
 
   int len = 20;
   char buffer[len];
   for (int i = 0; i < len; i++) {
-    buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
+    if (i >= rid.size()) {
+      buffer[i] = '\0';
+    } else {
+      buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
+    }
   }
   auto req =
       channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);

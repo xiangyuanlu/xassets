@@ -13,11 +13,10 @@ using namespace xassets::util;
 void getNetwork(request &req, response &res) {
     json rJs;
     json data;
-    bool bRet = false;
     auto GetNetConfig = [&](const string &name) {
         json ethJs;
         ethJs["name"] = name;
-        Network::CheckFile(name.c_str());
+        //Network::CheckFile(name.c_str());
         auto network = Network::GetNetWorkByName(name.c_str());
 
         ethJs["ip"] = std::get<0>(network);

@@ -7,7 +7,7 @@ namespace biz {
 
 int MetricQueue::AddMetric(shared_ptr<Metric> m) {
   std::unique_lock<mutex> lk(mtxMetrics);
-  if (lstMetrics.size() > 32) {
+  if (lstMetrics.size() > 1024) {
     lstMetrics.pop_front();
   }
   lstMetrics.push_back(m);

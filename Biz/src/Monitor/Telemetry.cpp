@@ -30,7 +30,11 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
   js["data_source"] = "0";
   js["event_rules"] = json::array();
   js["id"] = id;
-  js["precision"] = "2";
+  js["precision"] = "";
+  if (vType == "float") {
+    js["precision"] = "2";
+  }
+
   js["unit"] = unit;
   js["value_type"] = vType;
   //  "access": "rw",

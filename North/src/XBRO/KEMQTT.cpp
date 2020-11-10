@@ -107,11 +107,12 @@ void KEMQTT::MetricPublish() {
     for (auto m : metrics) {
       auto vp = vb.add_valpkgs();
 
+      // std::cout << m->ID() << "," << m->State() << "," << m->ValueTxt()
+      //           << std::endl;
       vp->set_resource_id(m->ID());
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
-      //  vp->set_val(0.1f);
-      vp->set_value("12.3");
+      vp->set_value(m->ValueTxt());
     }
 
     auto size = vb.ByteSize();

@@ -42,7 +42,7 @@ int ConfigStrip::StripAddress(int index) {
 int ConfigStrip::StripTrycnt(int index) {
     auto pNode = nodeYml["strips"][index];
     if (pNode) {
-        return pNode["retry"].as<int>();
+        return pNode["tryCnt"].as<int>();
     }
     return 0;
 }

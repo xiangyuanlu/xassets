@@ -64,6 +64,28 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esn, string name,
   AddTelemetry("1_10_0", "内置温度(上)", "float", "V", [&] { return nullptr; });
   AddTelemetry("1_11_0", "内置温度(中)", "float", "V", [&] { return nullptr; });
   AddTelemetry("1_12_0", "内置温度(下)", "float", "V", [&] { return nullptr; });
+
+  AddTelemetry("1_16_0 ", "U位高度", "int", "", [&]() -> shared_ptr<Metric> {
+    return make_shared<Metric>(EnvTxt(UNum));
+  });
+
+  //AddTelemetry("1_101_0 ", "软件版本号", "string", "", [&]() -> shared_ptr<Metric> {
+  //  return make_shared<Metric>(EnvTxt(version));
+  //});
+
+//  AddTelemetry("2_10_0 ", "主控盒故障状态", "int", "", [&]() -> shared_ptr<Metric> {
+//    return make_shared<Metric>(EnvTxt(UNum));
+//  });
+  AddTelemetry("2_11_0 ", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
+    stripType = 0;
+    return make_shared<Metric>(EnvTxt(stripType));
+  });
+
+  AddTelemetry("2_12_0 ", "地址", "int", "", [&]() -> shared_ptr<Metric> {
+    stripType = 0;
+    return make_shared<Metric>(EnvTxt(addr));
+  });
+
 }
 void AssetStrip::Dispose() {
   collection = 1;

@@ -475,8 +475,7 @@ int AssetStrip::UpdateAsset(const string& rid) {
   }
   auto txtBuf = tempStr.c_str();
 
- 
-  int len = 20;
+   int len = 20;
   char buffer[len];
   for (int i = 0; i < len; i++) {
     if (i >= rid.size()) {

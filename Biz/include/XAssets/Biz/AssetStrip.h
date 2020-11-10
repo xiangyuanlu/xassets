@@ -68,6 +68,7 @@ class AssetStrip : public Transaction {
   int index;
   int addr;
   int tryCnt;
+  int stripType;
   string esn;  // strip id
   string rid;  // assets id
   string cid;  // id in cmdb

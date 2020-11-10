@@ -70,7 +70,7 @@ namespace xassets {
             }
         }
 
-        tuple<string, string, string, string> Network::GetNetWorkByName(const string &network_name) {
+        tuple<string, string, string, string> Network::GetNetWorkByName1(const string &network_name) {
             string interface = "/etc/network/interfaces_normal";
             if (network_name == "bond0") {
                 interface = "/etc/network/interfaces_bond";
@@ -78,30 +78,30 @@ namespace xassets {
 
             string address, netmask, gateway, hwaddress;
             string result = Exec::Run("cat " + interface);
-            vector <string> vctResult = UtilString::splitString(result, "auto ");
+            vector<string> vctResult = UtilString::splitString(result, "auto ");
             for (int i = 0; i < vctResult.size(); i++) {
                 string tempString = vctResult[i];
                 if (tempString.find(network_name) == string::npos) {
                     continue;
                 }
                 //查找到对应的interface
-                std::vector <string> vctSrc = UtilString::splitString(tempString, "\n");
+                std::vector<string> vctSrc = UtilString::splitString(tempString, "\n");
                 for (int j = 0; j < vctSrc.size(); j++) {
                     tempString = vctSrc[j];
                     if (tempString.at(0) == '#') {
                         continue;
                     }
                     if (tempString.find("address") != string::npos && tempString.find("hwaddress") == string::npos) {
-                        address = tempString.substr(tempString.rfind(" ")+1);
+                        address = tempString.substr(tempString.rfind(" ") + 1);
                     }
                     if (tempString.find("netmask") != string::npos) {
-                        netmask = tempString.substr(tempString.rfind(" ")+1);
+                        netmask = tempString.substr(tempString.rfind(" ") + 1);
                     }
                     if (tempString.find("gateway") != string::npos) {
-                        gateway = tempString.substr(tempString.rfind(" ")+1);
+                        gateway = tempString.substr(tempString.rfind(" ") + 1);
                     }
                     if (tempString.find("hwaddress") != string::npos) {
-                        hwaddress = tempString.substr(tempString.rfind(" ")+1);
+                        hwaddress = tempString.substr(tempString.rfind(" ") + 1);
                     }
                 }
                 break;
@@ -121,61 +121,144 @@ namespace xassets {
             return {address, netmask, gateway, hwaddress};
         }
 
-        bool Network::SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway, int status) {
-            int cur_status = GetBondStatus();
-            string interface = cur_status == 0 ?  "/etc/network/interfaces_normal" : "/etc/network/interfaces_bond";
-
-            //修改对应文件内容
-            string newContent = "";
-            string result = Exec::Run("cat " + interface);
-            vector <string> vctResult = UtilString::splitString(result, "auto ");
-            for (int i = 0; i < vctResult.size(); i++) {
-                string tempString = vctResult[i];
-                //查找到对应的interface，并写入新的内容
-                std::vector <string> vctSrc = UtilString::splitString(tempString, "\n");
-                if (tempString.find(name) != string::npos) {
-                    string ethString = "auto " + name + "\n";
-                    ethString += "iface " + name + " inet static\n";
-                    ethString += "address " + ip + "\n";
-
-                    if (mask.size() == 0) {
-                        ethString += "#netmask\n";
-                    } else {
-                        ethString += "netmask " + mask + "\n";
-                    }
-
-                    if (gateway.size() == 0) {  //网关为空
-                        ethString += "";
-                    } else {
-                        ethString += "gateway " + gateway;
-                    }
-
-                    newContent += ethString;
-                    if (i != (vctResult.size() - 1)) {
-                        newContent += "\n";
-                    }
-                } else {  //将其他内容保留下来
-                    if (tempString.find("iface") !=
-                        string::npos) {  //网口属性的，都要加上auto前缀
-                        newContent += "auto " + tempString;
-                    } else {
-                        newContent += tempString;
-                    }
-                    if (i != (vctResult.size() - 1)) {
-                        newContent += "\n";
-                    }
+        string Network::GetIpByName(const string &network_name) {
+            json ipInfo = json::parse(Exec::Run("ip -j addr"));
+            if (!ipInfo.is_array()) {
+                return "";
+            }
+            for (auto it : ipInfo) {
+                if (!it.contains("ifname")) {
                     continue;
                 }
+                string name = it["ifname"];
+                if (name.compare(network_name) != 0) {
+                    continue;
+                }
+
+                if (!it.contains("addr_info") || !it["addr_info"].is_array() || it["addr_info"].size() == 0) {
+                    continue;
+                }
+                return it["addr_info"][0]["local"].get<string>();
+            }
+            return "";
+        }
+
+        string Network::GetMaskByName(const string &network_name) {
+            json ipInfo = json::parse(Exec::Run("ip -j addr"));
+            if (!ipInfo.is_array()) {
+                return "";
+            }
+            for (auto it : ipInfo) {
+                if (!it.contains("ifname")) {
+                    continue;
+                }
+                string name = it["ifname"];
+                if (name.compare(network_name) != 0) {
+                    continue;
+                }
+                if (!it.contains("addr_info") || !it["addr_info"].is_array() || it["addr_info"].size() == 0) {
+                    continue;
+                }
+                unsigned int prefixlen = it["addr_info"][0]["prefixlen"];
+                int mask = 0xffffffff << (32 - prefixlen);
+                char temp[20] = {0};
+                sprintf(temp, "%d.%d.%d.%d", (mask >> 24) & 0xff, (mask >> 16) & 0xff, (mask >> 8) & 0xff, mask & 0xff);
+
+                return temp;
+            }
+            return "";
+        }
+
+        string Network::GetGatewayName(const string &network_name) {
+            json ipInfo = json::parse(Exec::Run("ip -j route"));
+            if (!ipInfo.is_array()) {
+                return "";
+            }
+            for (auto it : ipInfo) {
+                if (!it.contains("dev") || !it.contains("gateway")) {
+                    continue;
+                }
+
+                string name = it["dev"];
+                if (name.compare(network_name) != 0) {
+                    continue;
+                }
+
+                return it["gateway"].get<string>();
+            }
+            return "";
+        }
+
+        string Network::GetMacByName(const string &network_name) {
+            json ipInfo = json::parse(Exec::Run("ip -j addr"));
+            if (!ipInfo.is_array()) {
+                return "";
+            }
+            for (auto it : ipInfo) {
+                if (!it.contains("ifname") || it["ifname"].get<string>().compare(network_name) != 0 || !it.contains("address")) {
+                    continue;
+                }
+                return it["address"];
+            }
+            return "";
+        }
+
+        tuple<string, string, string, string> Network::GetNetWorkByName(const string &network_name) {
+            return {GetIpByName(network_name), GetMaskByName(network_name), GetGatewayName(network_name), GetMacByName(network_name)};
+        }
+
+        bool Network::SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway, int status) {
+            if (name == "bond0") {
+                string interface = "/etc/network/interfaces_bond";
+                //根据参数生成内容并写入文件
+                string content = "# interface file auto-generated by buildroot\n\nauto lo\n";
+                content += "iface lo inet loopback\n\nauto bond0\niface bond0 inet static\n";
+                content += "address " + ip + "\n";
+                content += "netmask " + mask + "\n";
+                content += "gateway " + gateway + "\n";
+                content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
+
+                Exec::Run("echo \"" + content + "\" > /etc/network/interfaces_bond");
+            } else {
+                //修改对应文件内容
+                string interface = "/etc/network/interfaces_normal";
+                string content = "# interface file auto-generated by buildroot\n\nauto lo\niface lo inet loopback\n\n";
+                auto addNetString = [&] (const string& net) {
+                    string t_ip = ip;
+                    string t_maks = mask;
+                    string t_gateway = gateway;
+                    if (net != name) {
+                        t_ip = GetIpByName(net);
+                        t_maks = GetMaskByName(net);
+                        t_gateway = GetGatewayName(net);
+                    }
+                    if (t_ip.size() > 0) {
+                        content += "address " + t_ip + "\n";
+                    } else {
+                        content += "#address " + t_ip + "\n";
+                    }
+                    if (t_maks.size() > 0) {
+                        content += "netmask " + t_maks + "\n";
+                    } else {
+                        content += "#netmask " + t_maks + "\n";
+                    }
+                    if (t_gateway.size() > 0) {
+                        content += "gateway " + t_gateway + "\n\n";
+                    } else {
+                        content += "#gateway " + t_gateway + "\n\n";
+                    }
+                };
+                content += "auto eth0\niface eth0 inet static\n";
+                addNetString("eth0");
+                content += "auto eth1\niface eth1 inet static\n";
+                addNetString("eth1");
+
+                Exec::Run("echo \"" + content + "\" > " + interface);
             }
 
-            if (newContent.size() == 0) {
-                return false;
-            }
-            // write new interface content to /etc/network/interfaces
-            Exec::Run("echo \"" + newContent + "\" > " + interface);
 
-            if (status == cur_status) {//不切换绑定状态，直接修改ip
-                string result =  Exec::Run("ifconfig " + name);
+            if (status == GetBondStatus()) {//不切换绑定状态，直接修改ip
+                string result = Exec::Run("ifconfig " + name);
                 if (result.find("Device not found") != string::npos) {
                     return false;
                 }
@@ -211,7 +294,7 @@ namespace xassets {
         }
 
         bool Network::SetBondStatus(int status) {
-            auto checkFile = [&](const string& srcPath, const string& dstPath) {
+            auto checkFile = [&](const string &srcPath, const string &dstPath) {
                 if (access(dstPath.c_str(), F_OK) != 0) {
                     auto fs = cmrc::misc::get_filesystem();
                     auto cfgMisc = fs.open(srcPath.c_str());

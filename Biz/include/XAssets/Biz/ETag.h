@@ -1,8 +1,15 @@
 
 #pragma once
-
 #include <cinatra/nlohmann_json.hpp>
 #include <ctime>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <string>
+
+#include "XAssets/Biz/Monitor/Telemetry.h"
 using namespace std;
 
 using json = nlohmann::json;
@@ -12,7 +19,7 @@ namespace biz {
 
 class ETag {
  public:
-  ETag(int index);
+  ETag(string pid, int index);
 
  public:
   json ToJson();
@@ -26,11 +33,20 @@ class ETag {
   static const string UStatus[];
   time_t updateTime = 0;
   int index;
-  string tID;
+  string parentID;
+  string cid;  // cmdb id
+  string tID;  // tag id
   int hasEic = 0;
   int uNum = 0;
   int uStat = 0;
-  uint16_t ledSts=0;
+  uint16_t ledSts = 0;
+  map<string, shared_ptr<Telemetry>> mpTelemetry;
+
+ private:
+  int Invalidate();
+  void AddTelemetry();
+  void AddTelemetry(string id, string name, string vtype, string unit,
+                    function<shared_ptr<Metric>()> getter);
 };
 }  // namespace biz
 }  // namespace xassets

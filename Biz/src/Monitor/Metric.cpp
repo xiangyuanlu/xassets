@@ -4,9 +4,12 @@
 namespace xassets {
 namespace biz {
 
-Metric::Metric(string val) { time = std::time(nullptr); }
+Metric::Metric(string val) : state(1), valueTxt(val) {
+  time = std::time(nullptr);
+}
+Metric::Metric(int state) : state(state) { time = std::time(nullptr); }
 string Metric::ID() { return id; }
-float Metric::ValueFloat() { return 0.1f; }
+
 string Metric::ValueTxt() { return valueTxt; }
 int Metric::State() { return state; }
 uint Metric::Time() { return time; }

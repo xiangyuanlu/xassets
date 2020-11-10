@@ -16,6 +16,7 @@ namespace biz {
 class MetricManager {
   friend class Telemetry;
   friend class AssetStrip;
+  friend class ETag;
 
  private:
   MetricManager();

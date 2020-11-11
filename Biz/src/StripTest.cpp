@@ -403,16 +403,60 @@ namespace xassets {
             buf[1] = 0x02;
             buf[2] = u_pos;
             int i_arr[4] = {0, 240, 480, 720};
+            int cur_len = 0;
             for (int i=0; i<4; i++) {
                 buf[3] = i_arr[i] >> 8;
                 buf[4] = i_arr[i] & 0xff;
-                //auto res = channel->Set(addr_old, 0x43, const_cast<char*>(buf), 4);
-                //if (res == nullptr) {
-                //    return -2;
-                //}
+                auto res = channel->Set(addr, 0x43, const_cast<char*>(buf), 5);
+                if (res == nullptr) {
+                    return -2;
+                }
+                int tag_pos = res->GetBit(1);
+                int total_len = res->GetUint16(2);
+                cur_len += res->GetUint16(3);
+                info += res->GetString(8);
+                if (total_len <= cur_len) {
+                    break;
+                }
             }
+            return 0;
+        }
 
+        int StripTest::SetUserTag(const string& master, const string& slave, int addr, int u_pos, string& info) {
+            if (!CheckPort(master, slave)) return -1;
 
+            auto txtBuf = info.c_str();
+            int dataLen = info.size();
+            char buf[255] = {0};
+            int index = 0;
+            int i_arr[4] = {0, 240, 480, 720};
+            while (index < dataLen) {
+                int sendLen = dataLen - index < 240 ? dataLen - index : 240;
+                string temp = info.substr(index, sendLen);
+                memcpy(buf + 9, txtBuf + index, sendLen);
+
+                buf[0] = sendLen + 8;
+                buf[1] = 0x03;
+                buf[2] = u_pos;
+                int i = index/240;
+                int dOffset = i_arr[i];
+                if (i_arr[i] != index) {
+                    dOffset = i_arr[i+1];
+                }
+                buf[3] = dOffset >> 8;
+                buf[4] = dOffset & 0xff;
+                buf[5] = dataLen >> 8;
+                buf[6] = dataLen & 0xff;
+                buf[7] = sendLen >> 8;
+                buf[8] = sendLen & 0xff;
+
+                auto res = channel->Set(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
+                if (res == nullptr) {
+                    return -2;
+                }
+                index += sendLen;
+            }
+            return 0;
         }
     }  // namespace biz
 }  // namespace xassets

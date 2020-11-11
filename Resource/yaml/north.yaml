@@ -14,4 +14,4 @@ Http:
   - { user: admin, psw: 123456 }
 
 SDK:
-  - { ip: "", port: "" }
+  - { ip: "192.168.2.75", port: "6700" }

@@ -17,7 +17,7 @@ class Response {
   int GetUint16(int index);
   int GetBit(int index);
   string GetString();
-
+  string GetString(int index);
  private:
   char* frame;
   int length;

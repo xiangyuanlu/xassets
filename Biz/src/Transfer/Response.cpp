@@ -49,7 +49,16 @@ string Response::GetString() {
   }
   return string(frame + 3, frame[2]);
 }
-
+string Response::GetString(int index) {
+    if ((frame[1] & 0x80) != 0) return "";
+    frame[3 + frame[2]] = '\0';
+    int cnt = GetUint16(3);
+    for (int i = 0; i < cnt; i++) {
+        char t = frame[3 + index + i];
+        frame[3 + index + i ] = t & 0x7f;
+    }
+    return string(frame + 3 + index, cnt);
+}
 int Response::GetBit(int index) {
   if ((frame[1] & 0x80) != 0) return -1;
 

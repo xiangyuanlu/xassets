@@ -340,6 +340,7 @@ json AssetStrip::ToJson() {
   std::stringstream ss;
   ss << std::put_time(std::localtime(&timeUpdate), "%H:%M:%S");
   j["time"] = ss.str();  // std::time(nullptr);
+
   return j;
 }
 
@@ -413,7 +414,7 @@ int AssetStrip::Collection(bool enable) {
     }
     collection = sts;
     if (collection != 0) {
-      for (int i = 0; i < sizeof(envChg); i++) {
+      for (int i = 0; i < 12; i++) {
         envChg[i] = 0xffff;
       }
 
@@ -830,7 +831,7 @@ int AssetStrip::DO() {
   }
 
   if (timeout == tryCnt + 1) {
-    for (int i = 0; i < sizeof(envChg); i++) {
+    for (int i = 0; i < 12; i++) {
       envChg[i] = 0xffff;
     }
     Invalidate();

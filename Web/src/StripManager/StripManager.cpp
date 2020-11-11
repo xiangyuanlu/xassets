@@ -53,7 +53,7 @@ void handleStrip(request& req, response& res) {
     int failNum = 0;
     for (auto addr = addrStart; addr <= addrEnd; addr++) {
       auto rc = assetsMng.AddStrip(
-          com1, com2, addr, name + std::to_string(addr - addrStart + 1), "");
+          com1, com2, addr, name + std::to_string(addr), "");// - addrStart + 1
       if (rc == 0) {
         okNUm++;
       } else {

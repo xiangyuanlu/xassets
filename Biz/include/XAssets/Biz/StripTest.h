@@ -43,6 +43,7 @@ namespace xassets {
             void handleTimeOut();
 
             int ReadUserTag(const string& master, const string& slave, int addr, int u_pos, string& info);
+            int SetUserTag(const string& master, const string& slave, int addr, int u_pos, string& info);
         private:
             shared_ptr<transfer::Channel> channel;
             string port1;

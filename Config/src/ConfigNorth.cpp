@@ -47,39 +47,6 @@ std::tuple<string, string, string, string> ConfigNorth::GetMqtt(int index) {
   }
   return {"", "", "", ""};
 }
-void ConfigNorth::GetMqtt(string& ip, int& port, string& sys_name,
-                          string& sys_id) {
-  auto pNode = nodeYml["Mqtt"][0];
-  if (pNode) {
-    ip = pNode["ip"].as<string>();
-    sys_name = pNode["name"].as<string>();
-    sys_id = pNode["id"].as<string>();
-    if (sys_id == "") {
-      sys_id = getUUID();
-      pNode["id"] = sys_id;
-      FileChange();
-      Save();
-    }
-    port = pNode["port"].as<int>();
-  }
-}
-
-void ConfigNorth::GetNextMqtt(int index, string& ip, int& port,
-                              string& sys_name, string& sys_id) {
-  auto pNode = nodeYml["Mqtt"][index];
-  if (pNode) {
-    ip = pNode["ip"].as<string>();
-    sys_name = pNode["name"].as<string>();
-    sys_id = pNode["id"].as<string>();
-    if (sys_id == "") {
-      sys_id = getUUID();
-      pNode["id"] = sys_id;
-      FileChange();
-      Save();
-    }
-    port = pNode["port"].as<int>();
-  }
-}
 
 void ConfigNorth::GetHttp(string& user, string& password) {
   auto pNode = nodeYml["Http"][0];
@@ -91,9 +58,12 @@ void ConfigNorth::GetHttp(string& user, string& password) {
 
 void ConfigNorth::ConfigNorth::GetSDK(string& ip, int& port) {
   auto pNode = nodeYml["SDK"][0];
-  if (pNode) {
+  if (pNode.IsDefined()) {
     ip = pNode["ip"].as<string>();
     port = pNode["port"].as<int>();
+  } else {
+    ip = "";
+    port = 0;
   }
 }
 
@@ -112,7 +82,7 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
 
 bool ConfigNorth::SetHttp(const string& user, const string& password) {
   auto pNode = nodeYml["Http"][0];
-  if (pNode) {
+  if (pNode.IsDefined()) {
     pNode["user"] = user;
     pNode["psw"] = password;
     FileChange();

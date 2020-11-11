@@ -295,13 +295,14 @@ void handleNorth(request &req, response &res) {
         switch (protocol) {
             case 1://Mqtt
             {
-                string ip, sys_name, sys_id;
+                //string ip, sys_name, sys_id;
                 int port = 0;
-                north.GetMqtt(ip, port, sys_name, sys_id);
-                data["ip"] = ip;
-                data["port"] = port;
-                data["sys_name"] = sys_name;
-                data["sys_id"] = sys_id;
+                auto mqtt = north.GetMqtt(0);
+                //north.GetMqtt(ip, port, sys_name, sys_id);
+                data["ip"] = std::get<0>(mqtt);
+                data["port"] = std::get<1>(mqtt);
+                data["sys_name"] = std::get<2>(mqtt);
+                data["sys_id"] = std::get<3>(mqtt);
                 break;
             }
             case 2://Http

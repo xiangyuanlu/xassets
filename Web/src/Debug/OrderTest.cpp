@@ -467,7 +467,7 @@ void handleOrderAddr(request& req, response& res) {
 }
 
 
-void handleOrderUInfo(request& req, response& res) {
+void handleOrderStripInfo(request& req, response& res) {
     json js;
     string pPort, sPort, w_channel;
     getPortParam(req, pPort, sPort, w_channel);
@@ -517,6 +517,53 @@ void handleOrderUInfo(request& req, response& res) {
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
+void handleOrderTagInfo(request& req, response& res) {
+    json js;
+    string pPort, sPort, w_channel;
+    getPortParam(req, pPort, sPort, w_channel);
+    if ((pPort == "" && w_channel == "")) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    if (req.get_method() == method_name(GET)) {
+        int addr = getIntParam(req, "addr");
+        int u_pos = getIntParam(req, "u_pos");
+        //check param
+        if ((addr <=0 || addr > 254) || u_pos > 64 || u_pos <= 0) {
+            setRetParam(res, 99);
+            return;
+        }
+        string info;
+        int iRet = StripTest::GetInstance().ReadUserTag(pPort, sPort, addr, u_pos, info);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+        json data;
+        data["info"] = info;
+        js["data"] = data;
+    } else {
+        int addr = getIntParam(req, "addr");
+        int u_pos = getIntParam(req, "u_pos");
+        string info = getStringParam(req, "info");
+
+        //check param
+        if ((addr <=0 || addr > 254) || u_pos > 64 || u_pos <= 0 || info.size() <= 0 || info.size() >= 1024) {
+            setRetParam(res, 99);
+            return;
+        }
+        int iRet = StripTest::GetInstance().SetUserTag(pPort, sPort, addr, u_pos, info);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+    }
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
     server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
@@ -530,5 +577,6 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<GET>("/api/v1/order/read", handleOrderReadTH);
     server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali);
     server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr);
-    server->set_http_handler<GET, POST>("/api/v1/order/u_ifno", handleOrderUInfo);
+    server->set_http_handler<GET, POST>("/api/v1/order/s_info", handleOrderStripInfo);
+    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo);
 }

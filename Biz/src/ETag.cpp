@@ -47,9 +47,10 @@ ETag::ETag(string esn, string pid, int idx)
         }
 
         json js = json::parse(args);
-        if (js.is_null() == false) {
+        if (js.is_null()) {
           return 2;
         }
+
         auto tid = js["id"].get<string>();
         auto u_len = js["u_len"].get<int>();
         auto sts = js["status"].get<int>();

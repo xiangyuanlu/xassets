@@ -1,8 +1,8 @@
 #include <North/src/Protobuf/XLink.pb.h>
+#include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
 #include <spdlog/spdlog.h>
-
 namespace xassets {
 
 namespace north {
@@ -13,6 +13,8 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
   topicResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
+  topicSetMetric = "mrpc/request/" + SN + "/bizmod.DownSide/SetValue/";
+  topSetMetricResp = "mrpc/response/" + SN + "/bizmod.DownSide/SetValue/";
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
@@ -130,8 +132,9 @@ void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", host, port, regOK);
     if (!regOK) {
-      subscribe(NULL, topicReg.c_str(), 1);
+      subscribe(&midReg, topicReg.c_str(), 1);
     } else {
+      subscribe(&midSetMetric, (topicSetMetric + "#").c_str(), 0);
       if (tHandle == 0) {
         mq = MetricManager::GetInstance().AddMetricQueue();
         if (mq != nullptr) {
@@ -158,7 +161,7 @@ void KEMQTT::on_subscribe(int, int /*qos_count*/, const int* /*granted_qos*/) {}
 void KEMQTT::on_message(const struct mosquitto_message* msg) {
   SPDLOG_INFO("onmessage mid:{0} topic:{1}", msg->mid, msg->topic);
 
-  if (strcmp(msg->topic, topicReg.c_str()) == 0) {
+  if (strncmp(msg->topic, topicReg.c_str(), topicReg.size()) == 0) {
     xassets::RegisterResponse reg;
     reg.ParseFromArray(msg->payload, msg->payloadlen);
     token = reg.token();
@@ -167,6 +170,25 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     regOK = true;
 
     reconnect_async();
+  } else if (strncmp(msg->topic, topicSetMetric.c_str(),
+                     topicSetMetric.size()) == 0) {
+    xassets::Valpkg vp;
+    vp.ParseFromArray(msg->payload, msg->payloadlen);
+    auto rid = vp.resource_id();
+    auto sv = vp.value();
+    auto msgID = string(msg->topic + topicSetMetric.size());
+    SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
+
+    auto& mm = xassets::biz::MetricManager::GetInstance();
+
+    auto rc = mm.SetMetric(rid, sv);
+    char payload[] = {rc};
+    if (rc == 0) {
+      publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);
+    } else {
+      publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
+              0);
+    }
   }
 }
 }  // namespace north

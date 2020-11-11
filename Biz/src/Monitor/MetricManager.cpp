@@ -51,6 +51,13 @@ shared_ptr<MetricQueue> MetricManager::AddMetricQueue() {
   }
   return nullptr;
 }
+
+int MetricManager::SetMetric(const std::string& tid, const std::string& args) {
+  if (mpTelemetry.count(tid) > 0) {
+    return mpTelemetry[tid]->Write(args);
+  }
+  return 1;
+}
 }  // namespace biz
 
 }  // namespace xassets

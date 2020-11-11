@@ -22,8 +22,13 @@ class KEMQTT : public mosqpp::mosquittopp {
   pthread_t tHandle;
   shared_ptr<MetricQueue> mq;
   string topicReg;
+  int midReg;
   string topicPush;
   string topicResource;
+  string topicSetMetric;
+  int midSetMetric;
+
+  string topSetMetricResp;
   string password;
   bool regOK = false;
   string token;

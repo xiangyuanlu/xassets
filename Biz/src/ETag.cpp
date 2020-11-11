@@ -9,7 +9,7 @@ const string ETag::UStatus[] = {
 };
 ETag::ETag(string pid, int idx) : parentID(pid), index(idx) {
   cid = pid + "_" + std::to_string(idx + 1);
-  AddTelemetry();
+  // AddTelemetry();
   AddTelemetry("1", "标签Id号", "string", "", [&]() -> shared_ptr<Metric> {
     return make_shared<Metric>(tID);
   });
@@ -28,6 +28,15 @@ ETag::ETag(string pid, int idx) : parentID(pid), index(idx) {
     jsLed["blue"] = (ledSts >> 0) & 0x0f;
     return make_shared<Metric>(jsLed.dump());
   });
+
+  AddTelemetry(
+      "1", "自定义标签信息", "string", "",
+      [&]() -> shared_ptr<Metric> { return make_shared<Metric>("hello word"); },
+      [&](string args) -> int { return 0; });
+  AddTelemetry(
+      "2", "机柜信息", "string", "",
+      [&]() -> shared_ptr<Metric> { return nullptr; },
+      [&](string args) -> int { return 0; });
 }
 
 void ETag::AddTelemetry() {
@@ -42,8 +51,21 @@ void ETag::AddTelemetry(string id, string name, string vtype, string unit,
                         function<shared_ptr<Metric>()> getter) {
   auto idN = "2_10" + std::to_string(index + 1) + "_" + id;
   auto tid = parentID + "_" + idN;
-  auto telem =
-      std::make_shared<Telemetry>(cid, tid, idN, name, vtype, unit, getter);
+  auto telem = std::make_shared<Telemetry>(parentID, tid, idN, name, vtype,
+                                           unit, getter);
+
+  mpTelemetry[tid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+void ETag::AddTelemetry(string id, string name, string vtype, string unit,
+                        function<shared_ptr<Metric>()> getter,
+                        function<int(string)> setter) {
+  auto idN = "3_10" + std::to_string(index + 1) + "_" + id;
+  auto tid = parentID + "_" + idN;
+  auto telem = std::make_shared<Telemetry>(parentID, tid, idN, name, vtype,
+                                           unit, getter, setter);
 
   mpTelemetry[tid] = telem;
 

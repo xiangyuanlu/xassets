@@ -413,7 +413,7 @@ int AssetStrip::Collection(bool enable) {
     }
     collection = sts;
     if (collection != 0) {
-      for (int i = 0; i < sizeof(envChg); i++) {
+      for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
         envChg[i] = 0xffff;
       }
 
@@ -518,7 +518,7 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry,
   return 0;
 }
 
-int AssetStrip::SetCabInfo(int addr, const string& id, int uLen, int status) {
+int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   char args[10] = {0};
 
   auto idV = std::strtoll(id.c_str(), NULL, 16);
@@ -532,8 +532,8 @@ int AssetStrip::SetCabInfo(int addr, const string& id, int uLen, int status) {
   args[7] = (idV >> 8) & 0xff;
   args[8] = uLen;
   args[9] = status;
-  auto req =
-      channel->SetAsync(addr, 0x10, 0x300, 5, const_cast<char*>(args), 10);
+  auto req = channel->SetAsync(this->addr, 0x10, 0x300 + 5 * index, 5,
+                               const_cast<char*>(args), 10);
   if (req == nullptr) return -1;
 
   auto resp = req->Wait(500);
@@ -853,7 +853,7 @@ int AssetStrip::DO() {
   }
 
   if (timeout == tryCnt + 1) {
-    for (int i = 0; i < sizeof(envChg); i++) {
+    for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
       envChg[i] = 0xffff;
     }
     Invalidate();

@@ -1,6 +1,8 @@
 
+#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/ETag.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
+
 namespace xassets {
 namespace biz {
 
@@ -37,7 +39,23 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "2", "机柜信息", "string", "",
       [&]() -> shared_ptr<Metric> { return nullptr; },
-      [&](string args) -> int { return 0; });
+      [&](string args) -> int {
+        auto &am = xassets::biz::AssetsManager::GetInstance();
+        auto strip = am.GetStrip(stripESN);
+        if (strip == nullptr) {
+          return 1;
+        }
+
+        json js = json::parse(args);
+        if (js.is_null() == false) {
+          return 2;
+        }
+        auto tid = js["id"].get<string>();
+        auto u_len = js["u_len"].get<int>();
+        auto sts = js["status"].get<int>();
+
+        return strip->SetCabInfo(index, tid, u_len, sts);
+      });
 }
 
 void ETag::AddTelemetry() {

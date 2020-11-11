@@ -3,6 +3,7 @@
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Util/Time.h>
 #include <XAssets/Web/System/System.h>
+#include <XAssets/Util/Network.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -13,6 +14,7 @@ using namespace nlohmann;
 using namespace std;
 using namespace xassets::util;
 using namespace xassets::config;
+
 
 void handleSystem(request &req, response &res) {
     json rJs;
@@ -54,6 +56,9 @@ void handleSystem(request &req, response &res) {
             string cfPath = ConfigGlobal::GetInstance().CurrentDir();
             cfPath += "/config";
             Exec::Run("rm -rf " + cfPath);
+            //恢复网络设置
+            Network::ResetNetWork();
+
             //等待超时再重启
             auto rebootHandler = [&]() {
                 std::this_thread::sleep_for(

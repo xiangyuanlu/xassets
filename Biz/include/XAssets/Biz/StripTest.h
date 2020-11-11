@@ -32,6 +32,7 @@ namespace xassets {
             int SetLed(const string& master, const string& slave, int addr, int u_pos, char* status);
             int SetTopLed(const string& master, const string& slave, int addr, char* status);
 
+            int ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info);
             int SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status);
             int Cali(const string& master, const string& slave, int addr, int type, int pos, float& value);
 
@@ -40,6 +41,8 @@ namespace xassets {
             int ReadAddr(const string& master, const string& slave, int& addr);
             int SetAddr(const string& master, const string& slave, int addr_old, int addr_new);
             void handleTimeOut();
+
+            int ReadUserTag(const string& master, const string& slave, int addr, int u_pos, string& info);
         private:
             shared_ptr<transfer::Channel> channel;
             string port1;

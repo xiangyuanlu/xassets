@@ -23,6 +23,7 @@ namespace xassets {
             static bool SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway, int status);
             static int GetBondStatus();
             static bool SetBondStatus(int status);
+            static void ResetNetWork();
         };
     }  // namespace util
 }  // namespace xassets

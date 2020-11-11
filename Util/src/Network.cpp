@@ -331,5 +331,18 @@ namespace xassets {
             return true;
         }
 
+        void Network::ResetNetWork() {
+            Exec::Run("rm -rf /etc/network/interfaces_normal");
+            auto fs = cmrc::misc::get_filesystem();
+            auto cfgMisc = fs.open("misc/interfaces_normal");
+            int fd = open("/etc/network/interfaces_normal", O_RDWR | O_CREAT, 0660);
+            if (fd >= 0) {
+                int r = write(fd, cfgMisc.cbegin(), cfgMisc.size());
+                close(fd);
+            }
+            Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
+            return;
+        }
+
     }  // namespace util
 }  // namespace xassets

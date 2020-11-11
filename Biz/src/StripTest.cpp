@@ -346,6 +346,17 @@ namespace xassets {
             return 0;
         }
 
+        int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info) {
+            if (!CheckPort(master, slave)) return -1;
+            if (!CheckPort(master, slave)) return -1;
+            auto resp = channel->Query(addr, 03, 0x0300 + (u_pos - 1) * 5, 5);
+            if (resp == nullptr) {
+                return -2;
+            }
+            info = resp->GetString();
+            return 0;
+        }
+
         int StripTest::SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
             if (!CheckPort(master, slave)) return -1;
 
@@ -382,6 +393,26 @@ namespace xassets {
                 len += 10;
             }
             return 0;
+        }
+
+        int StripTest::ReadUserTag(const string& master, const string& slave, int addr, int u_pos, string& info) {
+            if (!CheckPort(master, slave)) return -1;
+
+            char buf[5] = {0};
+            buf[0] = 0x04;
+            buf[1] = 0x02;
+            buf[2] = u_pos;
+            int i_arr[4] = {0, 240, 480, 720};
+            for (int i=0; i<4; i++) {
+                buf[3] = i_arr[i] >> 8;
+                buf[4] = i_arr[i] & 0xff;
+                //auto res = channel->Set(addr_old, 0x43, const_cast<char*>(buf), 4);
+                //if (res == nullptr) {
+                //    return -2;
+                //}
+            }
+
+
         }
     }  // namespace biz
 }  // namespace xassets

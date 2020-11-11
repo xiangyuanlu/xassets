@@ -51,11 +51,19 @@ ETag::ETag(string esn, string pid, int idx)
           return 2;
         }
 
-        auto tid = js["id"].get<string>();
-        auto u_len = js["u_len"].get<int>();
-        auto sts = js["status"].get<int>();
+        int rc = 0;
 
-        return strip->SetCabInfo(index, tid, u_len, sts);
+        try {
+          auto tid = js["id"].get<string>();
+          auto u_len = js["u_len"].get<int>();
+          auto sts = js["status"].get<int>();
+
+          return strip->SetCabInfo(index, tid, u_len, sts);
+        } catch (const exception &e) {
+          rc = 3;
+        }
+
+        return rc;
       });
 }
 

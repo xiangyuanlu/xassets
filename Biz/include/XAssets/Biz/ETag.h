@@ -26,7 +26,8 @@ class ETag {
   void Update(uint16_t ledSts);
   void Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
               uint16_t status);
-
+  void UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
+                     uint16_t state);
   string ID();
 
  private:
@@ -37,6 +38,11 @@ class ETag {
   string parentID;
   string cid;  // cmdb id
   string tID;  // tag id
+
+  char paramChg[16] = {0};
+  string cabID;
+  int cabU;
+  int cabState;
   int hasEic = 0;
   int uNum = 0;
   int uStat = 0;

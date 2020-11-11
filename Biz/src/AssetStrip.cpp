@@ -538,6 +538,10 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
 
   auto resp = req->Wait(500);
   if (resp == nullptr) return -2;
+  if (resp->OK() == false) {
+    return -3;
+  }
+
   return 0;
 }
 int AssetStrip::Upgrade(int state) {
@@ -782,9 +786,43 @@ int AssetStrip::DO() {
           }
         }
         state = CheckUChange;
+        if (version.find("4.8") == 0) {
+          state = QueryCabInfo;
+        }
       } else {
         timeout++;
       }
+      break;
+    }
+    case QueryCabInfo: {
+      int leftNum = UNum;
+      int index = 0;
+      while (leftNum > 0) {
+        int qNum = BulkNum;
+        if (qNum > leftNum) {
+          qNum = leftNum;
+        }
+
+        auto resp = pc->Query(addr, 3, 0x300 + index * 5 * BulkNum, qNum * 5);
+        if (resp != nullptr) {
+          timeout = 0;
+          for (int i = 0; i < qNum; i++) {
+            auto tag = etags[index * BulkNum + i];
+            if (tag != nullptr) {
+              tag->UpdateCabInfo(
+                  resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
+                  resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
+                  resp->GetUint16(4 + i * 5));
+            }
+          }
+        } else {
+          timeout++;
+        }
+
+        leftNum -= qNum;
+        index++;
+      }
+      state = CheckUChange;
       break;
     }
     case CheckUChange: {

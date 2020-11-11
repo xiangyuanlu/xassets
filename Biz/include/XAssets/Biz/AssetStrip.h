@@ -34,7 +34,7 @@ enum StripState {
 
 class AssetStrip : public Transaction {
  public:
-  AssetStrip(int index, int addr, int tryCnt, string esn, string name,
+  AssetStrip(int index, int addr, int trycnt, string esn, string name,
              string version,
              string insMod,  // instal mode
              shared_ptr<transfer::Channel> channel);
@@ -69,6 +69,7 @@ class AssetStrip : public Transaction {
   int addr;
   int tryCnt;
   int stripType;
+  int MaxTimeout = 3;
   string esn;  // strip id
   string rid;  // assets id
   string cid;  // id in cmdb

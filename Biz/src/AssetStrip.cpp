@@ -18,13 +18,13 @@ using namespace xassets::config;
 namespace xassets {
 namespace biz {
 
-AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
+AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                        string name, string ver,
                        string insModTxt,  // instal mode
                        shared_ptr<transfer::Channel> channel)
     : index(idx),
       addr(addr),
-      tryCnt(tryCnt),
+      tryCnt(trycnt),
       esn(esnTxt),
       name(name),
       version(ver),
@@ -46,7 +46,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
   AddTelemetry("project_root");
   AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -65,7 +65,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
 
   AddTelemetry("1_2_0", "内置温度(中)", "float", "°C",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -83,7 +83,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_3_0", "内置温度(下)", "float", "°C",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -101,7 +101,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_4_0", "外置温度(上)", "float", "°C",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -119,7 +119,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_5_0", "外置温度(中)", "float", "°C",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -137,7 +137,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_6_0", "外置温度(下)", "float", "°C",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -155,7 +155,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_7_0", "内置湿度(上)", "float", "%RH",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -173,7 +173,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_8_0", "内置湿度(中)", "float", "%RH",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -191,7 +191,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_9_0", "内置湿度(下)", "float", "%RH",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -209,7 +209,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_10_0", "内置湿度(上)", "float", "%RH",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -227,7 +227,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_11_0", "内置湿度(中)", "float", "%RH",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -245,7 +245,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
   AddTelemetry("1_12_0", "内置湿度(下)", "float", "%RH",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -263,7 +263,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
 
   AddTelemetry("1_16_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {
-    if (timeout > tryCnt) {
+    if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
     if (collection != 0) {
@@ -275,7 +275,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
 
   AddTelemetry("1_101_0", "固件版本号", "string", "",
                [&]() -> shared_ptr<Metric> {
-                 if (timeout > tryCnt) {
+                 if (timeout > MaxTimeout) {
                    return make_shared<Metric>(0);  // commu error
                  }
                  if (collection != 0) {
@@ -289,7 +289,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
                });
 
   AddTelemetry("2_14_0", "ESN号", "string", "", [&]() -> shared_ptr<Metric> {
-    if (timeout > tryCnt) {
+    if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
     if (collection != 0) {
@@ -303,7 +303,7 @@ AssetStrip::AssetStrip(int idx, int addr, int tryCnt, string esnTxt,
   });
 
   AddTelemetry("2_13_0", "安装模式", "string", "", [&]() -> shared_ptr<Metric> {
-    if (timeout > tryCnt) {
+    if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
     if (collection != 0) {
@@ -334,7 +334,7 @@ json AssetStrip::ToJson() {
   j["standby_port"] = std::get<1>(portInfo);
   j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
-  j["comm_status"] = timeout > tryCnt ? 1 : 0;
+  j["comm_status"] = timeout > MaxTimeout ? 1 : 0;
   j["collect_status"] = collection;
   j["instal_mode"] = insMod == "U" ? "上安装" : "下安装";
   std::stringstream ss;
@@ -357,7 +357,7 @@ json AssetStrip::JsonDetial() {
   jsBase["u_length"] = UNum;
 
   json jsDevice;
-  jsDevice["comm_status"] = timeout > tryCnt ? 1 : 0;
+  jsDevice["comm_status"] = timeout > MaxTimeout ? 1 : 0;
   jsDevice["signal"] = 0;
   jsDevice["power_status"] = 0;
   jsDevice["self_status"] = self_status;

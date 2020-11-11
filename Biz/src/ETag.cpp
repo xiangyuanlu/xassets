@@ -7,7 +7,8 @@ namespace biz {
 const string ETag::UStatus[] = {
     "告警", "空闲", "占用", "预占用", "查找定位", "下架", "上架",
 };
-ETag::ETag(string pid, int idx) : parentID(pid), index(idx) {
+ETag::ETag(string esn, string pid, int idx)
+    : stripESN(esn), parentID(pid), index(idx) {
   cid = pid + "_" + std::to_string(idx + 1);
   // AddTelemetry();
   AddTelemetry("1", "标签Id号", "string", "", [&]() -> shared_ptr<Metric> {

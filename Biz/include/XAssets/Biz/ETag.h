@@ -19,7 +19,7 @@ namespace biz {
 
 class ETag {
  public:
-  ETag(string pid, int index);
+  ETag(string esn, string pid, int index);
 
  public:
   json ToJson();
@@ -33,6 +33,7 @@ class ETag {
   static const string UStatus[];
   time_t updateTime = 0;
   int index;
+  string stripESN;
   string parentID;
   string cid;  // cmdb id
   string tID;  // tag id

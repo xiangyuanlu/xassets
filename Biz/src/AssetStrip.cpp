@@ -340,7 +340,6 @@ json AssetStrip::ToJson() {
   std::stringstream ss;
   ss << std::put_time(std::localtime(&timeUpdate), "%H:%M:%S");
   j["time"] = ss.str();  // std::time(nullptr);
-
   return j;
 }
 
@@ -414,7 +413,7 @@ int AssetStrip::Collection(bool enable) {
     }
     collection = sts;
     if (collection != 0) {
-      for (int i = 0; i < 12; i++) {
+      for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
         envChg[i] = 0xffff;
       }
 
@@ -494,7 +493,8 @@ int AssetStrip::UpdateAsset(const string& rid) {
   return 0;
 }
 
-int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry, const string nPrefix) {
+int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry,
+                            const string nPrefix) {
   auto rc = UpdateAsset(rid);
   if (rc != 0) return rc;
 
@@ -518,6 +518,32 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry, const stri
   return 0;
 }
 
+int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
+  char args[10] = {0};
+
+  auto idV = std::strtoll(id.c_str(), NULL, 16);
+  args[0] = (idV >> 48) & 0xff;
+  args[1] = (idV >> 56) & 0xff;
+  args[2] = (idV >> 32) & 0xff;
+  args[3] = (idV >> 40) & 0xff;
+  args[4] = (idV >> 16) & 0xff;
+  args[5] = (idV >> 24) & 0xff;
+  args[6] = (idV >> 0) & 0xff;
+  args[7] = (idV >> 8) & 0xff;
+  args[8] = uLen;
+  args[9] = status;
+  auto req = channel->SetAsync(this->addr, 0x10, 0x300 + 5 * index, 5,
+                               const_cast<char*>(args), 10);
+  if (req == nullptr) return -1;
+
+  auto resp = req->Wait(500);
+  if (resp == nullptr) return -2;
+  if (resp->OK() == false) {
+    return -3;
+  }
+
+  return 0;
+}
 int AssetStrip::Upgrade(int state) {
   if (state < 0) {
     return upgradeSts;
@@ -664,7 +690,7 @@ int AssetStrip::DO() {
           UNum = 64;
         }
         for (int i = 0; i < UNum; i++) {
-          etags[i] = make_shared<ETag>(cid, i);
+          etags[i] = make_shared<ETag>(esn, cid, i);
         }
 
         auto verNum = resp->GetUint16(1);
@@ -760,9 +786,43 @@ int AssetStrip::DO() {
           }
         }
         state = CheckUChange;
+        if (version.find("4.8") == 0) {
+          state = QueryCabInfo;
+        }
       } else {
         timeout++;
       }
+      break;
+    }
+    case QueryCabInfo: {
+      int leftNum = UNum;
+      int index = 0;
+      while (leftNum > 0) {
+        int qNum = BulkNum;
+        if (qNum > leftNum) {
+          qNum = leftNum;
+        }
+
+        auto resp = pc->Query(addr, 3, 0x300 + index * 5 * BulkNum, qNum * 5);
+        if (resp != nullptr) {
+          timeout = 0;
+          for (int i = 0; i < qNum; i++) {
+            auto tag = etags[index * BulkNum + i];
+            if (tag != nullptr) {
+              tag->UpdateCabInfo(
+                  resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
+                  resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
+                  resp->GetUint16(4 + i * 5));
+            }
+          }
+        } else {
+          timeout++;
+        }
+
+        leftNum -= qNum;
+        index++;
+      }
+      state = CheckUChange;
       break;
     }
     case CheckUChange: {
@@ -831,7 +891,7 @@ int AssetStrip::DO() {
   }
 
   if (timeout == tryCnt + 1) {
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
       envChg[i] = 0xffff;
     }
     Invalidate();
@@ -840,25 +900,25 @@ int AssetStrip::DO() {
 }
 
 void AssetStrip::QuerySelfStatus() {
-    auto pc = dynamic_pointer_cast<PairChannel>(channel);
-    auto resp = pc->Query(addr, 02, 0x140, 8);
-    if (resp != nullptr) {
-        self_status = "";
-        for (int index = 0; index < 8; index++) {
-            if (resp->GetBit(index)) {
-                if (self_status.size() == 0) {
-                    self_status += "告警";
-                }
-                self_status += index == 0 ? "，通信异常" : "";
-                self_status += index == 1 ? "，U位不匹配，" : "";
-                self_status += index == 2 ? "，温度异常" : "";
-                self_status += index == 3 ? "，EIC异常" : "";
-            }
-        }
+  auto pc = dynamic_pointer_cast<PairChannel>(channel);
+  auto resp = pc->Query(addr, 02, 0x140, 8);
+  if (resp != nullptr) {
+    self_status = "";
+    for (int index = 0; index < 8; index++) {
+      if (resp->GetBit(index)) {
         if (self_status.size() == 0) {
-            self_status = "正常";
+          self_status += "告警";
         }
+        self_status += index == 0 ? "，通信异常" : "";
+        self_status += index == 1 ? "，U位不匹配，" : "";
+        self_status += index == 2 ? "，温度异常" : "";
+        self_status += index == 3 ? "，EIC异常" : "";
+      }
     }
+    if (self_status.size() == 0) {
+      self_status = "正常";
+    }
+  }
 }
 
 }  // namespace biz

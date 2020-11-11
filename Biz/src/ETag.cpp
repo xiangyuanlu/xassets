@@ -1,33 +1,103 @@
 
+#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/ETag.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
+
 namespace xassets {
 namespace biz {
 
 const string ETag::UStatus[] = {
     "告警", "空闲", "占用", "预占用", "查找定位", "下架", "上架",
 };
-ETag::ETag(string pid, int idx) : parentID(pid), index(idx) {
+ETag::ETag(string esn, string pid, int idx)
+    : stripESN(esn), parentID(pid), index(idx) {
   cid = pid + "_" + std::to_string(idx + 1);
-  AddTelemetry();
+
   AddTelemetry("1", "标签Id号", "string", "", [&]() -> shared_ptr<Metric> {
-    return make_shared<Metric>(tID);
+    if (paramChg[0]) {
+      paramChg[0] = 0;
+      return make_shared<Metric>(tID);
+    }
+    return nullptr;
   });
   AddTelemetry("2", "U位高度", "string", "", [&]() -> shared_ptr<Metric> {
-    //  auto n = (uNum < 1) ? 1 : uNum;
-    //  std::cout << n << std::endl;
-    return make_shared<Metric>(std::to_string(uNum));
+    if (paramChg[1]) {
+      paramChg[1] = 0;
+      return make_shared<Metric>(std::to_string(uNum));
+    }
+    return nullptr;
   });
   AddTelemetry("3", "标签状态", "string", "", [&]() -> shared_ptr<Metric> {
-    return make_shared<Metric>(std::to_string(hasEic));
+    if (paramChg[2]) {
+      paramChg[2] = 0;
+      return make_shared<Metric>(std::to_string(hasEic));
+    }
+    return nullptr;
   });
 
   AddTelemetry("4", "U位灯状态", "string", "", [&]() -> shared_ptr<Metric> {
-    json jsLed;
-    jsLed["red"] = (ledSts >> 4) & 0x0f;
-    jsLed["blue"] = (ledSts >> 0) & 0x0f;
-    return make_shared<Metric>(jsLed.dump());
+    if (paramChg[3]) {
+      paramChg[3] = 0;
+      json jsLed;
+      jsLed["red"] = (ledSts >> 4) & 0x0f;
+      jsLed["blue"] = (ledSts >> 0) & 0x0f;
+      return make_shared<Metric>(jsLed.dump());
+    }
+    return nullptr;
   });
+
+  AddTelemetry(
+      "1", "自定义标签信息", "string", "",
+      [&]() -> shared_ptr<Metric> { return make_shared<Metric>("hello word"); },
+      [&](string args) -> int { return 0; });
+  AddTelemetry(
+      "2", "机柜信息", "string", "",
+      [&]() -> shared_ptr<Metric> {
+        if (paramChg[8]) {
+          paramChg[8] = 0;
+          json js;
+          js["id"] = cabID;
+          js["u_len"] = cabU;
+          js["status"] = cabState;
+          return make_shared<Metric>(js.dump());
+        }
+        return nullptr;
+      },
+      [&](string args) -> int {
+        auto &am = xassets::biz::AssetsManager::GetInstance();
+        auto strip = am.GetStrip(stripESN);
+        if (strip == nullptr) {
+          return 1;
+        }
+
+        json js = json::parse(args);
+        if (js.is_null()) {
+          return 2;
+        }
+
+        int rc = 0;
+
+        try {
+          auto tid = js["id"].get<string>();
+          auto u_len = js["u_len"].get<int>();
+          auto sts = js["status"].get<int>();
+
+          rc = strip->SetCabInfo(index, tid, u_len, sts);
+          if (rc == 0) {
+            cabID = tid;
+            cabU = u_len;
+            cabState = sts;
+
+            paramChg[8] = 1;
+            Invalidate();
+          }
+
+        } catch (const exception &e) {
+          rc = 3;
+        }
+
+        return rc;
+      });
 }
 
 void ETag::AddTelemetry() {
@@ -40,10 +110,23 @@ void ETag::AddTelemetry() {
 }
 void ETag::AddTelemetry(string id, string name, string vtype, string unit,
                         function<shared_ptr<Metric>()> getter) {
-  auto idN = "2_10" + std::to_string(index + 1) + "_" + id;
+  auto idN = "2_" + std::to_string(100 + index + 1) + "_" + id;
   auto tid = parentID + "_" + idN;
-  auto telem =
-      std::make_shared<Telemetry>(cid, tid, idN, name, vtype, unit, getter);
+  auto telem = std::make_shared<Telemetry>(parentID, tid, idN, name, vtype,
+                                           unit, getter);
+
+  mpTelemetry[tid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+void ETag::AddTelemetry(string id, string name, string vtype, string unit,
+                        function<shared_ptr<Metric>()> getter,
+                        function<int(string)> setter) {
+  auto idN = "3_" + std::to_string(100 + index + 1) + "_" + id;
+  auto tid = parentID + "_" + idN;
+  auto telem = std::make_shared<Telemetry>(parentID, tid, idN, name, vtype,
+                                           unit, getter, setter);
 
   mpTelemetry[tid] = telem;
 
@@ -72,6 +155,7 @@ int ETag::Invalidate() {
 }
 void ETag::Update(uint16_t sts) {
   ledSts = sts;
+  paramChg[3] = 1;
   Invalidate();
 }
 void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
@@ -99,7 +183,34 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
     hasEic = 0;
   }
   updateTime = std::time(nullptr);
+  paramChg[0] = 1;
+  paramChg[1] = 1;
+  paramChg[2] = 1;
+  Invalidate();
+}
 
+void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
+                         uint16_t status) {
+  std::stringstream ss;
+  ss << std::setfill('0') << std::hex << std::uppercase;
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
+  ss << std::setw(2)
+     << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
+  ss << std::setw(2)
+     << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
+  ss << std::setw(2)
+     << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
+  ss << std::setw(2)
+     << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
+  cabID = ss.str();
+  cabState = status & 0xff;
+  cabU = (status >> 8) & 0xff;
+
+  updateTime = std::time(nullptr);
+  paramChg[8] = 1;
   Invalidate();
 }
 string ETag::ID() { return tID; }

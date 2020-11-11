@@ -26,6 +26,7 @@ enum StripState {
   QueryInfo,
   QueryUStatus,
   QueryULed,
+  QueryCabInfo,
   CheckUChange,
   // UpgradePending,
   // Upgrade,
@@ -54,8 +55,10 @@ class AssetStrip : public Transaction {
              const string& addr);
 
   int UpdateAsset(const string& rid);
-  int UpdateAsset(const string& rid, int insMOd, int retry, const string nPrefix);
+  int UpdateAsset(const string& rid, int insMOd, int retry,
+                  const string nPrefix);
 
+  int SetCabInfo(int addr, const string& id, int uLen, int status);
   int Upgrade(int state);
 
   int Invalidate();

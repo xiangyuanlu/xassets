@@ -60,6 +60,29 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
   //         "value_type": "float"
   jsAttribute = js.dump();
 }
+Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
+                     std::string name, std::string vType, std::string unit,
+                     std::function<std::shared_ptr<Metric>()> getter,
+                     std::function<int(std::string)> setter)
+    : pid(pid), tid(tid), id(id), name(name), getter(getter), setter(setter) {
+  json js;
+  js["name"] = name;
+  js["ci_type"] = "3";
+  js["spot_type"] = "3";
+  js["access"] = "rw";
+  js["data_source"] = "0";
+  js["event_rules"] = json::array();
+  js["id"] = id;
+  js["precision"] = "";
+  if (vType == "float") {
+    js["precision"] = "2";
+  }
+
+  js["unit"] = unit;
+  js["value_type"] = vType;
+
+  jsAttribute = js.dump();
+}
 
 string Telemetry::ID() { return tid; }
 string Telemetry::PID() { return pid; }
@@ -72,6 +95,13 @@ int Telemetry::Invalidate() {
     m->id = tid;
     MetricManager::GetInstance().AddMetric(m);
   }
+}
+
+int Telemetry::Write(std::string args) {
+  if (setter != nullptr) {
+    return setter(args);
+  }
+  return -1;
 }
 }  // namespace biz
 }  // namespace xassets

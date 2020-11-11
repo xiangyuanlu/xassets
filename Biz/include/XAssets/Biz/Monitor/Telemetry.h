@@ -15,10 +15,16 @@ class Telemetry {
   Telemetry(std::string pid, std::string tid, std::string id, std::string name,
             std::string mType, std::string unit,
             std::function<std::shared_ptr<Metric>()> getter);
+  Telemetry(std::string pid, std::string tid, std::string id, std::string name,
+            std::string mType, std::string unit,
+            std::function<std::shared_ptr<Metric>()> getter,
+            std::function<int(std::string)> setter);
   int Invalidate();
   string ID();
   string PID();
   string Attribute();
+
+  int Write(std::string args);
 
  private:
   std::string tid;
@@ -27,6 +33,7 @@ class Telemetry {
   std::string pid;
   std::string jsAttribute;
   std::function<std::shared_ptr<Metric>()> getter;
+  std::function<int(std::string)> setter;
 };
 
 }  // namespace biz

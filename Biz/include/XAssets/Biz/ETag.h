@@ -19,23 +19,30 @@ namespace biz {
 
 class ETag {
  public:
-  ETag(string pid, int index);
+  ETag(string esn, string pid, int index);
 
  public:
   json ToJson();
   void Update(uint16_t ledSts);
   void Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
               uint16_t status);
-
+  void UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
+                     uint16_t state);
   string ID();
 
  private:
   static const string UStatus[];
   time_t updateTime = 0;
   int index;
+  string stripESN;
   string parentID;
   string cid;  // cmdb id
   string tID;  // tag id
+
+  char paramChg[16] = {0};
+  string cabID;
+  int cabU;
+  int cabState;
   int hasEic = 0;
   int uNum = 0;
   int uStat = 0;
@@ -47,6 +54,9 @@ class ETag {
   void AddTelemetry();
   void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);
+  void AddTelemetry(string id, string name, string vtype, string unit,
+                    function<shared_ptr<Metric>()> getter,
+                    function<int(string)> setter);
 };
 }  // namespace biz
 }  // namespace xassets

@@ -37,6 +37,8 @@ class MetricManager {
 
   std::vector<shared_ptr<Telemetry>> GetAllTelemetry();
   shared_ptr<MetricQueue> AddMetricQueue();
+
+  int SetMetric(const std::string& tid, const std::string& args);
 };
 }  // namespace biz
 }  // namespace xassets

@@ -48,8 +48,33 @@ ETag::ETag(string esn, string pid, int idx)
 
   AddTelemetry(
       "1", "自定义标签信息", "string", "",
-      [&]() -> shared_ptr<Metric> { return make_shared<Metric>("hello word"); },
-      [&](string args) -> int { return 0; });
+      [&]() -> shared_ptr<Metric> { return make_shared<Metric>(tInfo); },
+      [&](string args) -> int {
+          auto &am = xassets::biz::AssetsManager::GetInstance();
+          auto strip = am.GetStrip(stripESN);
+          if (strip == nullptr) {
+              return 1;
+          }
+          int rc = 0;
+          try {
+              if (args == "$READ") {
+                  tInfo = "";
+                  rc = strip->ReadTagInfo(index+1, tInfo);
+              } else {
+                  rc = strip->SetTagInfo(index+1, args);
+                  if (rc == 0) {
+                      tInfo = args;
+                  }
+              }
+              if (rc == 0) {
+                  Invalidate();
+              }
+          } catch (const exception &e) {
+              rc = 3;
+          }
+          return rc;
+      });
+
   AddTelemetry(
       "2", "机柜信息", "string", "",
       [&]() -> shared_ptr<Metric> {

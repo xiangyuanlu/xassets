@@ -38,6 +38,7 @@ class ETag {
   string parentID;
   string cid;  // cmdb id
   string tID;  // tag id
+  string tInfo; //tag info
 
   char paramChg[16] = {0};
   string cabID;

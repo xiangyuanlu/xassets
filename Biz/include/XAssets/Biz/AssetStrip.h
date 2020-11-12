@@ -59,6 +59,8 @@ class AssetStrip : public Transaction {
                   const string nPrefix);
 
   int SetCabInfo(int addr, const string& id, int uLen, int status);
+  int SetTagInfo(int u_pos, const string& info);
+  int ReadTagInfo(int u_pos,string& info);
   int Upgrade(int state);
 
   int Invalidate();

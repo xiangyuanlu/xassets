@@ -547,7 +547,13 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
 }
 
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
-  auto base64Raw = base64_decode(infoBase64, false);
+  string base64Raw;
+  try {
+    base64Raw = base64_decode(infoBase64, false);
+  } catch (const exception& e) {
+    return -10;
+  }
+
   auto txtBuf = base64Raw.c_str();
   int dataLen = base64Raw.size();
   char buf[255] = {0};

@@ -27,6 +27,7 @@ enum StripState {
   QueryUStatus,
   QueryULed,
   QueryCabInfo,
+  QueryLedTac,
   CheckUChange,
   // UpgradePending,
   // Upgrade,

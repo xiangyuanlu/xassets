@@ -299,7 +299,7 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
 shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
                                             int num) {
   std::unique_lock<mutex> lk(mtxReq);
-  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  cndReq.wait_for(lk, 2000ms, [this]() { return reqRealtime == nullptr; });
   if (reqRealtime == nullptr) {
     auto req = make_shared<Request>(addr, cmd, reg, num);
     reqRealtime = req;
@@ -311,7 +311,7 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
 shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, char *args,
                                             int len) {
   std::unique_lock<mutex> lk(mtxReq);
-  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  cndReq.wait_for(lk, 2000ms, [this]() { return reqRealtime == nullptr; });
   if (reqRealtime == nullptr) {
     auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
     reqRealtime = req;

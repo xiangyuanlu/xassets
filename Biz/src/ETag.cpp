@@ -13,45 +13,49 @@ ETag::ETag(string esn, string pid, int idx)
     : stripESN(esn), parentID(pid), index(idx) {
   cid = pid + "_" + std::to_string(idx + 1);
 
-  AddTelemetry("1", "标签Id号", "string", "", [&]() -> shared_ptr<Metric> {
-    if (paramChg[0]) {
-      paramChg[0] = 0;
-      return make_shared<Metric>(tID);
-    }
-    return nullptr;
-  });
-  AddTelemetry("2", "U位高度", "string", "", [&]() -> shared_ptr<Metric> {
-    if (paramChg[1]) {
-      paramChg[1] = 0;
-      return make_shared<Metric>(std::to_string(uNum));
-    }
-    return nullptr;
-  });
-  AddTelemetry("3", "标签状态", "string", "", [&]() -> shared_ptr<Metric> {
-    if (paramChg[2]) {
-      paramChg[2] = 0;
-      return make_shared<Metric>(std::to_string(hasEic));
-    }
-    return nullptr;
-  });
+  AddTelemetry("1", "标签Id(" + std::to_string(index + 1) + ")", "string", "",
+               [&]() -> shared_ptr<Metric> {
+                 if (paramChg[0]) {
+                   paramChg[0] = 0;
+                   return make_shared<Metric>(tID);
+                 }
+                 return nullptr;
+               });
+  AddTelemetry("2", "U位高度(" + std::to_string(index + 1) + ")", "string", "",
+               [&]() -> shared_ptr<Metric> {
+                 if (paramChg[1]) {
+                   paramChg[1] = 0;
+                   return make_shared<Metric>(std::to_string(uNum));
+                 }
+                 return nullptr;
+               });
+  AddTelemetry("3", "标签状态(" + std::to_string(index + 1) + ")", "string", "",
+               [&]() -> shared_ptr<Metric> {
+                 if (paramChg[2]) {
+                   paramChg[2] = 0;
+                   return make_shared<Metric>(std::to_string(hasEic));
+                 }
+                 return nullptr;
+               });
 
-  AddTelemetry("4", "U位灯状态", "string", "", [&]() -> shared_ptr<Metric> {
-    if (paramChg[3]) {
-      paramChg[3] = 0;
-      json jsLed;
-      jsLed["red"] = (ledSts >> 4) & 0x0f;
-      jsLed["blue"] = (ledSts >> 0) & 0x0f;
-      return make_shared<Metric>(jsLed.dump());
-    }
-    return nullptr;
-  });
+  AddTelemetry("4", "U位灯状态(" + std::to_string(index + 1) + ")", "string",
+               "", [&]() -> shared_ptr<Metric> {
+                 if (paramChg[3]) {
+                   paramChg[3] = 0;
+                   json jsLed;
+                   jsLed["red"] = (ledSts >> 4) & 0x0f;
+                   jsLed["blue"] = (ledSts >> 0) & 0x0f;
+                   return make_shared<Metric>(jsLed.dump());
+                 }
+                 return nullptr;
+               });
 
   AddTelemetry(
-      "1", "自定义标签信息", "string", "",
+      "1", "自定义标签信息(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> { return make_shared<Metric>("hello word"); },
       [&](string args) -> int { return 0; });
   AddTelemetry(
-      "2", "机柜信息", "string", "",
+      "2", "机柜信息(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
         if (paramChg[8]) {
           paramChg[8] = 0;

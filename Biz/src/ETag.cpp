@@ -97,15 +97,13 @@ ETag::ETag(string esn, string pid, int idx)
         if (strip == nullptr) {
           return 1;
         }
-
-        json js = json::parse(args);
-        if (js.is_null()) {
-          return 2;
-        }
-
         int rc = 0;
-
         try {
+          json js = json::parse(args);
+          if (js.is_null()) {
+            return 2;
+          }
+
           auto tid = js["id"].get<string>();
           auto u_len = js["u_len"].get<int>();
           auto sts = js["status"].get<int>();

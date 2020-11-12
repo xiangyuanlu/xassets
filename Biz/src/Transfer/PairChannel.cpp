@@ -190,10 +190,10 @@ void PairChannel::recvLoop(int index) {
           if (req != nullptr) {
             req->Ack(frm, frmLen);
           } else if (frm[0] != 0) {
-              auto r = getReq(0);
-              if (r != nullptr) {
-                  r->Ack(frm, frmLen);
-              }
+            auto r = getReq(0);
+            if (r != nullptr) {
+              r->Ack(frm, frmLen);
+            }
           }
           frmLen = 0;
         }
@@ -222,12 +222,16 @@ void PairChannel::workLoop() {
                                       std::begin(hex) + reqRealtime->frmLen));
         }
 
+        int tWait = 200;
+        if (reqRealtime->frm[1] == 0x43) {
+          tWait = 200 + ((reqRealtime->frmLen) << 2);
+        }
         serialPorts[workPortIndex]->Write(reqRealtime->frm,
                                           reqRealtime->frmLen);
 
         setReq(reqRealtime->Address(), reqRealtime);
-        reqRealtime->Wait(200);
 
+        reqRealtime->Wait(tWait);
         reqRealtime = nullptr;
         cndReq.notify_all();
         std::this_thread::sleep_for(20ms);
@@ -304,15 +308,16 @@ shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
   return nullptr;
 }
 
-shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, char *args, int len) {
-    std::unique_lock<mutex> lk(mtxReq);
-    cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
-    if (reqRealtime == nullptr) {
-        auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
-        reqRealtime = req;
-        return req;
-    }
-    return nullptr;
+shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, char *args,
+                                            int len) {
+  std::unique_lock<mutex> lk(mtxReq);
+  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  if (reqRealtime == nullptr) {
+    auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
+    reqRealtime = req;
+    return req;
+  }
+  return nullptr;
 }
 
 shared_ptr<Response> PairChannel::Set(int addr, int cmd, char *args, int len) {

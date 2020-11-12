@@ -14,6 +14,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/HwAgent.cpp"
 "src/UtilString.cpp"
 "src/Network.cpp"
+"src/Base64.cpp"
 )
 
 

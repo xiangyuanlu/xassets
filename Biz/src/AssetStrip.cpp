@@ -5,6 +5,7 @@
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Config/ConfigStrip.h>
+#include <XAssets/Util/Base64.h>
 #include <spdlog/spdlog.h>
 
 #include <array>
@@ -591,93 +592,97 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   return 0;
 }
 
-int AssetStrip::SetTagInfo(int u_pos, const string& info) {
-    auto txtBuf = info.c_str();
-    int dataLen = info.size();
-    char buf[255] = {0};
-    int index = 0;
-    int i_arr[4] = {0, 240, 480, 720};
-    while (index < dataLen) {
-        //查询标签状态是否写入完成
-        auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
-        if (reqStatus == nullptr) {
-            return -1;
-        }
-        auto resStatus = reqStatus->Wait(1000);
-        if (resStatus == nullptr) {
-            return -2;
-        }
-        if (resStatus->GetUint16(0) == 0) {
-            std::this_thread::sleep_for(100ms);
-            continue;
-        }
-
-        memset(buf, 0, 255);
-        int sendLen = dataLen - index < 240 ? dataLen - index : 240;
-        memcpy(buf + 9, txtBuf + index, sendLen);
-
-        buf[0] = sendLen + 8;
-        buf[1] = 0x03;
-        buf[2] = u_pos;
-        int i = index/240;
-        int dOffset = i_arr[i];
-        if (i_arr[i] != index) {
-            dOffset = i_arr[i+1];
-        }
-        buf[3] = dOffset >> 8;
-        buf[4] = dOffset & 0xff;
-        buf[5] = dataLen >> 8;
-        buf[6] = dataLen & 0xff;
-        buf[7] = sendLen >> 8;
-        buf[8] = sendLen & 0xff;
-
-        auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
-        if (req == nullptr) {
-            return -1;
-        }
-
-        auto res = req->Wait(3000);
-        if (res == nullptr) {
-            return -2;
-        }
-
-        if (res->OK() == false) {
-            return -3;
-        }
-        index += sendLen;
-        if (index >= 960) {
-            break;
-        }
+int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
+  auto base64Raw = base64_decode(infoBase64, false);
+  auto txtBuf = base64Raw.c_str();
+  int dataLen = base64Raw.size();
+  char buf[255] = {0};
+  int index = 0;
+  int i_arr[4] = {0, 240, 480, 720};
+  while (index < dataLen) {
+    //查询标签状态是否写入完成
+    auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
+    if (reqStatus == nullptr) {
+      return -1;
     }
-    return 0;
+    auto resStatus = reqStatus->Wait(1000);
+    if (resStatus == nullptr) {
+      return -2;
+    }
+    if (resStatus->GetUint16(0) == 0) {
+      std::this_thread::sleep_for(100ms);
+      continue;
+    }
+
+    memset(buf, 0, 255);
+    int sendLen = dataLen - index < 240 ? dataLen - index : 240;
+    memcpy(buf + 9, txtBuf + index, sendLen);
+
+    buf[0] = sendLen + 8;
+    buf[1] = 0x03;
+    buf[2] = u_pos;
+    int i = index / 240;
+    int dOffset = i_arr[i];
+    if (i_arr[i] != index) {
+      dOffset = i_arr[i + 1];
+    }
+    buf[3] = dOffset >> 8;
+    buf[4] = dOffset & 0xff;
+    buf[5] = dataLen >> 8;
+    buf[6] = dataLen & 0xff;
+    buf[7] = sendLen >> 8;
+    buf[8] = sendLen & 0xff;
+
+    auto req =
+        channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
+    if (req == nullptr) {
+      return -1;
+    }
+
+    auto res = req->Wait(3000);
+    if (res == nullptr) {
+      return -2;
+    }
+
+    if (res->OK() == false) {
+      return -3;
+    }
+    index += sendLen;
+    if (index >= 960) {
+      break;
+    }
+  }
+  return 0;
 }
 
-int AssetStrip::ReadTagInfo(int u_pos, string& info) {
-    char buf[5] = {0};
-    buf[0] = 0x04;
-    buf[1] = 0x02;
-    buf[2] = u_pos;
-    int i_arr[4] = {0, 240, 480, 720};
-    int cur_len = 0;
-    for (int i=0; i<4; i++) {
-        buf[3] = i_arr[i] >> 8;
-        buf[4] = i_arr[i] & 0xff;
-        auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
-        if (req == nullptr) {
-            return -1;
-        }
-        auto res = req->Wait(2000);
-        if (res == nullptr) {
-            return -2;
-        }
-        int total_len = res->GetUint16(2);
-        cur_len += res->GetUint16(3);
-        info += res->GetString(8);
-        if (total_len <= cur_len) {
-            break;
-        }
+int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
+  char buf[5] = {0};
+  string info = "";
+  buf[0] = 0x04;
+  buf[1] = 0x02;
+  buf[2] = u_pos;
+  int i_arr[4] = {0, 240, 480, 720};
+  int cur_len = 0;
+  for (int i = 0; i < 4; i++) {
+    buf[3] = i_arr[i] >> 8;
+    buf[4] = i_arr[i] & 0xff;
+    auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
+    if (req == nullptr) {
+      return -1;
     }
-    return 0;
+    auto res = req->Wait(2000);
+    if (res == nullptr) {
+      return -2;
+    }
+    int total_len = res->GetUint16(2);
+    cur_len += res->GetUint16(3);
+    info += res->GetString(8);
+    if (total_len <= cur_len) {
+      break;
+    }
+  }
+  info64 = base64_encode(info, false);
+  return 0;
 }
 
 int AssetStrip::Upgrade(int state) {

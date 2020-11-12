@@ -353,7 +353,26 @@ namespace xassets {
             if (resp == nullptr) {
                 return -2;
             }
-            info = resp->GetString();
+
+            std::stringstream ss;
+            ss << std::setfill('0') << std::hex << std::uppercase;
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(0) & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((resp->GetUint16(0) >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(1) & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((resp->GetUint16(1) >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(2) & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((resp->GetUint16(2) >> 8) & 0xff));
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(3) & 0xff));
+            ss << std::setw(2)
+               << static_cast<unsigned>((unsigned char)((resp->GetUint16(3) >> 8) & 0xff));
+            json js;
+            js["id"] = ss.str();
+            js["u_len"] = (resp->GetUint16(4) >> 8) & 0xff;
+            js["status"] = resp->GetUint16(4) & 0xff;
+            info = js.dump();
             return 0;
         }
 
@@ -367,7 +386,6 @@ namespace xassets {
                 if (len >= 200 || i == 63) {
                     auto req = channel->SetAsync(addr, 0x10, reg, 1, const_cast<char*>(buf), len);
                     if (req == nullptr) return -2;
-                    //cout<<"SetStripInfo send data:"<<req->Dump()<<endl;
                     auto res = req->Wait(500);
                     if (res == nullptr) {
                         return -2;
@@ -376,20 +394,36 @@ namespace xassets {
                     len = 0;
                 }
 
-                char tempC[10] = {0};
+                char args[10] = {0};
+                string id;
+                int uLen;
+                int status;
                 if (i == u_pos-1) {
-                    string tempStr = e_tag;
-                    tempStr += u_len < 10 ? "" : "0";
-                    tempStr += to_string(u_len) + "0" + to_string(bus_status);
-                    UtilString::StringToHexIntArray(e_tag, tempC, 10);
+                    id = e_tag;
+                    uLen = u_len;
+                    status = bus_status;
                 } else if ((i > u_pos-1) && (i < u_pos + u_len)) {
-                    string tempStr = e_tag + "010" + to_string(bus_status);
-                    UtilString::StringToHexIntArray(e_tag, tempC, 10);
+                    id = "FFFFFFFFFFFFFFFF";
+                    uLen = 1;
+                    status = 0;
                 } else {
-                    string tempStr = "FFFFFFFFFFFFFFFF0100";
-                    UtilString::StringToHexIntArray(e_tag, tempC, 10);
+                    id = "FFFFFFFFFFFFFFFF";
+                    uLen = 0;
+                    status = 0;
                 }
-                memcpy(buf + len, tempC, 10);
+                auto idV = std::strtoll(id.c_str(), NULL, 16);
+                args[0] = (idV >> 48) & 0xff;
+                args[1] = (idV >> 56) & 0xff;
+                args[2] = (idV >> 32) & 0xff;
+                args[3] = (idV >> 40) & 0xff;
+                args[4] = (idV >> 16) & 0xff;
+                args[5] = (idV >> 24) & 0xff;
+                args[6] = (idV >> 0) & 0xff;
+                args[7] = (idV >> 8) & 0xff;
+                args[8] = uLen;
+                args[9] = status;
+
+                memcpy(buf + len, args, 10);
                 len += 10;
             }
             return 0;

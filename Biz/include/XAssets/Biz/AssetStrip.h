@@ -58,6 +58,8 @@ class AssetStrip : public Transaction {
   int UpdateAsset(const string& rid, int insMOd, int retry,
                   const string nPrefix);
 
+  int ReadLedTac();
+  int SetLedTac(const string& info);
   int SetCabInfo(int addr, const string& id, int uLen, int status);
   int SetTagInfo(int u_pos, const string& info);
   int ReadTagInfo(int u_pos,string& info);
@@ -82,6 +84,7 @@ class AssetStrip : public Transaction {
   string version;
   string insMod;  // instal mode
   string self_status;
+  string led_tac; //led tactic
   shared_ptr<transfer::Channel> channel;
 
   int collection = -1;  // 0 collect 1,stop
@@ -115,6 +118,9 @@ class AssetStrip : public Transaction {
   void AddTelemetry(string parentId);
   void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);
+  void AddTelemetry(string id, string name, string vtype, string unit,
+                    function<shared_ptr<Metric>()> getter,
+                    function<int(string)> setter);
 
   void QuerySelfStatus();
 };

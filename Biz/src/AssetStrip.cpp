@@ -312,6 +312,14 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
     return make_shared<Metric>(insMod == "U" ? "上安装" : "下安装");
   });
+
+  AddTelemetry(
+    "3_203_0", "LED控制策略", "string", "",
+    [&]() -> shared_ptr<Metric> { ReadLedTac(); return make_shared<Metric>(led_tac); },
+    [&](string args) -> int {
+      int rc = SetLedTac(args);
+      return rc;
+    });
 }
 void AssetStrip::Dispose() {
   collection = 1;
@@ -518,6 +526,44 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry,
   return 0;
 }
 
+int AssetStrip::ReadLedTac() {
+    auto req = channel->QueryAsync(addr, 0x03, 0x280, 2);
+    if (req == nullptr) {
+        return -1;
+    }
+    auto res = req->Wait(1000);
+    if (res == nullptr) {
+        return -2;
+    }
+    led_tac = res->GetString();
+}
+
+int AssetStrip::SetLedTac(const string& info) {
+    int len = info.size();
+    if (len != 8) {
+        return -1;
+    }
+
+    char args[4] = {0};
+    for (int i = 0; i < len; i += 2) {
+        string ss = info.substr(i, 2);
+        char *end;
+        int data = static_cast<int>(strtol(ss.c_str(), &end, 16));
+        args[i/2] = (char)data;
+    }
+
+    auto req = channel->SetAsync(this->addr, 0x10, 0x280, 2, const_cast<char*>(args), 4);
+    if (req == nullptr) return -1;
+
+    auto resp = req->Wait(500);
+    if (resp == nullptr) return -2;
+    if (resp->OK() == false) {
+        return -3;
+    }
+    return 0;
+
+}
+
 int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   char args[10] = {0};
 
@@ -673,6 +719,18 @@ void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
   mpTelemetry[tid] = telem;
 
   MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
+                              function<shared_ptr<Metric>()> getter,
+                              function<int(string)> setter) {
+    auto tid = cid + "_" + id;
+    auto telem = std::make_shared<Telemetry>(cid, tid, id, name, vtype,
+                                             unit, getter, setter);
+
+    mpTelemetry[tid] = telem;
+
+    MetricManager::GetInstance().AddTelemetry(telem);
 }
 
 int AssetStrip::DO() {

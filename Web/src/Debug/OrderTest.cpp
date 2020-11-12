@@ -549,7 +549,7 @@ void handleOrderTagInfo(request& req, response& res) {
         string info = getStringParam(req, "info");
 
         //check param
-        if ((addr <=0 || addr > 254) || u_pos > 64 || u_pos <= 0 || info.size() <= 0 || info.size() >= 1024) {
+        if ((addr <=0 || addr > 254) || u_pos > 64 || u_pos <= 0 || info.size() <= 0) {
             setRetParam(res, 99);
             return;
         }

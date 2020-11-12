@@ -407,11 +407,14 @@ namespace xassets {
             for (int i=0; i<4; i++) {
                 buf[3] = i_arr[i] >> 8;
                 buf[4] = i_arr[i] & 0xff;
-                auto res = channel->Set(addr, 0x43, const_cast<char*>(buf), 5);
+                auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
+                if (req == nullptr) {
+                    return -2;
+                }
+                auto res = req->Wait(2000);
                 if (res == nullptr) {
                     return -2;
                 }
-                int tag_pos = res->GetBit(1);
                 int total_len = res->GetUint16(2);
                 cur_len += res->GetUint16(3);
                 info += res->GetString(8);
@@ -431,8 +434,18 @@ namespace xassets {
             int index = 0;
             int i_arr[4] = {0, 240, 480, 720};
             while (index < dataLen) {
+                //查询标签状态是否写入完成
+                auto resp = channel->Query(addr, ModbusReadBytes, 0x140, 1);
+                if (resp == nullptr) {
+                    return -2;
+                }
+                if (resp->GetUint16(0) == 0) {
+                    CTime::msleep(100);
+                    continue;
+                }
+
+                memset(buf, 0, 255);
                 int sendLen = dataLen - index < 240 ? dataLen - index : 240;
-                string temp = info.substr(index, sendLen);
                 memcpy(buf + 9, txtBuf + index, sendLen);
 
                 buf[0] = sendLen + 8;
@@ -450,11 +463,19 @@ namespace xassets {
                 buf[7] = sendLen >> 8;
                 buf[8] = sendLen & 0xff;
 
-                auto res = channel->Set(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
+                auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
+                if (req == nullptr) {
+                    return -2;
+                }
+
+                auto res = req->Wait(2000);
                 if (res == nullptr) {
                     return -2;
                 }
                 index += sendLen;
+                if (index >= 960) {
+                    break;
+                }
             }
             return 0;
         }

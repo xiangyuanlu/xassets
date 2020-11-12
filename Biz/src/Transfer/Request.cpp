@@ -22,7 +22,7 @@ Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
   frm[7] = (crc >> 8) & 0xff;
 }
 
-Request::Request(char addr, char cmd, const char *args, int length) {
+Request::Request(char addr, char cmd, const char *args, int length) : address(addr){
   frm = new char[4 + length];
   frmLen = 4 + length;
   frm[0] = addr;

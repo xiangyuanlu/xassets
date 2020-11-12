@@ -37,10 +37,10 @@ class PairChannel : public Channel {
 
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
+  shared_ptr<Request> QueryAsync(int addr, int cmd, char* args, int len) override;
   shared_ptr<Response> Set(int addr, int cmd, char* args, int len) override;
   shared_ptr<Request> SetAsync(int addr, int cmd, int reg, int num,
                                const char* buffer, int len) override;
-
   void AddRealWork(shared_ptr<Transaction> trans);
   void AddPeriod(weak_ptr<Transaction> trans);
   void RemovePeriod(weak_ptr<Transaction> trans);

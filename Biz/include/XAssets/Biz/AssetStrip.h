@@ -62,8 +62,10 @@ class AssetStrip : public Transaction {
   int ReadLedTac();
   int SetLedTac(const string& info);
   int SetCabInfo(int addr, const string& id, int uLen, int status);
+  int SetCabInfo(int addr, const char* uInfos, int uCnt);
+
   int SetTagInfo(int u_pos, const string& info);
-  int ReadTagInfo(int u_pos,string& info);
+  int ReadTagInfo(int u_pos, string& info);
   int Upgrade(int state);
 
   int Invalidate();
@@ -85,7 +87,7 @@ class AssetStrip : public Transaction {
   string version;
   string insMod;  // instal mode
   string self_status;
-  string led_tac; //led tactic
+  string led_tac;  // led tactic
   shared_ptr<transfer::Channel> channel;
 
   int collection = -1;  // 0 collect 1,stop

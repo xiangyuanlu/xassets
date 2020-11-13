@@ -316,9 +316,14 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
   AddTelemetry(
     "3_203_0", "LED控制策略", "string", "",
-    [&]() -> shared_ptr<Metric> { ReadLedTac(); return make_shared<Metric>(led_tac); },
+    [&]() -> shared_ptr<Metric> { return make_shared<Metric>(led_tac); },
     [&](string args) -> int {
       int rc = SetLedTac(args);
+      if (rc == 0) {
+          //ReadLedTac();
+          led_tac = args;
+          Invalidate();
+      }
       return rc;
     });
 }
@@ -532,11 +537,15 @@ int AssetStrip::ReadLedTac() {
     if (req == nullptr) {
         return -1;
     }
-    auto res = req->Wait(1000);
-    if (res == nullptr) {
+    auto resp = req->Wait(1000);
+    if (resp == nullptr) {
         return -2;
     }
-    led_tac = res->GetString();
+    string temp = resp->Dump();
+    while (temp.find(' ') != -1) {
+        temp.erase(temp.find(' '), 1);
+    }
+    led_tac = temp.substr(6, 8);
 }
 
 int AssetStrip::SetLedTac(const string& info) {
@@ -642,16 +651,16 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
     auto req =
         channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
     if (req == nullptr) {
-      return -1;
+      return -3;
     }
 
     auto res = req->Wait(3000);
     if (res == nullptr) {
-      return -2;
+      return -4;
     }
 
     if (res->OK() == false) {
-      return -3;
+      return -5;
     }
     index += sendLen;
     if (index >= 960) {
@@ -981,9 +990,24 @@ int AssetStrip::DO() {
         leftNum -= qNum;
         index++;
       }
-      state = CheckUChange;
+      state = QueryLedTac;
       break;
     }
+    case QueryLedTac: {
+        auto resp = channel->Query(addr, 0x03, 0x280, 2);
+        if (resp != nullptr) {
+            timeout = 0;
+            string temp = resp->Dump();
+            while (temp.find(' ') != -1) {
+                temp.erase(temp.find(' '), 1);
+            }
+            led_tac = temp.substr(6, 8);
+            state = CheckUChange;
+        } else {
+            timeout++;
+        }
+    }
+    break;
     case CheckUChange: {
       if (qcUSts < 20) {
         qcUSts++;

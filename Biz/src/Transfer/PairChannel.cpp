@@ -225,7 +225,7 @@ void PairChannel::workLoop() {
         int tWait = 200;
         if (reqRealtime->frm[1] == 0x43) {
           if (reqRealtime->frm[3] == 0x02) {  // read custom info
-            tWait = 2000;
+            tWait = 3000;
           } else {
             tWait = 200 + ((reqRealtime->frmLen) << 2);
           }

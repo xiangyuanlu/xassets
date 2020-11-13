@@ -535,16 +535,14 @@ int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry,
   tryCnt = retry;
   ConfigStrip::GetInstance().UpdateStrip(addr, name, tryCnt);
 
-  char args[4] = {0};
-  args[0] = 0x00;
-  args[1] = 0x09;
-  args[2] = 0xee;
-  args[3] = 0xee;
+  char args[2] = {0};
+  args[0] = 0xee;
+  args[1] = 0xee;
   if (insMOd != 0) {
-    args[2] = 0x11;
-    args[3] = 0x11;
+    args[0] = 0x11;
+    args[1] = 0x11;
   }
-  auto res = channel->Set(addr, 0x06, const_cast<char*>(args), 4);
+  auto res = channel->SetAsync(addr, 0x06, 9, 1, const_cast<char*>(args), 2);
   if (res == nullptr) {
     return 2;
   }
@@ -675,7 +673,7 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
       return -3;
     }
 
-    auto res = req->Wait(3000);
+    auto res = req->Wait(4000);
     if (res == nullptr) {
       return -4;
     }
@@ -706,7 +704,8 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
     if (req == nullptr) {
       return -1;
     }
-    auto res = req->Wait(2000);
+
+    auto res = req->Wait(4000);
     if (res == nullptr) {
       return -2;
     }

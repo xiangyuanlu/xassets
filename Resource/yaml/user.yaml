@@ -1,17 +1,13 @@
 version: 1.0
 
 users:
-  - { id: 1, name: admin, psmd5: 14e1b600b1fd579f47433b88e8d85291, role: 255 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-  - { id: 0, name: guest, psmd5: 1212121, role: 0 }
-
-north:
-  name: admin
-  password: 123456
+  - {id: 1, name: admin, psmd5: 12ca6de79dce6ab4e445879b769b6424, role: 255}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}
+  - {id: 0, name: guest, psmd5: 1212121, role: 0}

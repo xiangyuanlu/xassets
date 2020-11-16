@@ -2,6 +2,7 @@
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
+#include <XAssets/Util/Network.h>
 #include <spdlog/spdlog.h>
 namespace xassets {
 
@@ -9,16 +10,21 @@ namespace north {
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name)
     : mosqpp::mosquittopp(cid.c_str()), host(h), port(p), name(name) {
+  sendAllTele = false;
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
   topicResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
-  topicSetMetric = "mrpc/request/" + SN + "/bizmod.DownSide/SetValue/";
+  topicSetMetric = "mrpc/request/" + SN + "/bizmod.DownSide/";//SetValue/";
   topSetMetricResp = "mrpc/response/" + SN + "/bizmod.DownSide/SetValue/";
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
-  ra.set_addr("192.168.2.75");
+  if (xassets::util::Network::GetBondStatus()) {
+      ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
+  } else {
+      ra.set_addr(xassets::util::Network::GetIpByName("eth0"));
+  }
 
   password = ra.SerializeAsString();
   mosqpp::lib_init();  // Mandatory initialization for mosquitto library
@@ -42,42 +48,42 @@ KEMQTT::~KEMQTT() {
 }
 
 void KEMQTT::MetricPublish() {
-  {
-    auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
-    xassets::ResourceBundle rb;
-    int num = 0;
-    std::cout << "tele num:" << teleAll.size() << std::endl;
-    for (auto t : teleAll) {
-      auto r = rb.add_resources();
-      r->set_resource_id(t->ID());
-      r->set_parent_id(t->PID());
-      r->set_attributes(t->Attribute());
-      num++;
-      if (num > 1000) {
-        auto size = rb.ByteSize();
-        if (size >= sizeof(buffer)) {
-          SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-        } else {
-          rb.SerializeToArray(buffer, size);
-          publish(NULL, topicResource.c_str(), size, buffer, 1);
-          SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
-        }
-        rb.clear_resources();
-        num = 0;
-      }
-    }
-
-    auto size = rb.ByteSize();
-    if (size >= sizeof(buffer)) {
-      SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-    } else if (size > 0) {
-      rb.SerializeToArray(buffer, size);
-      publish(NULL, topicResource.c_str(), size, buffer, 1);
-      SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
-    }
-  }
-
   for (;;) {
+    if (sendAllTele) {
+      auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
+      xassets::ResourceBundle rb;
+      int num = 0;
+      std::cout << "tele num:" << teleAll.size() << std::endl;
+      for (auto t : teleAll) {
+        auto r = rb.add_resources();
+        r->set_resource_id(t->ID());
+        r->set_parent_id(t->PID());
+        r->set_attributes(t->Attribute());
+        num++;
+        if (num > 1000) {
+          auto size = rb.ByteSize();
+          if (size >= sizeof(buffer)) {
+            SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+          } else {
+            rb.SerializeToArray(buffer, size);
+            publish(NULL, topicResource.c_str(), size, buffer, 1);
+            SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+          }
+          rb.clear_resources();
+          num = 0;
+        }
+      }
+
+      auto size = rb.ByteSize();
+      if (size >= sizeof(buffer)) {
+        SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+      } else if (size > 0) {
+        rb.SerializeToArray(buffer, size);
+        publish(NULL, topicResource.c_str(), size, buffer, 1);
+        SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+      }
+      sendAllTele = false;
+    }
     auto teles = mq->GetTelemetry();
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
@@ -172,22 +178,34 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     reconnect_async();
   } else if (strncmp(msg->topic, topicSetMetric.c_str(),
                      topicSetMetric.size()) == 0) {
-    xassets::Valpkg vp;
-    vp.ParseFromArray(msg->payload, msg->payloadlen);
-    auto rid = vp.resource_id();
-    auto sv = vp.value();
-    auto msgID = string(msg->topic + topicSetMetric.size());
-    SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
+      string topic = msg->topic;
+    if (topic.find("SetValue") != string::npos) {
+        xassets::Valpkg vp;
+        vp.ParseFromArray(msg->payload, msg->payloadlen);
+        auto rid = vp.resource_id();
+        auto sv = vp.value();
+        auto msgID = string(msg->topic + topicSetMetric.size());
+        SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
 
-    auto& mm = xassets::biz::MetricManager::GetInstance();
+        auto& mm = xassets::biz::MetricManager::GetInstance();
 
-    auto rc = mm.SetMetric(rid, sv);
-    char payload[] = {rc};
-    if (rc == 0) {
-      publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);
-    } else {
-      publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
-              0);
+        auto rc = mm.SetMetric(rid, sv);
+        char payload[] = {rc};
+        if (rc == 0) {
+            publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);
+        } else {
+            publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
+                    0);
+        }
+    } else if (topic.find("GetResource") != string::npos) {
+        string topGetResource = msg->topic;
+        string req = "request";
+        topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
+        topGetResource += "/OK";
+        char payload[] = {0};
+        publish(NULL, topGetResource.c_str(), 1, payload, 0);
+        SPDLOG_INFO("onmessage topic:{0}", topGetResource);
+        sendAllTele = true;
     }
   }
 }

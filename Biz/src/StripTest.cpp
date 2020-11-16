@@ -334,26 +334,37 @@ namespace xassets {
         int StripTest::AutoAddress(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[4] = {0};
-            buf[0] = 0xF0;
-            buf[1] = 0x01;
-            buf[2] = 0xFF;
-            buf[3] = 0x00;
-            auto res = channel->Set(addr, 0x05, const_cast<char*>(buf), 4);
+            char buf[2] = {0};
+            buf[0] = 0xFF;
+            buf[1] = 0x00;
+            auto res = channel->SetAsync(addr, 0x05, 0xF001, 1, const_cast<char*>(buf), 2);
             if (res == nullptr) {
                 return -2;
             }
             return 0;
         }
 
-        int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info) {
+        int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info, int status) {
             if (!CheckPort(master, slave)) return -1;
             if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, 03, 0x0300 + (u_pos - 1) * 5, 5);
-            if (resp == nullptr) {
+            int reg = 0x0300 + (u_pos - 1) * 5;
+            int cmd = 03;
+            if (status > 0) {
+                reg = 0x2000 + (u_pos - 1) * 5;
+                cmd = 04;
+            }
+            auto req = channel->QueryAsync(addr, cmd, reg, 5);
+            if (req == nullptr) {
                 return -2;
             }
 
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
+                return -3;
+            }
+
+            cout<<"addr:"<<addr<<" reg:"<<reg<<endl;
+            cout<<"rec:"<<resp->Dump()<<endl;
             std::stringstream ss;
             ss << std::setfill('0') << std::hex << std::uppercase;
             ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(0) & 0xff));
@@ -383,17 +394,6 @@ namespace xassets {
             int reg =  0x0300;
             char buf[255] = {0};
             for (int i = 0; i < 64; i++) {
-                if (len >= 200 || i == 63) {
-                    auto req = channel->SetAsync(addr, 0x10, reg, 1, const_cast<char*>(buf), len);
-                    if (req == nullptr) return -2;
-                    auto res = req->Wait(500);
-                    if (res == nullptr) {
-                        return -2;
-                    }
-                    reg += len;
-                    len = 0;
-                }
-
                 char args[10] = {0};
                 string id;
                 int uLen;
@@ -402,14 +402,14 @@ namespace xassets {
                     id = e_tag;
                     uLen = u_len;
                     status = bus_status;
-                } else if ((i > u_pos-1) && (i < u_pos + u_len)) {
-                    id = "FFFFFFFFFFFFFFFF";
-                    uLen = 1;
-                    status = 0;
-                } else {
+                } else if ((i > u_pos-1) && (i < u_pos + u_len - 1)) {
                     id = "FFFFFFFFFFFFFFFF";
                     uLen = 0;
-                    status = 0;
+                    status = 2;
+                } else {
+                    id = "FFFFFFFFFFFFFFFF";
+                    uLen = 1;
+                    status = 1;
                 }
                 auto idV = std::strtoll(id.c_str(), NULL, 16);
                 args[0] = (idV >> 48) & 0xff;
@@ -425,7 +425,48 @@ namespace xassets {
 
                 memcpy(buf + len, args, 10);
                 len += 10;
+
+                if (len >= 100 || i == 63) {
+                    auto req = channel->SetAsync(addr, 0x10, reg, len/2, const_cast<char*>(buf), len);
+                    if (req == nullptr) return -2;
+                    auto res = req->Wait(500);
+                    if (res == nullptr) {
+                        return -2;
+                    }
+                    reg += len/2;
+                    len = 0;
+                    memset(buf, 0, 255);
+                }
             }
+            return 0;
+        }
+
+        int StripTest::SetUStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
+            if (!CheckPort(master, slave)) return -1;
+
+            int reg =  0x0300 + (u_pos - 1) * 5;
+            char args[10] = {0};
+
+            auto idV = std::strtoll(e_tag.c_str(), NULL, 16);
+            args[0] = (idV >> 48) & 0xff;
+            args[1] = (idV >> 56) & 0xff;
+            args[2] = (idV >> 32) & 0xff;
+            args[3] = (idV >> 40) & 0xff;
+            args[4] = (idV >> 16) & 0xff;
+            args[5] = (idV >> 24) & 0xff;
+            args[6] = (idV >> 0) & 0xff;
+            args[7] = (idV >> 8) & 0xff;
+            args[8] = u_len;
+            args[9] = bus_status;
+
+            auto req = channel->SetAsync(addr, 0x10, reg, 5, const_cast<char*>(args), 10);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr) {
+                return -2;
+            }
+            cout<<"addr:"<<addr<<" reg:"<<reg<<endl;
+            cout<<"rec:"<<res->Dump()<<endl;
             return 0;
         }
 

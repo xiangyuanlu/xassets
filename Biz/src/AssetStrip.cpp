@@ -274,6 +274,17 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return make_shared<Metric>(std::to_string(UNum));
   });
 
+ AddTelemetry("2_11_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
+     if (timeout > MaxTimeout) {
+         return make_shared<Metric>(0);  // commu error
+     }
+     if (collection != 0) {
+         return make_shared<Metric>(30);  // stop sample
+     }
+
+     return make_shared<Metric>(std::to_string(stripType));
+ });
+
   AddTelemetry("1_101_0", "固件版本号", "string", "",
                [&]() -> shared_ptr<Metric> {
                  if (timeout > MaxTimeout) {
@@ -470,26 +481,26 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
   return true;
 }
 
-bool AssetStrip::Match(int sts, const string& id) {
+bool AssetStrip::Match(int sts, const string& trid) {
   int s = timeout > 3 ? 1 : 0;
   if (sts >= 0 && sts != s) {
     return false;
   }
-  if (!id.empty()) {
-    if (rid.find(id) == string::npos) {
+  if (!trid.empty()) {
+    if (rid.find(trid) == string::npos) {
       return false;
     }
   }
   return true;
 }
 
-int AssetStrip::UpdateAsset(const string& rid) {
-  auto txtBuf = rid.c_str();
+int AssetStrip::UpdateAsset(const string& trid) {
+  auto txtBuf = trid.c_str();
 
   int len = 20;
   char buffer[len];
   for (int i = 0; i < len; i++) {
-    if (i >= rid.size()) {
+    if (i >= trid.size()) {
       buffer[i] = '\0';
     } else {
       buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
@@ -507,9 +518,9 @@ int AssetStrip::UpdateAsset(const string& rid) {
   return 0;
 }
 
-int AssetStrip::UpdateAsset(const string& rid, int insMOd, int retry,
+int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
                             const string nPrefix) {
-  auto rc = UpdateAsset(rid);
+  auto rc = UpdateAsset(trid);
   if (rc != 0) return rc;
 
   name = nPrefix + to_string(addr);
@@ -848,11 +859,13 @@ int AssetStrip::DO() {
     }
     case QueryInfo: {  // query ,u ,version
 
-      auto resp = pc->Query(addr, ModbusReadBytes, 0x03, 7);
+      auto resp = pc->Query(addr, ModbusReadBytes, 0x00, 10);
       if (resp != nullptr) {
         timeout = 0;
 
-        UNum = resp->GetUint16(0);
+        stripType = resp->GetUint16(3);
+
+        UNum = resp->GetUint16(3);
         if (UNum > 64) {
           UNum = 64;
         }
@@ -860,7 +873,7 @@ int AssetStrip::DO() {
           etags[i] = make_shared<ETag>(esn, cid, i);
         }
 
-        auto verNum = resp->GetUint16(1);
+        auto verNum = resp->GetUint16(4);
         switch (verNum >> 8) {
           case 0x3c:
             version = "4.6." + to_string(verNum & 0xff);
@@ -873,7 +886,7 @@ int AssetStrip::DO() {
             break;
         }
 
-        auto insV = resp->GetUint16(6);
+        auto insV = resp->GetUint16(9);
 
         if (insV == 0xeeee) {
           insMod = "U";

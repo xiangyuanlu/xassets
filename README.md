@@ -88,3 +88,5 @@ $ head -n1 xassets.sym
 MODULE Linux arm 40987F604A51DD800760F2EE341102CC0 xassets
 $ mkdir -p ./symbols/xassets/6EDC6ACDB282125843FD59DA9C81BD830
 $ mv xassets.sym ./symbols/xassets/6EDC6ACDB282125843FD59DA9C81BD830
+
+minidump_stackwalk ./366918c8-7b83-4e1c-76674baa-3f70cbfa.dmp ./symbols/

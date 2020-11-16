@@ -42,6 +42,27 @@ int Response::GetUint16(int index) {
          (unsigned)(frame[4 + index * 2]);
 }
 
+string Response::GetCString() {
+  if ((frame[1] & 0x80) != 0) return "";
+  int cnt = frame[2];
+  char prev = 0;
+  int num = 0;
+  for (int i = 0; i < cnt; i++) {
+    if (i & 0x01) {
+      frame[3 + i] = prev;
+    } else {
+      prev = frame[3 + i] & 0x7f;
+      frame[3 + i] = frame[3 + i + 1] & 0x7f;
+    }
+    if (frame[3 + i] == 0) {
+      break;
+    }
+    num++;
+  }
+
+  if (num == 0) return "";
+  return string(frame + 3, num);
+}
 string Response::GetString() {
   if ((frame[1] & 0x80) != 0) return "";
   frame[3 + frame[2]] = '\0';
@@ -54,14 +75,14 @@ string Response::GetString() {
   return string(frame + 3, frame[2]);
 }
 string Response::GetString(int index) {
-    if ((frame[1] & 0x80) != 0) return "";
-    frame[3 + frame[2]] = '\0';
-    int cnt = GetUint16(3);
-    for (int i = 0; i < cnt; i++) {
-        char t = frame[3 + index + i];
-        frame[3 + index + i ] = t & 0x7f;
-    }
-    return string(frame + 3 + index, cnt);
+  if ((frame[1] & 0x80) != 0) return "";
+  frame[3 + frame[2]] = '\0';
+  int cnt = GetUint16(3);
+  for (int i = 0; i < cnt; i++) {
+    char t = frame[3 + index + i];
+    frame[3 + index + i] = t & 0x7f;
+  }
+  return string(frame + 3 + index, cnt);
 }
 int Response::GetBit(int index) {
   if ((frame[1] & 0x80) != 0) return -1;

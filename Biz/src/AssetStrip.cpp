@@ -844,7 +844,7 @@ int AssetStrip::DO() {
       auto resp = pc->Query(addr, ModbusReadBytes, 0x200, 10);
       if (resp != nullptr) {
         timeout = 0;
-        esn = resp->GetString();
+        esn = resp->GetCString();
 
         state = QueryRID;
       } else {
@@ -855,12 +855,13 @@ int AssetStrip::DO() {
       auto resp = pc->Query(addr, ModbusReadBytes, 0x250, 10);
       if (resp != nullptr) {
         timeout = 0;
-        auto trid = resp->GetString();
+        auto trid = resp->GetCString();
         if (esn == trid) {
           rid = "PMS" + trid.substr(7);
         } else {
           rid = trid;
         }
+
         state = QueryInfo;
       } else {
         timeout++;

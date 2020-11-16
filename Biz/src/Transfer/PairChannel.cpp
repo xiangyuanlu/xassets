@@ -173,6 +173,9 @@ void PairChannel::recvLoop(int index) {
       }
 
       if (frmLen >= 5) {
+        if ((frmLen < 8) && ((frm[1] & 0x80) == 0)) {  // to small
+          continue;
+        }
         auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
 
         if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&

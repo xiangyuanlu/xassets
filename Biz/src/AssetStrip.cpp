@@ -325,18 +325,37 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return make_shared<Metric>(insMod == "U" ? "上安装" : "下安装");
   });
 
+  AddTelemetry("3_202_0", "机柜信息表", "string", "", nullptr,
+               [&](string args) -> int {
+                 int rc = 0;
+                 try {
+                   json js = json::parse(args);
+                   if (js.is_null()) {
+                     return 1;
+                   }
+
+                   auto uBegin = js["begin"].get<int>();
+                   auto uCabInfos = js["u_info"];
+
+                   auto sts = js["status"].get<int>();
+
+                 } catch (const exception& e) {
+                   rc = 3;
+                 }
+                 return rc;
+               });
   AddTelemetry(
-    "3_203_0", "LED控制策略", "string", "",
-    [&]() -> shared_ptr<Metric> { return make_shared<Metric>(led_tac); },
-    [&](string args) -> int {
-      int rc = SetLedTac(args);
-      if (rc == 0) {
-          //ReadLedTac();
+      "3_203_0", "LED控制策略", "string", "",
+      [&]() -> shared_ptr<Metric> { return make_shared<Metric>(led_tac); },
+      [&](string args) -> int {
+        int rc = SetLedTac(args);
+        if (rc == 0) {
+          // ReadLedTac();
           led_tac = args;
           Invalidate();
-      }
-      return rc;
-    });
+        }
+        return rc;
+      });
 }
 void AssetStrip::Dispose() {
   collection = 1;
@@ -542,45 +561,45 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
 }
 
 int AssetStrip::ReadLedTac() {
-    auto req = channel->QueryAsync(addr, 0x03, 0x280, 2);
-    if (req == nullptr) {
-        return -1;
-    }
-    auto resp = req->Wait(1000);
-    if (resp == nullptr) {
-        return -2;
-    }
-    string temp = resp->Dump();
-    while (temp.find(' ') != -1) {
-        temp.erase(temp.find(' '), 1);
-    }
-    led_tac = temp.substr(6, 8);
+  auto req = channel->QueryAsync(addr, 0x03, 0x280, 2);
+  if (req == nullptr) {
+    return -1;
+  }
+  auto resp = req->Wait(1000);
+  if (resp == nullptr) {
+    return -2;
+  }
+  string temp = resp->Dump();
+  while (temp.find(' ') != -1) {
+    temp.erase(temp.find(' '), 1);
+  }
+  led_tac = temp.substr(6, 8);
 }
 
 int AssetStrip::SetLedTac(const string& info) {
-    int len = info.size();
-    if (len != 8) {
-        return -1;
-    }
+  int len = info.size();
+  if (len != 8) {
+    return -1;
+  }
 
-    char args[4] = {0};
-    for (int i = 0; i < len; i += 2) {
-        string ss = info.substr(i, 2);
-        char *end;
-        int data = static_cast<int>(strtol(ss.c_str(), &end, 16));
-        args[i/2] = (char)data;
-    }
+  char args[4] = {0};
+  for (int i = 0; i < len; i += 2) {
+    string ss = info.substr(i, 2);
+    char* end;
+    int data = static_cast<int>(strtol(ss.c_str(), &end, 16));
+    args[i / 2] = (char)data;
+  }
 
-    auto req = channel->SetAsync(this->addr, 0x10, 0x280, 2, const_cast<char*>(args), 4);
-    if (req == nullptr) return -1;
+  auto req =
+      channel->SetAsync(this->addr, 0x10, 0x280, 2, const_cast<char*>(args), 4);
+  if (req == nullptr) return -1;
 
-    auto resp = req->Wait(500);
-    if (resp == nullptr) return -2;
-    if (resp->OK() == false) {
-        return -3;
-    }
-    return 0;
-
+  auto resp = req->Wait(500);
+  if (resp == nullptr) return -2;
+  if (resp->OK() == false) {
+    return -3;
+  }
+  return 0;
 }
 
 int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
@@ -609,6 +628,8 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
 
   return 0;
 }
+
+int AssetStrip::SetCabInfo(int addr, const char* uInfos, int uCnt) { return 0; }
 
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
   string base64Raw;
@@ -754,13 +775,13 @@ void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
 void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
                               function<shared_ptr<Metric>()> getter,
                               function<int(string)> setter) {
-    auto tid = cid + "_" + id;
-    auto telem = std::make_shared<Telemetry>(cid, tid, id, name, vtype,
-                                             unit, getter, setter);
+  auto tid = cid + "_" + id;
+  auto telem = std::make_shared<Telemetry>(cid, tid, id, name, vtype, unit,
+                                           getter, setter);
 
-    mpTelemetry[tid] = telem;
+  mpTelemetry[tid] = telem;
 
-    MetricManager::GetInstance().AddTelemetry(telem);
+  MetricManager::GetInstance().AddTelemetry(telem);
 }
 
 int AssetStrip::DO() {
@@ -1006,20 +1027,19 @@ int AssetStrip::DO() {
       break;
     }
     case QueryLedTac: {
-        auto resp = channel->Query(addr, 0x03, 0x280, 2);
-        if (resp != nullptr) {
-            timeout = 0;
-            string temp = resp->Dump();
-            while (temp.find(' ') != -1) {
-                temp.erase(temp.find(' '), 1);
-            }
-            led_tac = temp.substr(6, 8);
-            state = CheckUChange;
-        } else {
-            timeout++;
+      auto resp = channel->Query(addr, 0x03, 0x280, 2);
+      if (resp != nullptr) {
+        timeout = 0;
+        string temp = resp->Dump();
+        while (temp.find(' ') != -1) {
+          temp.erase(temp.find(' '), 1);
         }
-    }
-    break;
+        led_tac = temp.substr(6, 8);
+        state = CheckUChange;
+      } else {
+        timeout++;
+      }
+    } break;
     case CheckUChange: {
       if (qcUSts < 20) {
         qcUSts++;

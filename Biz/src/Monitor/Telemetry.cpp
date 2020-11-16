@@ -69,7 +69,12 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
   js["name"] = name;
   js["ci_type"] = "3";
   js["spot_type"] = "3";
-  js["access"] = "rw";
+  if (getter == nullptr) {
+    js["access"] = "w";
+  } else {
+    js["access"] = "rw";
+  }
+
   js["data_source"] = "0";
   js["event_rules"] = json::array();
   js["id"] = id;

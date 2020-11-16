@@ -10,7 +10,7 @@ namespace north {
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name)
     : mosqpp::mosquittopp(cid.c_str()), host(h), port(p), name(name) {
-  sendAllTele = false;
+  sendAllTele = true;
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";

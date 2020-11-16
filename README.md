@@ -77,3 +77,14 @@ make
 make DESTDIR=/usr/local/sdk-xbm/arm-xbrother-linux-gnueabi/sysroot/ install    
 
 
+生成可读调用栈的前提条件是由符号文件。 符号文件可以通过以下方法生产：
+
+在编译应用的二进制代码时使用 -g 选项
+用 ./configure && make 编译 dump_syms
+用 dump_sys 生成符号文件，如 $ ./dump_syms ./xassets > xassets.sym
+在使用 minidump_stackwalk 前，要将符号文件放到文件第一行指定的目录中。 可以参考 Mozilla 仓库里的 symbolstore.py 或下面的示例。
+
+$ head -n1 xassets.sym
+MODULE Linux arm 40987F604A51DD800760F2EE341102CC0 xassets
+$ mkdir -p ./symbols/xassets/6EDC6ACDB282125843FD59DA9C81BD830
+$ mv xassets.sym ./symbols/xassets/6EDC6ACDB282125843FD59DA9C81BD830

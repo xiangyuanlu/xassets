@@ -506,7 +506,8 @@ bool AssetStrip::Match(int sts, const string& trid) {
     return false;
   }
   if (!trid.empty()) {
-    if (rid.find(trid) == string::npos) {
+    if (rid.find(trid) == string::npos
+    && name.find(trid) == string::npos) {
       return false;
     }
   }

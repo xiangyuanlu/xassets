@@ -25,6 +25,7 @@ class Request {
 
   int Address();
   shared_ptr<Response> Wait(int to);
+  string Dump();
 
  private:
   void Ack(char *frm, int num);

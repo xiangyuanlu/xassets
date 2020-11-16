@@ -1,10 +1,20 @@
 #include <XAssets/Biz/Transfer/Request.h>
 #include <XAssets/Util/CRC16.h>
-
+#include <iomanip>
+#include <sstream>
 namespace xassets {
 
 namespace biz {
 namespace transfer {
+
+string Request::Dump() {
+    std::stringstream ss;
+    ss << std::setfill('0') << std::hex;
+    for (int i = 0; i < frmLen; i++) {
+        ss << std::setw(2) << static_cast<unsigned>((unsigned char)frm[i]) << " ";
+    }
+    return ss.str();
+}
 
 Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
   frm = new char[8];

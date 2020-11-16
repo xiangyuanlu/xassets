@@ -93,7 +93,11 @@ namespace xassets {
 
         int StripTest::ReadULen(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, ModbusReadBytes, 0x03, 1);
+            auto req = channel->QueryAsync(addr, ModbusReadBytes, 0x03, 1);
+            if (req == nullptr) {
+                return -1;
+            }
+            auto resp = req->Wait(800);
             if (resp == nullptr) {
                 return -2;
             }
@@ -107,13 +111,16 @@ namespace xassets {
         int StripTest::SetULen(const string& master, const string& slave, int addr, int u_len) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[4] = {0};
-            buf[0] = 0x00;
-            buf[1] = 0x03;
-            buf[2] = (u_len >> 8) & 0xff;
-            buf[3] = (u_len >> 0) & 0xff;
-            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
-            if (res == nullptr) {
+            char buf[2] = {0};
+            buf[0] = (u_len >> 8) & 0xff;
+            buf[1] = (u_len >> 0) & 0xff;
+            auto req = channel->SetAsync(addr, 0x06, 03, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) {
+                return -1;
+            }
+
+            auto resp = req->Wait(800);
+            if (resp == nullptr) {
                 return -2;
             }
             return 0;
@@ -121,17 +128,27 @@ namespace xassets {
 
         int StripTest::ReadESN(const string& master, const string& slave, int addr, string& esn) {
             if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, ModbusReadBytes, 0x200, 10);
+            auto req = channel->QueryAsync(addr, ModbusReadBytes, 0x200, 10);
+            if (req == nullptr) {
+                return -1;
+            }
+
+            auto resp = req->Wait(800);
             if (resp == nullptr) {
                 return -2;
             }
+
             esn = resp->GetString();
             return 0;
         }
 
         int StripTest::ReadInsMode(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, ModbusReadBytes, 0x09, 1);
+            auto req = channel->QueryAsync(addr, ModbusReadBytes, 0x09, 1);
+            if (req == nullptr) {
+                return -1;
+            }
+            auto resp = req->Wait(800);
             if (resp == nullptr) {
                 return -2;
             }
@@ -140,17 +157,20 @@ namespace xassets {
 
         int StripTest::SetInsMode(const string& master, const string& slave, int addr, int ins_mode) {
             if (!CheckPort(master, slave)) return -1;
-            char buf[4] = {0};
-            buf[0] = 0x00;
-            buf[1] = 0x09;
-            buf[2] = 0xee;
-            buf[3] = 0xee;
+            char buf[2] = {0};
+            buf[0] = 0xee;
+            buf[1] = 0xee;
             if (ins_mode != 0) {
-                buf[2] = 0x11;
-                buf[3] = 0x11;
+                buf[0] = 0x11;
+                buf[1] = 0x11;
             }
-            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
-            if (res == nullptr) {
+            auto req = channel->SetAsync(addr, 0x06, 0x09, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) {
+                return -1;
+            }
+
+            auto resp = req->Wait(800);
+            if (resp == nullptr) {
                 return -2;
             }
             return 0;
@@ -161,11 +181,15 @@ namespace xassets {
             string version;
 
             {
-                auto resp = channel->Query(addr, ModbusReadBytes, 0x04, 1);
-                if (resp == nullptr) {
+                auto req_v = channel->QueryAsync(addr, ModbusReadBytes, 0x04, 1);
+                if (req_v == nullptr) {
+                    return -1;
+                }
+                auto resp_v = req_v->Wait(500);
+                if (resp_v == nullptr) {
                     return -2;
                 }
-                auto verNum = resp->GetUint16(0);
+                auto verNum = resp_v->GetUint16(0);
                 switch (verNum >> 8) {
                     case 0x3c:
                         version = "4.6." + to_string(verNum & 0xff);
@@ -183,18 +207,26 @@ namespace xassets {
 
             uint16_t ida, idb, idc, idd;
             if (version.find("4.8") == 0) {
-                auto resp = channel->Query(addr, 4, 0x2000 + (u_pos-1) * 5, 5);
+                auto req = channel->QueryAsync(addr, 4, 0x2000 + (u_pos-1) * 5, 5);
+                if (req == nullptr) {
+                    return -3;
+                }
+                auto resp = req->Wait(500);
                 if (resp == nullptr) {
-                    return -2;
+                    return -4;
                 }
                 ida = resp->GetUint16(0);
                 idb = resp->GetUint16(1);
                 idc = resp->GetUint16(2);
                 idd = resp->GetUint16(3);
             } else {
-                auto resp = channel->Query(addr, 4, (u_pos-1) * 4, 4);
+                auto req = channel->QueryAsync(addr, 4, (u_pos-1) * 4, 4);
+                if (req == nullptr) {
+                    return -3;
+                }
+                auto resp = req->Wait(500);
                 if (resp == nullptr) {
-                    return -2;
+                    return -4;
                 }
                 ida = resp->GetUint16(0);
                 idb = resp->GetUint16(1);
@@ -244,13 +276,15 @@ namespace xassets {
         int StripTest::SetTopLed(const string& master, const string& slave, int addr, char* status) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[4] = {0};
-            buf[0] = 0x01;
-            buf[1] = 0x40;
-            buf[2] = status[0];
-            buf[3] = status[1];
-            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
-            if (res == nullptr) {
+            char buf[2] = {0};
+            buf[0] = status[0];
+            buf[1] = status[1];
+            auto req = channel->SetAsync(addr, 0x06, 0x0140, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) {
+                return -1;
+            }
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
                 return -2;
             }
             return 0;
@@ -259,14 +293,18 @@ namespace xassets {
         int StripTest::ReadTH(const string& master, const string& slave, int addr, vector<int>& value) {
             if (!CheckPort(master, slave)) return -1;
 
-            auto resp = channel->Query(addr, 04, 0x100, 12);  // query temprature
-            if (resp != nullptr) {
-                for (int i = 0; i < 12; i++) {
-                    value.push_back(resp->GetUint16(i));
-                }
-                return 0;
+            auto req = channel->QueryAsync(addr, 04, 0x100, 12);  // query temprature
+            if (req == nullptr) {
+                return -1;
             }
-            return -1;
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
+                return -2;
+            }
+            for (int i = 0; i < 12; i++) {
+                value.push_back(resp->GetUint16(i));
+            }
+            return 0;
         }
 
         int StripTest::Cali(const string& master, const string& slave, int addr, int type, int pos, float& value) {
@@ -278,13 +316,15 @@ namespace xassets {
             }
 
             int iV = value * 100;
-            char buf[4] = {0};
-            buf[0] = (reg >> 8) & 0xff;
-            buf[1] = (reg >> 0) & 0xff;
-            buf[2] = (iV >> 8) & 0xff;
-            buf[3] = (iV >> 0) & 0xff;
-            auto res = channel->Set(addr, 0x06, const_cast<char*>(buf), 4);
-            if (res == nullptr) {
+            char buf[2] = {0};
+            buf[0] = (iV >> 8) & 0xff;
+            buf[1] = (iV >> 0) & 0xff;
+            auto req = channel->SetAsync(addr, 0x06, reg, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) {
+                return -1;
+            }
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
                 return -2;
             }
 
@@ -292,11 +332,16 @@ namespace xassets {
             if (type == 1) {
                 reg = 0x106 + pos;
             }
-            auto resp = channel->Query(addr, 04, reg, 1);  // query temprature
-            if (resp == nullptr) {
-                return -2;
+            auto req_v = channel->QueryAsync(addr, 04, reg, 1);  // query temprature
+            if (req_v == nullptr) {
+                return -3;
             }
-            value = resp->GetUint16(0);
+            auto resp_v = req_v->Wait(500);
+            if (resp_v == nullptr) {
+                return -4;
+            }
+
+            value = resp_v->GetUint16(0);
             value = value / 100;
             return 0;
         }
@@ -304,12 +349,16 @@ namespace xassets {
         int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
             if (!CheckPort(master, slave)) return -1;
 
-            auto res = channel->Query(0, 3, 0, 10);
-            if (res == nullptr) {
-                return -2;
+            auto req = channel->QueryAsync(0, 3, 0, 10);
+            if (req == nullptr) {
+                return -1;
             }
 
-            string str = res->Dump();
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
+                return -2;
+            }
+            string str = resp->Dump();
             str = str.substr(0 , 2);
             addr = atoi(str.c_str());
             return 0;
@@ -318,42 +367,55 @@ namespace xassets {
         int StripTest::SetAddr(const string& master, const string& slave, int addr_old, int addr_new) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[4] = {0};
-            buf[0] = 0x00;
-            buf[1] = 0x01;
-            buf[2] = (addr_new >> 8) & 0xff;
-            buf[3] = (addr_new >> 0) & 0xff;
-            auto res = channel->Set(addr_old, 0x06, const_cast<char*>(buf), 4);
-            if (res == nullptr) {
-                return -2;
+            char buf[2] = {0};
+            buf[0] = (addr_new >> 8) & 0xff;
+            buf[1] = (addr_new >> 0) & 0xff;
+            auto req = channel->SetAsync(addr_old, 0x06, 01, 1, const_cast<char*>(buf), 2);
+            if (req == nullptr) {
+                return -1;
             }
 
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
+                return -2;
+            }
             return 0;
         }
 
         int StripTest::AutoAddress(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[4] = {0};
-            buf[0] = 0xF0;
-            buf[1] = 0x01;
-            buf[2] = 0xFF;
-            buf[3] = 0x00;
-            auto res = channel->Set(addr, 0x05, const_cast<char*>(buf), 4);
+            char buf[2] = {0};
+            buf[0] = 0xFF;
+            buf[1] = 0x00;
+            auto res = channel->SetAsync(addr, 0x05, 0xF001, 1, const_cast<char*>(buf), 2);
             if (res == nullptr) {
                 return -2;
             }
             return 0;
         }
 
-        int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info) {
+        int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info, int status) {
             if (!CheckPort(master, slave)) return -1;
             if (!CheckPort(master, slave)) return -1;
-            auto resp = channel->Query(addr, 03, 0x0300 + (u_pos - 1) * 5, 5);
-            if (resp == nullptr) {
+            int reg = 0x0300 + (u_pos - 1) * 5;
+            int cmd = 03;
+            if (status > 0) {
+                reg = 0x2000 + (u_pos - 1) * 5;
+                cmd = 04;
+            }
+            auto req = channel->QueryAsync(addr, cmd, reg, 5);
+            if (req == nullptr) {
                 return -2;
             }
 
+            auto resp = req->Wait(500);
+            if (resp == nullptr) {
+                return -3;
+            }
+
+            cout<<"addr:"<<addr<<" reg:"<<reg<<endl;
+            cout<<"rec:"<<resp->Dump()<<endl;
             std::stringstream ss;
             ss << std::setfill('0') << std::hex << std::uppercase;
             ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(0) & 0xff));
@@ -383,17 +445,6 @@ namespace xassets {
             int reg =  0x0300;
             char buf[255] = {0};
             for (int i = 0; i < 64; i++) {
-                if (len >= 200 || i == 63) {
-                    auto req = channel->SetAsync(addr, 0x10, reg, 1, const_cast<char*>(buf), len);
-                    if (req == nullptr) return -2;
-                    auto res = req->Wait(500);
-                    if (res == nullptr) {
-                        return -2;
-                    }
-                    reg += len;
-                    len = 0;
-                }
-
                 char args[10] = {0};
                 string id;
                 int uLen;
@@ -402,14 +453,14 @@ namespace xassets {
                     id = e_tag;
                     uLen = u_len;
                     status = bus_status;
-                } else if ((i > u_pos-1) && (i < u_pos + u_len)) {
-                    id = "FFFFFFFFFFFFFFFF";
-                    uLen = 1;
-                    status = 0;
-                } else {
+                } else if ((i > u_pos-1) && (i < u_pos + u_len - 1)) {
                     id = "FFFFFFFFFFFFFFFF";
                     uLen = 0;
-                    status = 0;
+                    status = 2;
+                } else {
+                    id = "FFFFFFFFFFFFFFFF";
+                    uLen = 1;
+                    status = 1;
                 }
                 auto idV = std::strtoll(id.c_str(), NULL, 16);
                 args[0] = (idV >> 48) & 0xff;
@@ -425,7 +476,48 @@ namespace xassets {
 
                 memcpy(buf + len, args, 10);
                 len += 10;
+
+                if (len >= 100 || i == 63) {
+                    auto req = channel->SetAsync(addr, 0x10, reg, len/2, const_cast<char*>(buf), len);
+                    if (req == nullptr) return -2;
+                    auto res = req->Wait(500);
+                    if (res == nullptr) {
+                        return -2;
+                    }
+                    reg += len/2;
+                    len = 0;
+                    memset(buf, 0, 255);
+                }
             }
+            return 0;
+        }
+
+        int StripTest::SetUStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
+            if (!CheckPort(master, slave)) return -1;
+
+            int reg =  0x0300 + (u_pos - 1) * 5;
+            char args[10] = {0};
+
+            auto idV = std::strtoll(e_tag.c_str(), NULL, 16);
+            args[0] = (idV >> 48) & 0xff;
+            args[1] = (idV >> 56) & 0xff;
+            args[2] = (idV >> 32) & 0xff;
+            args[3] = (idV >> 40) & 0xff;
+            args[4] = (idV >> 16) & 0xff;
+            args[5] = (idV >> 24) & 0xff;
+            args[6] = (idV >> 0) & 0xff;
+            args[7] = (idV >> 8) & 0xff;
+            args[8] = u_len;
+            args[9] = bus_status;
+
+            auto req = channel->SetAsync(addr, 0x10, reg, 5, const_cast<char*>(args), 10);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr) {
+                return -2;
+            }
+            cout<<"addr:"<<addr<<" reg:"<<reg<<endl;
+            cout<<"rec:"<<res->Dump()<<endl;
             return 0;
         }
 
@@ -469,11 +561,15 @@ namespace xassets {
             int i_arr[4] = {0, 240, 480, 720};
             while (index < dataLen) {
                 //查询标签状态是否写入完成
-                auto resp = channel->Query(addr, ModbusReadBytes, 0x140, 1);
-                if (resp == nullptr) {
+                auto req_s = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
+                if (req_s == nullptr) {
+                    return -1;
+                }
+                auto resp_s = req_s->Wait(2000);
+                if (resp_s == nullptr) {
                     return -2;
                 }
-                if (resp->GetUint16(0) == 0) {
+                if (resp_s->GetUint16(0) == 0) {
                     CTime::msleep(100);
                     continue;
                 }
@@ -499,12 +595,12 @@ namespace xassets {
 
                 auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
                 if (req == nullptr) {
-                    return -2;
+                    return -3;
                 }
 
                 auto res = req->Wait(2000);
                 if (res == nullptr) {
-                    return -2;
+                    return -4;
                 }
                 index += sendLen;
                 if (index >= 960) {

@@ -51,12 +51,12 @@ class AssetStrip : public Transaction {
   string RID();
   string ChannelID();
   int Collection(bool enable);
-  bool Match(int sts, const string& rid);
+  bool Match(int sts, const string& trid);
   bool Match(const string& pPort, const string& sPort, const string& cSts,
              const string& addr);
 
-  int UpdateAsset(const string& rid);
-  int UpdateAsset(const string& rid, int insMOd, int retry,
+  int UpdateAsset(const string& trid);
+  int UpdateAsset(const string& trid, int insMOd, int retry,
                   const string nPrefix);
 
   int ReadLedTac();
@@ -78,7 +78,7 @@ class AssetStrip : public Transaction {
   int index;
   int addr;
   int tryCnt;
-  int stripType;
+  int stripType = 0;
   int MaxTimeout = 3;
   string esn;  // strip id
   string rid;  // assets id

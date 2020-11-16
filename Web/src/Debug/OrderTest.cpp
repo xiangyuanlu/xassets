@@ -479,13 +479,15 @@ void handleOrderStripInfo(request& req, response& res) {
     if (req.get_method() == method_name(GET)) {
         int addr = getIntParam(req, "addr");
         int u_pos = getIntParam(req, "u_pos");
+        int status = getIntParam(req, "status");
         //check param
         if ((addr <=0 || addr > 254) || u_pos > 64 || u_pos <= 0) {
             setRetParam(res, 99);
             return;
         }
+
         string info;
-        int iRet = StripTest::GetInstance().ReadStripInfo(pPort, sPort, addr, u_pos, info);
+        int iRet = StripTest::GetInstance().ReadStripInfo(pPort, sPort, addr, u_pos, info, status);
         if (iRet < 0) {
             setRetParam(res, iRet);
             return;
@@ -493,7 +495,7 @@ void handleOrderStripInfo(request& req, response& res) {
         json data;
         data["info"] = info;
         js["data"] = data;
-    } else {
+    } else if (req.get_method() == method_name(POST)) {
         int addr = getIntParam(req, "addr");
         int u_pos = getIntParam(req, "u_pos");
         int u_len = getIntParam(req, "u_len");
@@ -506,6 +508,23 @@ void handleOrderStripInfo(request& req, response& res) {
             return;
         }
         int iRet = StripTest::GetInstance().SetStripInfo(pPort, sPort, addr, u_pos, e_tag, u_len, bus_status);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+    } else {
+        int addr = getIntParam(req, "addr");
+        int u_pos = getIntParam(req, "u_pos");
+        int u_len = getIntParam(req, "u_len");
+        int bus_status = getIntParam(req, "bus_status");
+        string e_tag = getStringParam(req, "e_tag");
+
+        //check param
+        if (e_tag.size() != 16 || (addr <=0 || addr > 254) || (u_pos + u_len > 64)) {
+            setRetParam(res, 99);
+            return;
+        }
+        int iRet = StripTest::GetInstance().SetUStripInfo(pPort, sPort, addr, u_pos, e_tag, u_len, bus_status);
         if (iRet < 0) {
             setRetParam(res, iRet);
             return;
@@ -577,6 +596,6 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<GET>("/api/v1/order/read", handleOrderReadTH);
     server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali);
     server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr);
-    server->set_http_handler<GET, POST>("/api/v1/order/s_info", handleOrderStripInfo);
+    server->set_http_handler<GET, PUT, POST>("/api/v1/order/s_info", handleOrderStripInfo);
     server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo);
 }

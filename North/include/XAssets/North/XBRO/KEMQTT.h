@@ -35,6 +35,8 @@ class KEMQTT : public mosqpp::mosquittopp {
 
   char buffer[256 * 1024];
 
+  bool sendAllTele;
+
  private:
   void MetricPublish();
 

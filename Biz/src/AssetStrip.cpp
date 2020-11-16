@@ -274,16 +274,16 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return make_shared<Metric>(std::to_string(UNum));
   });
 
- AddTelemetry("2_11_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
-     if (timeout > MaxTimeout) {
-         return make_shared<Metric>(0);  // commu error
-     }
-     if (collection != 0) {
-         return make_shared<Metric>(30);  // stop sample
-     }
+  AddTelemetry("2_11_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
+    if (timeout > MaxTimeout) {
+      return make_shared<Metric>(0);  // commu error
+    }
+    if (collection != 0) {
+      return make_shared<Metric>(30);  // stop sample
+    }
 
-     return make_shared<Metric>(std::to_string(stripType));
- });
+    return make_shared<Metric>(std::to_string(stripType));
+  });
 
   AddTelemetry("1_101_0", "固件版本号", "string", "",
                [&]() -> shared_ptr<Metric> {
@@ -516,14 +516,13 @@ bool AssetStrip::Match(int sts, const string& trid) {
 int AssetStrip::UpdateAsset(const string& trid) {
   auto txtBuf = trid.c_str();
 
-  int len = 20;
-  char buffer[len];
+  int len = trid.size() > 20 ? 20 : trid.size();
+  if (len & 0x01) {
+    len += 1;
+  }
+  char buffer[20] = {0};
   for (int i = 0; i < len; i++) {
-    if (i >= trid.size()) {
-      buffer[i] = '\0';
-    } else {
-      buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
-    }
+    buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
   }
   auto req =
       channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);

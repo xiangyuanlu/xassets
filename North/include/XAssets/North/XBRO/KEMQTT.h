@@ -26,6 +26,8 @@ class KEMQTT : public mosqpp::mosquittopp {
   string topicPush;
   string topicResource;
   string topicSetMetric;
+  string topicGetTele;
+  string topGetTeleResp;
   int midSetMetric;
 
   string topSetMetricResp;

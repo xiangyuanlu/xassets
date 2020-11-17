@@ -197,6 +197,7 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
             publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
                     0);
         }
+        SPDLOG_INFO("onmessage rc:{0} ", rc);
     } else if (topic.find("GetResource") != string::npos) {
         string topGetResource = msg->topic;
         string req = "request";

@@ -336,7 +336,6 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
                    auto uBegin = js["begin"].get<int>();
                    auto uCabInfos = js["u_info"];
-
                    auto sts = js["status"].get<int>();
 
                  } catch (const exception& e) {
@@ -546,15 +545,17 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
   tryCnt = retry;
   ConfigStrip::GetInstance().UpdateStrip(addr, name, tryCnt);
 
-  char args[2] = {0};
-  args[0] = 0xee;
-  args[1] = 0xee;
+  char args[4] = {0};
+  args[0] = 0x00;
+  args[1] = 0x09;
+  args[2] = 0xee;
+  args[3] = 0xee;
   if (insMOd != 0) {
-    args[0] = 0x11;
-    args[1] = 0x11;
+    args[2] = 0x11;
+    args[3] = 0x11;
   }
-  auto res = channel->SetAsync(addr, 0x06, 9, 1, const_cast<char*>(args), 2);
-  if (res == nullptr) {
+  auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
+  if (req == nullptr) {
     return 2;
   }
   return 0;

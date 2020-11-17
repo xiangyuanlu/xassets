@@ -37,10 +37,10 @@ static bool dumpCallback(const google_breakpad::MinidumpDescriptor& descriptor,
   if (lockfd > 0) {
     ::close(lockfd);
   }
-  if (fork() == 0) {
-    // setsid();
-    execlp("/xbrother/app/xassets", "/xbrother/app/xassets", NULL);
-  }
+  // if (fork() == 0) {
+  //   // setsid();
+  //   execlp("/xbrother/app/xassets", "/xbrother/app/xassets", NULL);
+  // }
   return succeeded;
 }
 
@@ -89,30 +89,57 @@ int main(int argc, char** argv) {
     return EXIT_FAILURE;
   }
 
-  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
-
-  // 初始化ExceptionHandler
-  google_breakpad::MinidumpDescriptor descriptor(
-      confGbl.GetDumpPath());  // minidump文件写入到的目录
-  google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
-                                       true, -1);
-
-  auto max_size = confGbl.GetLogSize();
-  auto max_files = confGbl.GetLogFileNum();
-  auto log_level = confGbl.GetLogLevel();
-  auto logger = spdlog::rotating_logger_mt(
-      "xassets", confGbl.GetLogDir() + "/xassets.log", max_size, max_files);
-  spdlog::set_default_logger(logger);
-  logger->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
-  spdlog::set_level(static_cast<spdlog::level::level_enum>(log_level));
-  spdlog::flush_on(static_cast<spdlog::level::level_enum>(log_level));
-
-  SPDLOG_INFO("system start");
-
-  auto& web = WebAPI::GetInstance();
-  auto& assets = AssetsManager::GetInstance();
-  auto& north = NorthManager::GetInstance();
   for (;;) {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    pid_t pid = fork();
+    if (pid == 0) {
+      ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
+
+      // 初始化ExceptionHandler
+      google_breakpad::MinidumpDescriptor descriptor(
+          confGbl.GetDumpPath());  // minidump文件写入到的目录
+      google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
+                                           true, -1);
+
+      auto max_size = confGbl.GetLogSize();
+      auto max_files = confGbl.GetLogFileNum();
+      auto log_level = confGbl.GetLogLevel();
+      auto logger = spdlog::rotating_logger_mt(
+          "xassets", confGbl.GetLogDir() + "/xassets.log", max_size, max_files);
+      spdlog::set_default_logger(logger);
+      logger->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
+      spdlog::set_level(static_cast<spdlog::level::level_enum>(log_level));
+      spdlog::flush_on(static_cast<spdlog::level::level_enum>(log_level));
+
+      SPDLOG_INFO("system start");
+
+      auto& web = WebAPI::GetInstance();
+      auto& assets = AssetsManager::GetInstance();
+      auto& north = NorthManager::GetInstance();
+      for (;;) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+      }
+    } else {
+      std::string fileName = "/proc/" + std::to_string(pid) + "/status";
+      char line[256];
+      for (;;) {
+        sleep(3);
+        std::ifstream fs(fileName);
+        if (fs.is_open()) {
+          int state = 0;
+          while (fs.getline(line, 256)) {
+            if (!memcmp(line, "State:", 6)) {
+              if (line[7] == 'Z') {
+                state = 1;
+              }
+              break;
+            }
+          }
+          if (state == 0) continue;
+        }
+
+        break;
+      }
+      continue;
+    }
   }
 }

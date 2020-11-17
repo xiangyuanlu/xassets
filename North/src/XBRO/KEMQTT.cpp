@@ -15,8 +15,11 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
   topicResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
-  topicSetMetric = "mrpc/request/" + SN + "/bizmod.DownSide/";//SetValue/";
+  topicSetMetric = "mrpc/request/" + SN + "/bizmod.DownSide/SetValue/";
   topSetMetricResp = "mrpc/response/" + SN + "/bizmod.DownSide/SetValue/";
+  topicGetTele = "mrpc/request/" + SN + "/bizmod.DownSide/GetResource/";
+  topGetTeleResp = "mrpc/response/" + SN + "/bizmod.DownSide/GetResource/";
+
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
@@ -50,6 +53,8 @@ KEMQTT::~KEMQTT() {
 void KEMQTT::MetricPublish() {
   for (;;) {
     if (sendAllTele) {
+      publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0, nullptr, 0);
+
       auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
       xassets::ResourceBundle rb;
       int num = 0;
@@ -82,6 +87,7 @@ void KEMQTT::MetricPublish() {
         publish(NULL, topicResource.c_str(), size, buffer, 1);
         SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
       }
+      publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
       sendAllTele = false;
     }
     auto teles = mq->GetTelemetry();
@@ -141,6 +147,8 @@ void KEMQTT::on_connect(int rc) {
       subscribe(&midReg, topicReg.c_str(), 1);
     } else {
       subscribe(&midSetMetric, (topicSetMetric + "#").c_str(), 0);
+      int ts;
+      subscribe(&ts, (topicGetTele + "#").c_str(), 0);
       if (tHandle == 0) {
         mq = MetricManager::GetInstance().AddMetricQueue();
         if (mq != nullptr) {
@@ -178,35 +186,32 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     reconnect_async();
   } else if (strncmp(msg->topic, topicSetMetric.c_str(),
                      topicSetMetric.size()) == 0) {
-      string topic = msg->topic;
-    if (topic.find("SetValue") != string::npos) {
-        xassets::Valpkg vp;
-        vp.ParseFromArray(msg->payload, msg->payloadlen);
-        auto rid = vp.resource_id();
-        auto sv = vp.value();
-        auto msgID = string(msg->topic + topicSetMetric.size());
-        SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
+    xassets::Valpkg vp;
+    vp.ParseFromArray(msg->payload, msg->payloadlen);
+    auto rid = vp.resource_id();
+    auto sv = vp.value();
+    auto msgID = string(msg->topic + topicSetMetric.size());
+    SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
 
-        auto& mm = xassets::biz::MetricManager::GetInstance();
+    auto &mm = xassets::biz::MetricManager::GetInstance();
 
-        auto rc = mm.SetMetric(rid, sv);
-        char payload[] = {rc};
-        if (rc == 0) {
-            publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);
-        } else {
-            publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
-                    0);
-        }
-    } else if (topic.find("GetResource") != string::npos) {
-        string topGetResource = msg->topic;
-        string req = "request";
-        topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
-        topGetResource += "/OK";
-        char payload[] = {0};
-        publish(NULL, topGetResource.c_str(), 1, payload, 0);
-        SPDLOG_INFO("onmessage topic:{0}", topGetResource);
-        sendAllTele = true;
+    auto rc = mm.SetMetric(rid, sv);
+    char payload[] = {rc};
+    if (rc == 0) {
+      publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);
+    } else {
+      publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload, 0);
     }
+    SPDLOG_INFO("onmessage rc:{0} ", rc);
+  } else if (strncmp(msg->topic, topicGetTele.c_str(),
+                     topicGetTele.size()) == 0) {
+    string topGetResource = msg->topic;
+    string req = "request";
+    topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
+    topGetResource += "/OK";
+    publish(NULL, topGetResource.c_str(), 0, NULL, 0);
+    SPDLOG_INFO("onmessage topic:{0}", topGetResource);
+    sendAllTele = true;
   }
 }
 }  // namespace north

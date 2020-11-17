@@ -1,4 +1,4 @@
-VERSION=$(git describe --tags HEAD)
+VERSION=$(git describe --tags HEAD | awk -F '-' '{print $1}')
 
 PACKAGE=ARM-${VERSION}_XAS.tgz
 MD5=ARM-${VERSION}_XAS.md5

@@ -300,7 +300,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                  return make_shared<Metric>("V" + version);
                });
 
-  AddTelemetry("2_14_0", "ESN号", "string", "", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("2_14_0", "ESN", "string", "", [&]() -> shared_ptr<Metric> {
     if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
@@ -336,7 +336,29 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
                    auto uBegin = js["begin"].get<int>();
                    auto uCabInfos = js["u_info"];
-                   auto sts = js["status"].get<int>();
+
+                   char cabInfo[256] = {0};
+                   int u_num = 0;
+                   for (auto jsU : uCabInfos) {
+                     auto tid = jsU["id"].get<string>();
+                     auto u_len = jsU["u_len"].get<int>();
+                     auto sts = jsU["status"].get<int>();
+
+                     auto idV = std::strtoll(tid.c_str(), NULL, 16);
+                     cabInfo[u_num * 10 + 0] = (idV >> 48) & 0xff;
+                     cabInfo[u_num * 10 + 1] = (idV >> 56) & 0xff;
+                     cabInfo[u_num * 10 + 2] = (idV >> 32) & 0xff;
+                     cabInfo[u_num * 10 + 3] = (idV >> 40) & 0xff;
+                     cabInfo[u_num * 10 + 4] = (idV >> 16) & 0xff;
+                     cabInfo[u_num * 10 + 5] = (idV >> 24) & 0xff;
+                     cabInfo[u_num * 10 + 6] = (idV >> 0) & 0xff;
+                     cabInfo[u_num * 10 + 7] = (idV >> 8) & 0xff;
+                     cabInfo[u_num * 10 + 8] = u_len;
+                     cabInfo[u_num * 10 + 9] = sts;
+                     u_num++;
+                   }
+
+                   rc = SetCabInfo(uBegin, cabInfo, u_num);
 
                  } catch (const exception& e) {
                    rc = 3;
@@ -505,8 +527,7 @@ bool AssetStrip::Match(int sts, const string& trid) {
     return false;
   }
   if (!trid.empty()) {
-    if (rid.find(trid) == string::npos
-    && name.find(trid) == string::npos) {
+    if (rid.find(trid) == string::npos && name.find(trid) == string::npos) {
       return false;
     }
   }
@@ -630,7 +651,34 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   return 0;
 }
 
-int AssetStrip::SetCabInfo(int addr, const char* uInfos, int uCnt) { return 0; }
+int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
+  char args[256] = {0};
+
+  while ((startIndex < this->UNum) && (uCnt > 0)) {
+    int bn = BulkNum;
+    if (bn > uCnt) {
+      bn = uCnt;
+    }
+    for (int i = 0; i < bn; i++) {
+      for (int j = 0; j < 10; j++) {
+        args[10 * i + j] = uInfos[10 * i + j];
+      }
+    }
+    auto req = channel->SetAsync(this->addr, 0x10, 0x300 + 5 * startIndex,
+                                 5 * bn, const_cast<char*>(args), 10 * bn);
+    if (req == nullptr) return -1;
+
+    auto resp = req->Wait(1000);
+    if (resp == nullptr) return -2;
+    if (resp->OK() == false) {
+      return -3;
+    }
+    startIndex += bn;
+    uCnt -= bn;
+  }
+
+  return 0;
+}
 
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
   string base64Raw;

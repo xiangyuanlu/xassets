@@ -9,6 +9,7 @@ mkdir -p ${DIST}
 mkdir -p build-arm
 cd build-arm
 cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
+make
 arm-linux-strip xassets
 
 cd ../

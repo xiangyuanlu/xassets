@@ -100,19 +100,20 @@ void handleUpdate(request &req, response &res) {
         //等待超时再重启
         auto rebootHandler = [&]() {
             string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
-            if (access("/usr/bin/xbm.sh", F_OK) != 0) {
-                //将升级包解压并将里面的升级脚本覆盖
-                Exec::Run("mkdir -p /xbrother/data/xasset_up");
-                Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xasset_up/");
-                Exec::Run("cp /xbrother/data/xasset_up/xbm.sh /usr/bin/");
-                Exec::Run("chmod 777 /usr/bin/xbm.sh");
-                if (access("/usr/bin/xbm.sh", F_OK) != 0) {
-                    Exec::Run("cp /xbrother/data/xasset_up/S45app /etc/init.d/");
-                    Exec::Run("chmod 777 /etc/init.d/S45app");
-                }
-                Exec::Run("rm -rf /xbrother/data/xbat_up/");
+            //将升级包解压并将里面的升级脚本覆盖
+            Exec::Run("mkdir -p /xbrother/data/xassets_up");
+            Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xassets_up/");
+            if (access("/xbrother/data/xassets_up/clear", F_OK) == 0) {
+                Exec::Run("rm -rf /xbrother/app/*");
+            } else {
+                Exec::Run("rm -rf /xbrother/app/xassets");
+                Exec::Run("rm -rf /xbrother/app/www");
             }
 
+            Exec::Run("cp /xbrother/data/xassets_up/xassets /xbrother/app/");
+            Exec::Run("cp -r /xbrother/data/xassets_up/www /xbrother/app/");
+            Exec::Run("chmod 777 /xbrother/app/xassets");
+            Exec::Run("rm -rf /xbrother/data/xassets_up/");
             std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
             system("reboot");
         };

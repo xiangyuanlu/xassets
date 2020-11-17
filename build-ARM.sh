@@ -1,4 +1,4 @@
-VERSION=$(git describe --tags HEAD)
+VERSION=$(git describe --tags HEAD | awk -F '-' '{print $1}')
 
 PACKAGE=ARM-${VERSION}_XAS.tgz
 MD5=ARM-${VERSION}_XAS.md5
@@ -9,6 +9,7 @@ mkdir -p ${DIST}
 mkdir -p build-arm
 cd build-arm
 cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
+make
 arm-linux-strip xassets
 
 cd ../

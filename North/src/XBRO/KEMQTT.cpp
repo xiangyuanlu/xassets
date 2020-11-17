@@ -24,9 +24,9 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
   if (xassets::util::Network::GetBondStatus()) {
-      ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
+    ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
   } else {
-      ra.set_addr(xassets::util::Network::GetIpByName("eth0"));
+    ra.set_addr(xassets::util::Network::GetIpByName("eth0"));
   }
 
   password = ra.SerializeAsString();
@@ -53,12 +53,13 @@ KEMQTT::~KEMQTT() {
 void KEMQTT::MetricPublish() {
   for (;;) {
     if (sendAllTele) {
-      publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0, nullptr, 0);
+      publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
+              nullptr, 0);
 
       auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
       xassets::ResourceBundle rb;
       int num = 0;
-      std::cout << "tele num:" << teleAll.size() << std::endl;
+
       for (auto t : teleAll) {
         auto r = rb.add_resources();
         r->set_resource_id(t->ID());
@@ -193,21 +194,23 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     auto msgID = string(msg->topic + topicSetMetric.size());
     SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
 
-    auto &mm = xassets::biz::MetricManager::GetInstance();
+    auto& mm = xassets::biz::MetricManager::GetInstance();
 
     auto rc = mm.SetMetric(rid, sv);
     char payload[] = {rc};
     if (rc == 0) {
       publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);
     } else {
-      publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload, 0);
+      publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
+              0);
     }
     SPDLOG_INFO("onmessage rc:{0} ", rc);
-  } else if (strncmp(msg->topic, topicGetTele.c_str(),
-                     topicGetTele.size()) == 0) {
+  } else if (strncmp(msg->topic, topicGetTele.c_str(), topicGetTele.size()) ==
+             0) {
     string topGetResource = msg->topic;
     string req = "request";
-    topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
+    topGetResource = topGetResource.replace(topGetResource.find("request"),
+                                            req.size(), "response");
     topGetResource += "/OK";
     publish(NULL, topGetResource.c_str(), 0, NULL, 0);
     SPDLOG_INFO("onmessage topic:{0}", topGetResource);

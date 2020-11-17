@@ -905,8 +905,12 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         esn = resp->GetCString();
+        if (resetNum == 0) {
+          state = QueryRID;
+        } else {
+          state = QueryInfo;
+        }
 
-        state = QueryRID;
       } else {
         timeout++;
       }
@@ -1024,7 +1028,13 @@ int AssetStrip::DO() {
         leftNum -= qNum;
         index++;
       }
-      state = QueryULed;
+      if (stateNext == CheckUChange) {
+        stateNext = QueryESN;
+        state = CheckUChange;
+      } else {
+        state = QueryULed;
+      }
+
     } break;
     case QueryULed: {
       auto resp = pc->Query(addr, 3, 0x100, UNum);
@@ -1086,6 +1096,7 @@ int AssetStrip::DO() {
         }
         led_tac = temp.substr(6, 8);
         state = CheckUChange;
+        resetNum++;
       } else {
         timeout++;
       }
@@ -1097,38 +1108,52 @@ int AssetStrip::DO() {
         if (resp != nullptr) {
           timeUpdate = std::time(nullptr);
           timeout = 0;
+
+          int tagChNum = 0;
           for (int index = 0; index < UNum; index++) {
-            if (resp->GetBit(index)) {  // etag changed
-              auto tag = etags[index];
-              if (tag != nullptr) {
-                if (version.find("4.8") == 0) {
-                  auto resp1 = pc->Query(addr, 4, 0x2000 + index * 5, 5);
-                  if (resp1 != nullptr) {
-                    tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
-                                resp1->GetUint16(2), resp1->GetUint16(3),
-                                resp1->GetUint16(4));
-                    SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
-                                tag->ID());
-                  }
+            if (resp->GetBit(index)) {
+              tagChNum++;
+            }
+          }
 
-                  // query lamp state
-                  resp1 = pc->Query(addr, 3, 0x100 + index, 1);
-                  if (resp1 != nullptr) {
-                    tag->Update(resp1->GetUint16(0) & 0xff);
-                  }
+          if (tagChNum >= 10) {
+            stateNext = CheckUChange;
+            state = QueryUStatus;
+          } else {
+            for (int index = 0; index < UNum; index++) {
+              if (resp->GetBit(index)) {  // etag changed
+                auto tag = etags[index];
+                if (tag != nullptr) {
+                  if (version.find("4.8") == 0) {
+                    auto resp1 = pc->Query(addr, 4, 0x2000 + index * 5, 5);
+                    if (resp1 != nullptr) {
+                      tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
+                                  resp1->GetUint16(2), resp1->GetUint16(3),
+                                  resp1->GetUint16(4));
+                      SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
+                                  tag->ID());
+                    }
 
-                } else if ((version.find("4.6") == 0)) {
-                  auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
-                  if (resp1 != nullptr) {
-                    tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
-                                resp1->GetUint16(2), resp1->GetUint16(3), 0);
-                    SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
-                                tag->ID());
+                    // query lamp state
+                    resp1 = pc->Query(addr, 3, 0x100 + index, 1);
+                    if (resp1 != nullptr) {
+                      tag->Update(resp1->GetUint16(0) & 0xff);
+                    }
+
+                  } else if ((version.find("4.6") == 0)) {
+                    auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
+                    if (resp1 != nullptr) {
+                      tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
+                                  resp1->GetUint16(2), resp1->GetUint16(3), 0);
+                      SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
+                                  tag->ID());
+                    }
                   }
                 }
               }
             }
           }
+
         } else {
           timeout++;
         }
@@ -1156,6 +1181,7 @@ int AssetStrip::DO() {
   }
 
   if (timeout == tryCnt + 1) {
+    state = QueryESN;
     for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
       envChg[i] = 0xffff;
     }

@@ -905,8 +905,12 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         esn = resp->GetCString();
+        if (resetNum == 0) {
+          state = QueryRID;
+        } else {
+          state = QueryInfo;
+        }
 
-        state = QueryRID;
       } else {
         timeout++;
       }
@@ -1086,6 +1090,7 @@ int AssetStrip::DO() {
         }
         led_tac = temp.substr(6, 8);
         state = CheckUChange;
+        resetNum++;
       } else {
         timeout++;
       }
@@ -1156,6 +1161,7 @@ int AssetStrip::DO() {
   }
 
   if (timeout == tryCnt + 1) {
+    state = QueryESN;
     for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
       envChg[i] = 0xffff;
     }

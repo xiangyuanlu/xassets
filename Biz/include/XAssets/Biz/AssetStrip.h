@@ -97,6 +97,7 @@ class AssetStrip : public Transaction {
 
  private:
   StripState state = QueryESN;
+  int resetNum = 0;
   int UNum = -1;  // U number
   int timeout = 0;
   shared_ptr<ETag> etags[64] = {nullptr};

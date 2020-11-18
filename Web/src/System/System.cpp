@@ -4,6 +4,7 @@
 #include <XAssets/Util/Time.h>
 #include <XAssets/Web/System/System.h>
 #include <XAssets/Util/Network.h>
+#include <XAssets/North/NorthManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -103,17 +104,21 @@ void handleUpdate(request &req, response &res) {
             //将升级包解压并将里面的升级脚本覆盖
             Exec::Run("mkdir -p /xbrother/data/xassets_up");
             Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xassets_up/");
-            if (access("/xbrother/data/xassets_up/clear", F_OK) == 0) {
-                Exec::Run("rm -rf /xbrother/app/*");
-            } else {
+            if (access("/xbrother/data/xassets_up/xassets", F_OK) == 0) {
                 Exec::Run("rm -rf /xbrother/app/xassets");
+                Exec::Run("cp /xbrother/data/xassets_up/xassets /xbrother/app/");
+            }
+            if (access("/xbrother/data/xassets_up/www", F_OK) == 0) {
                 Exec::Run("rm -rf /xbrother/app/www");
+                Exec::Run("cp -r /xbrother/data/xassets_up/www /xbrother/app/");
+            }
+            if (access("/xbrother/data/xassets_up/config", F_OK) == 0) {
+                Exec::Run("rm -rf /xbrother/app/config");
             }
 
-            Exec::Run("cp /xbrother/data/xassets_up/xassets /xbrother/app/");
-            Exec::Run("cp -r /xbrother/data/xassets_up/www /xbrother/app/");
-            Exec::Run("chmod 777 /xbrother/app/xassets");
+            //Exec::Run("chmod 777 /xbrother/app/xassets");
             Exec::Run("rm -rf /xbrother/data/xassets_up/");
+            Exec::Run("rm -rf " + path);
             std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
             system("reboot");
         };
@@ -354,8 +359,11 @@ void handleNorth(request &req, response &res) {
                     res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
                     return;
                 }
-
+                auto mqtt = north.GetMqtt(0);
+                string key = std::get<0>(mqtt) + std::get<1>(mqtt);
                 north.SetMqtt(ip, port, sys_name);
+                auto& northMang = xassets::north::NorthManager::GetInstance();
+                northMang.UpdateNorth(key, 0);
                 break;
             }
             case 2://Http

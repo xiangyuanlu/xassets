@@ -360,7 +360,7 @@ void handleNorth(request &req, response &res) {
                     return;
                 }
                 auto mqtt = north.GetMqtt(0);
-                string key = std::get<0>(mqtt) + std::get<1>(mqtt);
+                string key = std::get<0>(mqtt) + ":" + std::get<1>(mqtt);
                 north.SetMqtt(ip, port, sys_name);
                 auto& northMang = xassets::north::NorthManager::GetInstance();
                 northMang.UpdateNorth(key, 0);

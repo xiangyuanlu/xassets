@@ -45,8 +45,7 @@ KEMQTT::~KEMQTT() {
   if (tHandle != 0) {
     pthread_cancel(tHandle);
   }
-
-  loop_stop();            // Kill the thread
+  loop_stop(true);            // Kill the thread
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
 }
 

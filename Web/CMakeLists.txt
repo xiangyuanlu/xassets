@@ -17,6 +17,7 @@ target_link_libraries(
   config
   biz
   util
+  north
          pthread
          uuid
          -lstdc++fs

@@ -1,23 +1,7 @@
 
 #include <XAssets/Config/ConfigNorth.h>
-#include <string.h>
-#include <uuid/uuid.h>
+#include <XAssets/Util/HwAgent.h>
 
-#include <fstream>
-
-string getUUID() {
-  string guid;
-  uuid_t uu;
-  int i;
-  uuid_generate(uu);
-
-  char buf[3] = {0};
-  for (i = 0; i < 16; i++) {
-    sprintf(buf, "%02x", uu[i]);
-    guid.append(buf, 2);
-  }
-  return guid;
-}
 
 namespace xassets {
 
@@ -73,6 +57,10 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
     pNode["ip"] = ip;
     pNode["name"] = sys_name;
     pNode["port"] = port;
+    string sn;
+    auto& hw = xassets::util::HwAgent::GetInstance();
+    hw.GetSN(sn);
+    pNode["id"] = sn;
     FileChange();
     Save();
     return true;

@@ -4,6 +4,7 @@
 #include <XAssets/Util/Time.h>
 #include <XAssets/Web/System/System.h>
 #include <XAssets/Util/Network.h>
+#include <XAssets/North/NorthManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -100,19 +101,24 @@ void handleUpdate(request &req, response &res) {
         //等待超时再重启
         auto rebootHandler = [&]() {
             string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
-            if (access("/usr/bin/xbm.sh", F_OK) != 0) {
-                //将升级包解压并将里面的升级脚本覆盖
-                Exec::Run("mkdir -p /xbrother/data/xasset_up");
-                Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xasset_up/");
-                Exec::Run("cp /xbrother/data/xasset_up/xbm.sh /usr/bin/");
-                Exec::Run("chmod 777 /usr/bin/xbm.sh");
-                if (access("/usr/bin/xbm.sh", F_OK) != 0) {
-                    Exec::Run("cp /xbrother/data/xasset_up/S45app /etc/init.d/");
-                    Exec::Run("chmod 777 /etc/init.d/S45app");
-                }
-                Exec::Run("rm -rf /xbrother/data/xbat_up/");
+            //将升级包解压并将里面的升级脚本覆盖
+            Exec::Run("mkdir -p /xbrother/data/xassets_up");
+            Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xassets_up/");
+            if (access("/xbrother/data/xassets_up/xassets", F_OK) == 0) {
+                Exec::Run("rm -rf /xbrother/app/xassets");
+                Exec::Run("cp /xbrother/data/xassets_up/xassets /xbrother/app/");
+            }
+            if (access("/xbrother/data/xassets_up/www", F_OK) == 0) {
+                Exec::Run("rm -rf /xbrother/app/www");
+                Exec::Run("cp -r /xbrother/data/xassets_up/www /xbrother/app/");
+            }
+            if (access("/xbrother/data/xassets_up/config", F_OK) == 0) {
+                Exec::Run("rm -rf /xbrother/app/config");
             }
 
+            //Exec::Run("chmod 777 /xbrother/app/xassets");
+            Exec::Run("rm -rf /xbrother/data/xassets_up/");
+            Exec::Run("rm -rf " + path);
             std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
             system("reboot");
         };
@@ -353,8 +359,11 @@ void handleNorth(request &req, response &res) {
                     res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
                     return;
                 }
-
+                auto mqtt = north.GetMqtt(0);
+                string key = std::get<0>(mqtt) + std::get<1>(mqtt);
                 north.SetMqtt(ip, port, sys_name);
+                auto& northMang = xassets::north::NorthManager::GetInstance();
+                northMang.UpdateNorth(key, 0);
                 break;
             }
             case 2://Http

@@ -35,7 +35,7 @@ bool ConfigUser::UserChangePassword(string& usrName, string& oldPassword,
       if (oldPassword != md5) {
         break;
       }
-      user["psmd5"] = xassets::util::Exec::Run("echo -n '" + newPassword + ".xbro' | md5sum | cut -d ' ' -f1");
+      user["psmd5"] = newPassword;//xassets::util::Exec::Run("echo -n '" + newPassword + ".xbro' | md5sum | cut -d ' ' -f1");
       FileChange();
       Save();
       return true;

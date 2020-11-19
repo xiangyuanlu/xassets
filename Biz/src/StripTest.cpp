@@ -580,16 +580,16 @@ namespace xassets {
             buf[0] = 0x04;
             buf[1] = 0x02;
             buf[2] = u_pos;
-            int i_arr[4] = {0, 240, 480, 720};
+            int i_arr[5] = {0, 240, 480, 720, 960};
             int cur_len = 0;
-            for (int i=0; i<4; i++) {
+            for (int i=0; i<5; i++) {
                 buf[3] = i_arr[i] >> 8;
                 buf[4] = i_arr[i] & 0xff;
                 auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
                 if (req == nullptr) {
                     return -2;
                 }
-                auto res = req->Wait(2000);
+                auto res = req->Wait(4000);
                 if (res == nullptr) {
                     return -2;
                 }
@@ -610,7 +610,7 @@ namespace xassets {
             int dataLen = info.size();
             char buf[255] = {0};
             int index = 0;
-            int i_arr[4] = {0, 240, 480, 720};
+            int i_arr[5] = {0, 240, 480, 720, 960};
             while (index < dataLen) {
                 //查询标签状态是否写入完成
                 auto req_s = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
@@ -627,7 +627,7 @@ namespace xassets {
                 }
 
                 memset(buf, 0, 255);
-                int sendLen = dataLen - index < 240 ? dataLen - index : 240;
+                int sendLen = dataLen - index < 240 ? (dataLen - index) : 240;
                 memcpy(buf + 9, txtBuf + index, sendLen);
 
                 buf[0] = sendLen + 8;
@@ -649,13 +649,12 @@ namespace xassets {
                 if (req == nullptr) {
                     return -3;
                 }
-
-                auto res = req->Wait(2000);
+                auto res = req->Wait(4000);
                 if (res == nullptr) {
                     return -4;
                 }
                 index += sendLen;
-                if (index >= 960) {
+                if (index >= 1200) {
                     break;
                 }
             }

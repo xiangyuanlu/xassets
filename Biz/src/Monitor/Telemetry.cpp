@@ -25,7 +25,7 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
   json js;
   js["name"] = name;
   js["ci_type"] = "3";
-  js["spot_type"] = "1";  // 1
+  js["spot_type"] = id.substr(0,1);  // 1
   js["access"] = "r";
   js["data_source"] = "0";
   js["event_rules"] = json::array();

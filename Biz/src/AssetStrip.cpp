@@ -689,10 +689,11 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
   }
 
   auto txtBuf = base64Raw.c_str();
-  int dataLen = base64Raw.size();
+  int datalimit = 1200;
+  int dataLen = base64Raw.size() > datalimit ? datalimit : base64Raw.size();
   char buf[255] = {0};
   int index = 0;
-  int i_arr[4] = {0, 240, 480, 720};
+  int i_arr[5] = {0, 240, 480, 720, 960};
   while (index < dataLen) {
     //查询标签状态是否写入完成
     auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
@@ -742,7 +743,7 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
       return -5;
     }
     index += sendLen;
-    if (index >= 960) {
+    if (index >= datalimit) {
       break;
     }
   }
@@ -755,9 +756,9 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
   buf[0] = 0x04;
   buf[1] = 0x02;
   buf[2] = u_pos;
-  int i_arr[4] = {0, 240, 480, 720};
+  int i_arr[5] = {0, 240, 480, 720, 960};
   int cur_len = 0;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 5; i++) {
     buf[3] = i_arr[i] >> 8;
     buf[4] = i_arr[i] & 0xff;
     auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);

@@ -7,7 +7,6 @@
 #include <XAssets/Util/Time.h>
 
 #include <thread>
-#include <iomanip>
 #include <iostream>
 #include <sstream>
 using namespace xassets::util;
@@ -209,7 +208,8 @@ namespace xassets {
                 }
             }
 
-            uint16_t ida, idb, idc, idd;
+            int idLen = 4;
+            uint16_t idArr[idLen];
             if (version.find("4.8") == 0) {
                 auto req = channel->QueryAsync(addr, 4, 0x2000 + (u_pos-1) * 5, 5);
                 if (req == nullptr) {
@@ -219,10 +219,9 @@ namespace xassets {
                 if (resp == nullptr) {
                     return -4;
                 }
-                ida = resp->GetUint16(0);
-                idb = resp->GetUint16(1);
-                idc = resp->GetUint16(2);
-                idd = resp->GetUint16(3);
+                for (int i = 0; i< idLen; i++) {
+                    idArr[i] = resp->GetUint16(i);
+                }
             } else {
                 auto req = channel->QueryAsync(addr, 4, (u_pos-1) * 4, 4);
                 if (req == nullptr) {
@@ -232,23 +231,12 @@ namespace xassets {
                 if (resp == nullptr) {
                     return -4;
                 }
-                ida = resp->GetUint16(0);
-                idb = resp->GetUint16(1);
-                idc = resp->GetUint16(2);
-                idd = resp->GetUint16(3);
+                for (int i = 0; i< idLen; i++) {
+                    idArr[i] = resp->GetUint16(i);
+                }
             }
 
-            std::stringstream ss;
-            ss << std::setfill('0') << std::hex << std::uppercase;
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
-            id = ss.str();
+            id = UtilString::IntArrayToString(idArr, idLen);
             return 0;
         }
 
@@ -437,16 +425,23 @@ namespace xassets {
         int StripTest::AutoAddress(const string& master, const string& slave, int addr) {
             if (!CheckPort(master, slave)) return -1;
 
-            char buf[2] = {0};
-            buf[0] = 0xFF;
-            buf[1] = 0x00;
-            auto res = channel->SetAsync(addr, 0x05, 0xF001, 1, const_cast<char*>(buf), 2);
-            if (res == nullptr) {
+            char buf[4] = {0};
+            buf[0] = 0xF0;
+            buf[1] = 0x01;
+            buf[2] = 0xFF;
+            buf[3] = 0x00;
+            auto req = channel->QueryAsync(addr, 0x05, const_cast<char*>(buf), 4);
+            if (req == nullptr) {
                 return -2;
+            }
+            auto resp = req->Wait(2000);
+            if (resp == nullptr) {
+                return -3;
             }
             return 0;
         }
 
+        //读取机柜信息
         int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info, int status) {
             if (!CheckPort(master, slave)) return -1;
             if (!CheckPort(master, slave)) return -1;
@@ -466,30 +461,21 @@ namespace xassets {
                 return -3;
             }
 
-            cout<<"addr:"<<addr<<" reg:"<<reg<<endl;
-            cout<<"rec:"<<resp->Dump()<<endl;
-            std::stringstream ss;
-            ss << std::setfill('0') << std::hex << std::uppercase;
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(0) & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((resp->GetUint16(0) >> 8) & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(1) & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((resp->GetUint16(1) >> 8) & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(2) & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((resp->GetUint16(2) >> 8) & 0xff));
-            ss << std::setw(2) << static_cast<unsigned>((unsigned char)(resp->GetUint16(3) & 0xff));
-            ss << std::setw(2)
-               << static_cast<unsigned>((unsigned char)((resp->GetUint16(3) >> 8) & 0xff));
+            int idLen = 4;
+            uint16_t idArr[idLen];
+            for (int i = 0; i< idLen; i++) {
+                idArr[i] = resp->GetUint16(i);
+            }
+
             json js;
-            js["id"] = ss.str();
+            js["id"]  = UtilString::IntArrayToString(idArr, idLen);
             js["u_len"] = (resp->GetUint16(4) >> 8) & 0xff;
             js["status"] = resp->GetUint16(4) & 0xff;
             info = js.dump();
             return 0;
         }
 
+        //下发机柜信息表
         int StripTest::SetStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
             if (!CheckPort(master, slave)) return -1;
 
@@ -497,32 +483,29 @@ namespace xassets {
             int reg =  0x0300;
             char buf[255] = {0};
             for (int i = 0; i < 64; i++) {
-                char args[10] = {0};
-                string id;
                 int uLen;
                 int status;
+                string id = "ffffffffffffffff";
                 if (i == u_pos-1) {
                     id = e_tag;
                     uLen = u_len;
                     status = bus_status;
                 } else if ((i > u_pos-1) && (i < u_pos + u_len - 1)) {
-                    id = "FFFFFFFFFFFFFFFF";
                     uLen = 0;
                     status = 2;
                 } else {
-                    id = "FFFFFFFFFFFFFFFF";
                     uLen = 1;
                     status = 1;
                 }
-                auto idV = std::strtoll(id.c_str(), NULL, 16);
-                args[0] = (idV >> 48) & 0xff;
-                args[1] = (idV >> 56) & 0xff;
-                args[2] = (idV >> 32) & 0xff;
-                args[3] = (idV >> 40) & 0xff;
-                args[4] = (idV >> 16) & 0xff;
-                args[5] = (idV >> 24) & 0xff;
-                args[6] = (idV >> 0) & 0xff;
-                args[7] = (idV >> 8) & 0xff;
+                char args[10] = {0};
+                UtilString::StringToHexIntArray(id, args, 8);
+                if (id.compare(e_tag) == 0) {
+                    for (int i = 0; i < 8; i +=2) {
+                        char temp = args[i];
+                        args[i] = args[i + 1];
+                        args[i + 1] = temp;
+                    }
+                }
                 args[8] = uLen;
                 args[9] = status;
 
@@ -533,9 +516,8 @@ namespace xassets {
                     auto req = channel->SetAsync(addr, 0x10, reg, len/2, const_cast<char*>(buf), len);
                     if (req == nullptr) return -2;
                     auto res = req->Wait(500);
-                    if (res == nullptr) {
-                        return -2;
-                    }
+                    if (res == nullptr) return -3;
+
                     reg += len/2;
                     len = 0;
                     memset(buf, 0, 255);
@@ -544,21 +526,18 @@ namespace xassets {
             return 0;
         }
 
+        //设置单个U位机柜信息
         int StripTest::SetUStripInfo(const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
             if (!CheckPort(master, slave)) return -1;
 
             int reg =  0x0300 + (u_pos - 1) * 5;
             char args[10] = {0};
-
-            auto idV = std::strtoll(e_tag.c_str(), NULL, 16);
-            args[0] = (idV >> 48) & 0xff;
-            args[1] = (idV >> 56) & 0xff;
-            args[2] = (idV >> 32) & 0xff;
-            args[3] = (idV >> 40) & 0xff;
-            args[4] = (idV >> 16) & 0xff;
-            args[5] = (idV >> 24) & 0xff;
-            args[6] = (idV >> 0) & 0xff;
-            args[7] = (idV >> 8) & 0xff;
+            UtilString::StringToHexIntArray(e_tag, args, 8);
+            for (int i = 0; i < 8; i +=2) {
+                char temp = args[i];
+                args[i] = args[i + 1];
+                args[i + 1] = temp;
+            }
             args[8] = u_len;
             args[9] = bus_status;
 
@@ -568,11 +547,10 @@ namespace xassets {
             if (res == nullptr) {
                 return -2;
             }
-            cout<<"addr:"<<addr<<" reg:"<<reg<<endl;
-            cout<<"rec:"<<res->Dump()<<endl;
             return 0;
         }
 
+        //读取用户自定义标签
         int StripTest::ReadUserTag(const string& master, const string& slave, int addr, int u_pos, string& info) {
             if (!CheckPort(master, slave)) return -1;
 
@@ -603,6 +581,7 @@ namespace xassets {
             return 0;
         }
 
+        //设置用户自定义标签
         int StripTest::SetUserTag(const string& master, const string& slave, int addr, int u_pos, string& info) {
             if (!CheckPort(master, slave)) return -1;
 

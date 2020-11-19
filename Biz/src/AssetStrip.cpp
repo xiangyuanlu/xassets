@@ -394,14 +394,15 @@ json AssetStrip::ToJson() {
   j["rid"] = rid;
   j["name"] = name;
   j["retry"] = tryCnt;
-  j["protocol_v"] = "V" + version;
+  j["protocol_v"] = version == "" ? "??" : "V" + version;
   j["primary_port"] = std::get<0>(portInfo);
   j["standby_port"] = std::get<1>(portInfo);
   j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
   j["comm_status"] = timeout > MaxTimeout ? 1 : 0;
   j["collect_status"] = collection;
-  j["instal_mode"] = insMod == "U" ? "上安装" : "下安装";
+  j["instal_mode"] =
+      (insMod == "") ? "??" : (insMod == "U" ? "上安装" : "下安装");
   std::stringstream ss;
   ss << std::put_time(std::localtime(&timeUpdate), "%H:%M:%S");
   j["time"] = ss.str();  // std::time(nullptr);
@@ -498,9 +499,9 @@ vector<shared_ptr<ETag>> AssetStrip::GetTags() {
 
 bool AssetStrip::Match(const string& pPort, const string& sPort,
                        const string& cSts, const string& addrTxt) {
-  if (state != CheckUChange) {
-    return false;
-  }
+  // if (state != CheckUChange) {
+  //   return false;
+  // }
   if (pPort != "" || sPort != "") {
     auto portInfo = channel->PortInfo();
     if (pPort != "" && pPort != std::get<0>(portInfo)) return false;

@@ -165,7 +165,8 @@ json ETag::ToJson() {
   js["has_eic"] = hasEic;
   js["id"] = tID;
   js["u_pos"] = uNum <= 0 ? 1 : uNum;
-  js["bus_status"] = uStat < UStatus->length() ? UStatus[uStat] : "-";
+  js["bus_status"] =
+      uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "-";
   js["red"] = (ledSts >> 4) & 0x0f;
   js["blue"] = (ledSts >> 0) & 0x0f;
   std::stringstream ss;
@@ -188,18 +189,19 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                   uint16_t status) {
   std::stringstream ss;
   ss << std::setfill('0') << std::hex << std::uppercase;
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
+
   tID = ss.str();
   uStat = status & 0xff;
   uNum = (status >> 8) & 0xff;
@@ -219,18 +221,21 @@ void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                          uint16_t status) {
   std::stringstream ss;
   ss << std::setfill('0') << std::hex << std::uppercase;
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((ida >> 8) & 0xff));
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(ida & 0xff));
+
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idb >> 8) & 0xff));
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idb & 0xff));
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idc >> 8) & 0xff));
-  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idc & 0xff));
+
   ss << std::setw(2)
      << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
+  ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
+
   cabID = ss.str();
   cabState = status & 0xff;
   cabU = (status >> 8) & 0xff;

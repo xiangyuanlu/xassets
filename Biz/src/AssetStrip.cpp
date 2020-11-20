@@ -275,19 +275,19 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   });
 
   AddTelemetry("1_14_0", "固件版本号", "string", "",
-    [&]() -> shared_ptr<Metric> {
-      if (timeout > MaxTimeout) {
-        return make_shared<Metric>(0);  // commu error
-      }
-      if (collection != 0) {
-        return make_shared<Metric>(30);  // stop sample
-      }
+               [&]() -> shared_ptr<Metric> {
+                 if (timeout > MaxTimeout) {
+                   return make_shared<Metric>(0);  // commu error
+                 }
+                 if (collection != 0) {
+                   return make_shared<Metric>(30);  // stop sample
+                 }
 
-      if (version.empty()) {
-        return nullptr;
-      }
-      return make_shared<Metric>("V" + version);
-  });
+                 if (version.empty()) {
+                   return nullptr;
+                 }
+                 return make_shared<Metric>("V" + version);
+               });
 
   AddTelemetry("2_2_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
     if (timeout > MaxTimeout) {
@@ -493,6 +493,9 @@ int AssetStrip::Collection(bool enable) {
         }
       }
     }
+    if ((collection == 1) && sts == 0) {
+      this->state = StripState::QueryESN;
+    }
     collection = sts;
     if (collection != 0) {
       for (int i = 0; i < sizeof(envChg) / sizeof(int); i++) {
@@ -508,7 +511,9 @@ vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
 
   for (int i = 0; i < UNum; i++) {
-    vect.push_back(etags[i]);
+    if (etags[i]->IsDummy() == false) {
+      vect.push_back(etags[i]);
+    }
   }
   return vect;
 }
@@ -563,7 +568,7 @@ int AssetStrip::UpdateAsset(const string& trid) {
     buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
   }
   auto req =
-      channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);
+      channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), 20);
   if (req == nullptr) return 1;
 
   auto res = req->Wait(500);
@@ -940,6 +945,7 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         auto trid = resp->GetCString();
+
         if (esn == trid) {
           rid = "PMS" + trid.substr(7);
         } else {
@@ -958,14 +964,32 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
 
-        stripType = resp->GetUint16(3);
+        stripType = resp->GetUint16(0);
 
         UNum = resp->GetUint16(3);
         if (UNum > 64) {
           UNum = 64;
         }
-        for (int i = 0; i < UNum; i++) {
-          etags[i] = make_shared<ETag>(esn, cid, i);
+        if (stripType == 4) {
+          for (int i = 0; i < UNum; i++) {
+            if (i == 1) {
+              if (etags[i] == nullptr) {
+                etags[i] = make_shared<ETag>(esn, cid, i);
+              } else {
+                etags[i]->Update(esn);
+              }
+            } else {
+              etags[i] = make_shared<ETag>();
+            }
+          }
+        } else {
+          for (int i = 0; i < UNum; i++) {
+            if (etags[i] == nullptr) {
+              etags[i] = make_shared<ETag>(esn, cid, i);
+            } else {
+              etags[i]->Update(esn);
+            }
+          }
         }
 
         auto verNum = resp->GetUint16(4);
@@ -994,13 +1018,39 @@ int AssetStrip::DO() {
             "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
             channel->ID(), addr, esn, version, UNum, insMod);
 
-        state = QueryUStatus;
+        state = QuerySelfCheck;
 
         ConfigStrip::GetInstance().UpdateStrip(index, esn, insMod, version);
       } else {
         timeout++;
       }
     } break;
+    case QuerySelfCheck: {
+      auto resp = pc->Query(addr, 02, 0x140, 8);
+      if (resp != nullptr) {
+        timeout = 0;
+        self_status = "";
+        for (int index = 0; index < 8; index++) {
+          if (resp->GetBit(index)) {
+            if (self_status.size() == 0) {
+              self_status += "告警";
+            }
+            self_status += index == 0 ? "，通信异常" : "";
+            self_status += index == 1 ? "，U位不匹配，" : "";
+            self_status += index == 2 ? "，温度异常" : "";
+            self_status += index == 3 ? "，EIC异常" : "";
+          }
+        }
+        if (self_status.size() == 0) {
+          self_status = "正常";
+        }
+        state = QueryUStatus;
+      } else {
+        timeout++;
+      }
+
+      break;
+    }
     case QueryUStatus: {
       // SPDLOG_DEBUG("strip status:{0}", channel->ID());
       int leftNum = UNum;
@@ -1179,19 +1229,22 @@ int AssetStrip::DO() {
         }
       } else {
         qcUSts = 0;
-        auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
-        if (resp != nullptr) {
-          timeEnvUpdate = std::time(nullptr);
-          for (int i = 0; i < 12; i++) {
-            auto env = resp->GetUint16(i);
-            if (env != envVal[i]) {
-              envChg[i] = 1;
+        if (stripType != 4) {
+          auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
+          if (resp != nullptr) {
+            timeEnvUpdate = std::time(nullptr);
+            for (int i = 0; i < 12; i++) {
+              auto env = resp->GetUint16(i);
+              if (env != envVal[i]) {
+                envChg[i] = 1;
+              }
+              envVal[i] = env;
             }
-            envVal[i] = env;
+            Invalidate();
           }
-          Invalidate();
         }
-        QuerySelfStatus();
+
+        // QuerySelfStatus();
       }
 
     } break;

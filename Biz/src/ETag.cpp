@@ -9,6 +9,7 @@ namespace biz {
 const string ETag::UStatus[] = {
     "告警", "空闲", "占用", "预占用", "查找定位", "下架", "上架",
 };
+ETag::ETag() { dummy = true; }
 ETag::ETag(string esn, string pid, int idx)
     : stripESN(esn), parentID(pid), index(idx) {
   cid = pid + "_" + std::to_string(idx + 1);
@@ -180,13 +181,20 @@ int ETag::Invalidate() {
     tele.second->Invalidate();
   }
 }
+
+void ETag::Update(std::string esnTxt) {
+  if (dummy) return;
+  this->stripESN = esnTxt;
+}
 void ETag::Update(uint16_t sts) {
+  if (dummy) return;
   ledSts = sts;
   paramChg[3] = 1;
   Invalidate();
 }
 void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                   uint16_t status) {
+  if (dummy) return;
   std::stringstream ss;
   ss << std::setfill('0') << std::hex << std::uppercase;
   ss << std::setw(2)
@@ -219,6 +227,7 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
 
 void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                          uint16_t status) {
+  if (dummy) return;
   std::stringstream ss;
   ss << std::setfill('0') << std::hex << std::uppercase;
   ss << std::setw(2)
@@ -245,6 +254,6 @@ void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   Invalidate();
 }
 string ETag::ID() { return tID; }
-
+bool ETag::IsDummy() { return dummy; }
 }  // namespace biz
 }  // namespace xassets

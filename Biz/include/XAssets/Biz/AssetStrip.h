@@ -24,6 +24,7 @@ enum StripState {
   QueryESN,
   QueryRID,
   QueryInfo,
+  QuerySelfCheck,
   QueryUStatus,
   QueryULed,
   QueryCabInfo,

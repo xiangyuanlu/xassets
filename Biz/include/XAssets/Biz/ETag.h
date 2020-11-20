@@ -20,6 +20,7 @@ namespace biz {
 class ETag {
  public:
   ETag(string esn, string pid, int index);
+  ETag();
 
  public:
   json ToJson();
@@ -30,15 +31,17 @@ class ETag {
                      uint16_t state);
   string ID();
 
+  bool IsDummy();
+
  private:
   static const string UStatus[];
   time_t updateTime = 0;
   int index;
   string stripESN;
   string parentID;
-  string cid;  // cmdb id
-  string tID;  // tag id
-  string tInfo; //tag info
+  string cid;    // cmdb id
+  string tID;    // tag id
+  string tInfo;  // tag info
 
   char paramChg[16] = {0};
   string cabID;
@@ -49,6 +52,8 @@ class ETag {
   int uStat = 0;
   uint16_t ledSts = 0;
   map<string, shared_ptr<Telemetry>> mpTelemetry;
+
+  bool dummy = false;
 
  private:
   int Invalidate();

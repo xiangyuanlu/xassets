@@ -464,7 +464,7 @@ namespace xassets {
             int idLen = 4;
             uint16_t idArr[idLen];
             for (int i = 0; i< idLen; i++) {
-                idArr[i] = resp->GetUint16(i);
+                idArr[i] = i % 2 == 0 ? resp->GetUint16(i+1) : resp->GetUint16(i-1);
             }
 
             json js;

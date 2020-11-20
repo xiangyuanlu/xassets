@@ -355,7 +355,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                      auto u_len = jsU["u_len"].get<int>();
                      auto sts = jsU["status"].get<int>();
 
-                     auto idV = std::strtoll(tid.c_str(), NULL, 16);
+                     auto idV = std::strtoull(tid.c_str(), NULL, 16);
                      cabInfo[u_num * 10 + 0] = (idV >> 48) & 0xff;
                      cabInfo[u_num * 10 + 1] = (idV >> 56) & 0xff;
                      cabInfo[u_num * 10 + 2] = (idV >> 32) & 0xff;
@@ -389,10 +389,15 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         return rc;
       });
 }
+
 void AssetStrip::Dispose() {
   collection = 1;
+  if (mpTelemetry[cid] != nullptr) {
+    MetricManager::GetInstance().DelTelemetry(mpTelemetry[cid]);
+  }
 
   ConfigStrip::GetInstance().DeleteStrip(index);
+
   SPDLOG_DEBUG("strip delete: id:[{0}:{1}] esn:[{2}]", channel->ID(), addr,
                esn);
 }
@@ -571,8 +576,10 @@ int AssetStrip::UpdateAsset(const string& trid) {
 
 int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
                             const string nPrefix) {
-  auto rc = UpdateAsset(trid);
-  if (rc != 0) return rc;
+  if (trid != rid) {
+      auto rc = UpdateAsset(trid);
+      if (rc != 0) return rc;
+  }
 
   name = nPrefix + to_string(addr);
   tryCnt = retry;
@@ -639,7 +646,7 @@ int AssetStrip::SetLedTac(const string& info) {
 int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   char args[10] = {0};
 
-  auto idV = std::strtoll(id.c_str(), NULL, 16);
+  auto idV = std::strtoull(id.c_str(), NULL, 16);
   args[0] = (idV >> 48) & 0xff;
   args[1] = (idV >> 56) & 0xff;
   args[2] = (idV >> 32) & 0xff;

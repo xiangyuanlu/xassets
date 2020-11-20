@@ -110,6 +110,28 @@ void KEMQTT::MetricPublish() {
         SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
       }
     }
+
+    auto delTeles = mq->GetDelTelemetry();
+    if (delTeles.empty() == false) {
+      xassets::ResourceBundle rb;
+
+      for (auto t : delTeles) {
+        auto r = rb.add_resources();
+        r->set_resource_id(t->ID());
+        r->set_parent_id(t->PID());
+        r->set_attributes(t->Attribute());
+        r->set_deleted(1);
+      }
+
+      auto size = rb.ByteSize();
+      if (size >= sizeof(buffer)) {
+        SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+      } else {
+        rb.SerializeToArray(buffer, size);
+        publish(NULL, topicResource.c_str(), size, buffer, 1);
+        SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+      }
+    }
     auto metrics = mq->GetMetrics();
 
     if (regOK == false) {

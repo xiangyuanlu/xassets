@@ -31,6 +31,7 @@ class MetricManager {
   std::map<string, shared_ptr<Telemetry>> mpTelemetry;
   int AddMetric(shared_ptr<Metric> m);
   int AddTelemetry(shared_ptr<Telemetry> m);
+  int DelTelemetry(shared_ptr<Telemetry> m);
 
  public:
   static MetricManager& GetInstance();

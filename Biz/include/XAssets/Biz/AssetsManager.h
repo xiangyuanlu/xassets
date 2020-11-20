@@ -49,7 +49,6 @@ class AssetsManager {
 
   mutex mtxStrip;
 
-  std::map<string, shared_ptr<AssetStrip>> mapStripESN;
   std::map<string, shared_ptr<AssetStrip>> mapStripID;
 
  private:

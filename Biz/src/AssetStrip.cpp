@@ -275,19 +275,19 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   });
 
   AddTelemetry("1_14_0", "固件版本号", "string", "",
-    [&]() -> shared_ptr<Metric> {
-      if (timeout > MaxTimeout) {
-        return make_shared<Metric>(0);  // commu error
-      }
-      if (collection != 0) {
-        return make_shared<Metric>(30);  // stop sample
-      }
+               [&]() -> shared_ptr<Metric> {
+                 if (timeout > MaxTimeout) {
+                   return make_shared<Metric>(0);  // commu error
+                 }
+                 if (collection != 0) {
+                   return make_shared<Metric>(30);  // stop sample
+                 }
 
-      if (version.empty()) {
-        return nullptr;
-      }
-      return make_shared<Metric>("V" + version);
-  });
+                 if (version.empty()) {
+                   return nullptr;
+                 }
+                 return make_shared<Metric>("V" + version);
+               });
 
   AddTelemetry("2_2_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
     if (timeout > MaxTimeout) {
@@ -487,6 +487,9 @@ int AssetStrip::Collection(bool enable) {
               std::dynamic_pointer_cast<Transaction>(shared_from_this()));
         }
       }
+    }
+    if ((collection == 1) && sts == 0) {
+      this->state = StripState::QueryESN;
     }
     collection = sts;
     if (collection != 0) {
@@ -962,14 +965,22 @@ int AssetStrip::DO() {
         if (stripType == 4) {
           for (int i = 0; i < UNum; i++) {
             if (i == 1) {
-              etags[i] = make_shared<ETag>(esn, cid, i);
+              if (etags[i] == nullptr) {
+                etags[i] = make_shared<ETag>(esn, cid, i);
+              } else {
+                etags[i]->Update(esn);
+              }
             } else {
               etags[i] = make_shared<ETag>();
             }
           }
         } else {
           for (int i = 0; i < UNum; i++) {
-            etags[i] = make_shared<ETag>(esn, cid, i);
+            if (etags[i] == nullptr) {
+              etags[i] = make_shared<ETag>(esn, cid, i);
+            } else {
+              etags[i]->Update(esn);
+            }
           }
         }
 

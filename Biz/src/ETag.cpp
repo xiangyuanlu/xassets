@@ -181,6 +181,11 @@ int ETag::Invalidate() {
     tele.second->Invalidate();
   }
 }
+
+void ETag::Update(std::string esnTxt) {
+  if (dummy) return;
+  this->stripESN = esnTxt;
+}
 void ETag::Update(uint16_t sts) {
   if (dummy) return;
   ledSts = sts;

@@ -53,8 +53,6 @@ AssetsManager::AssetsManager() {
     string esn = cfgStrip.StripESN(i);
     if (esn == "") continue;
 
-    if (mapStripESN.count(esn)) continue;
-
     string pair = cfgStrip.StringPair(i);
     if (mapChannel.count(pair) <= 0) continue;
     int addr = cfgStrip.StripAddress(i);

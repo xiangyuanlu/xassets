@@ -563,7 +563,7 @@ int AssetStrip::UpdateAsset(const string& trid) {
     buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
   }
   auto req =
-      channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), len);
+      channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), 20);
   if (req == nullptr) return 1;
 
   auto res = req->Wait(500);
@@ -938,6 +938,7 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         auto trid = resp->GetCString();
+
         if (esn == trid) {
           rid = "PMS" + trid.substr(7);
         } else {

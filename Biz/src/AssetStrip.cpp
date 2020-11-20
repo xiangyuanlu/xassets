@@ -263,7 +263,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                  return nullptr;
                });
 
-  AddTelemetry("1_16_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("1_13_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {
     if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
@@ -274,7 +274,22 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return make_shared<Metric>(std::to_string(UNum));
   });
 
-  AddTelemetry("2_11_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("1_14_0", "固件版本号", "string", "",
+    [&]() -> shared_ptr<Metric> {
+      if (timeout > MaxTimeout) {
+        return make_shared<Metric>(0);  // commu error
+      }
+      if (collection != 0) {
+        return make_shared<Metric>(30);  // stop sample
+      }
+
+      if (version.empty()) {
+        return nullptr;
+      }
+      return make_shared<Metric>("V" + version);
+  });
+
+  AddTelemetry("2_2_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
     if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
@@ -285,22 +300,29 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return make_shared<Metric>(std::to_string(stripType));
   });
 
-  AddTelemetry("1_101_0", "固件版本号", "string", "",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
+  AddTelemetry("2_3_0", "地址码", "string", "", [&]() -> shared_ptr<Metric> {
+    if (timeout > MaxTimeout) {
+      return make_shared<Metric>(0);  // commu error
+    }
+    if (collection != 0) {
+      return make_shared<Metric>(30);  // stop sample
+    }
 
-                 if (version.empty()) {
-                   return nullptr;
-                 }
-                 return make_shared<Metric>("V" + version);
-               });
+    return make_shared<Metric>(to_string(addr));
+  });
 
-  AddTelemetry("2_14_0", "ESN", "string", "", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("2_4_0", "安装模式", "string", "", [&]() -> shared_ptr<Metric> {
+    if (timeout > MaxTimeout) {
+      return make_shared<Metric>(0);  // commu error
+    }
+    if (collection != 0) {
+      return make_shared<Metric>(30);  // stop sample
+    }
+
+    return make_shared<Metric>(insMod == "U" ? "上安装" : "下安装");
+  });
+
+  AddTelemetry("2_5_0", "ESN", "string", "", [&]() -> shared_ptr<Metric> {
     if (timeout > MaxTimeout) {
       return make_shared<Metric>(0);  // commu error
     }
@@ -312,17 +334,6 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       return nullptr;
     }
     return make_shared<Metric>(esn);
-  });
-
-  AddTelemetry("2_13_0", "安装模式", "string", "", [&]() -> shared_ptr<Metric> {
-    if (timeout > MaxTimeout) {
-      return make_shared<Metric>(0);  // commu error
-    }
-    if (collection != 0) {
-      return make_shared<Metric>(30);  // stop sample
-    }
-
-    return make_shared<Metric>(insMod == "U" ? "上安装" : "下安装");
   });
 
   AddTelemetry("3_202_0", "机柜信息表", "string", "", nullptr,

@@ -98,14 +98,6 @@ void handleChangePassword(request& req, response& res) {
       break;
     }
 
-    if (new_password.size() < 8 || new_password.size() > 16) {
-        rJs["error_code"] = "99";
-        rJs["error_msg"] = "Failed";
-
-        res.set_status_and_content(status_type::ok, rJs.dump(),
-                                   req_content_type::json);
-        return;
-    }
     ConfigUser& confUser = ConfigUser::GetInstance();
     if (!confUser.UserChangePassword(account, old_password, new_password)) {
       break;

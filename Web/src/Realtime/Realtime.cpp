@@ -22,15 +22,30 @@ void handleDevStatus(request& req, response& res) {
 
     json jsData;
     ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
-    jsData["power1"] = cfgGpio.IN("DO1");
-    jsData["power2"] = cfgGpio.IN("DO2");
+    int power1 = cfgGpio.IN("PWR-DET1") == 0 ? 1 : 0;
+    int power2 = cfgGpio.IN("PWR-DET2") == 0 ? 1 : 0;
+
+    static int init_power1 = 0;
+    static int init_power2 = 0;
+
+    if (init_power1 == 0) {
+        init_power1 =  power1;
+    }
+    if (init_power2 == 0) {
+        init_power2 =  power2;
+    }
+
     jsData["power_status"] = 0;
-    if (cfgGpio.IN("DO1") == 0) {
+
+    if (init_power1 == 1 && power1 == 0) {
       jsData["power_status"] = 1;
     }
-    if (cfgGpio.IN("DO2") == 0) {
+    if (init_power2 == 1 && power2 == 0) {
       jsData["power_status"] = 2;
     }
+
+    jsData["power1"] = power1;
+    jsData["power2"] = power2;
     jsData["do1"] = cfgGpio.IN("DO1");
     jsData["do2"] = cfgGpio.IN("DO2");
     jsData["lan1"] = atoi(Exec::Run("cat /sys/class/net/eth0/carrier").c_str());

@@ -17,6 +17,8 @@ class UtilString {
   static int HexStringToInt(const string &srcStr);
 
   static void StringToHexIntArray(const string &inputHexStr, char *output, int len);
+
+  static string IntArrayToString(const uint16_t *input, int len);
 };
 }  // namespace util
 }  // namespace xassets

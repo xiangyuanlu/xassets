@@ -26,7 +26,10 @@ int FirmwareManager::Reload() {
     return -1;
   }
   frameNum = 0;
-  frameIndex = 0;
+  for (int i = 0; i < sizeof(frameIndex) / sizeof(frameIndex[0]); i++) {
+    frameIndex[i] = 0;
+  }
+
   std::streamsize size = file.tellg();
   if (size > 128 * 1024) {
     size = 128 * 1024;
@@ -83,54 +86,54 @@ std::tuple<int, int, int> FirmwareManager::UpgradeSts() {
   return {100 * process / total, okNum, failNum};
 }
 
-tuple<char*, int> FirmwareManager::GetBegin() {
-  tmpBuffer[0] = 7;
-  tmpBuffer[1] = 0x01;
-  tmpBuffer[2] = fileType;
-  tmpBuffer[3] = (fileSize >> 24) & 0xff;
-  tmpBuffer[4] = (fileSize >> 16) & 0xff;
-  tmpBuffer[5] = (fileSize >> 8) & 0xff;
-  tmpBuffer[6] = (fileSize >> 0) & 0xff;
-  tmpBuffer[7] = FrameSize;
+tuple<char*, int> FirmwareManager::GetBegin(int index) {
+  tmpBuffer[index][0] = 7;
+  tmpBuffer[index][1] = 0x01;
+  tmpBuffer[index][2] = fileType;
+  tmpBuffer[index][3] = (fileSize >> 24) & 0xff;
+  tmpBuffer[index][4] = (fileSize >> 16) & 0xff;
+  tmpBuffer[index][5] = (fileSize >> 8) & 0xff;
+  tmpBuffer[index][6] = (fileSize >> 0) & 0xff;
+  tmpBuffer[index][7] = FrameSize;
 
-  frameIndex = 0;
-  return {tmpBuffer, 8};
+  frameIndex[index] = 0;
+  return {tmpBuffer[index], 8};
 }
-tuple<char*, int> FirmwareManager::GetData() {
-  if (frameIndex >= frameNum) {
+tuple<char*, int> FirmwareManager::GetData(int index) {
+  if (frameIndex[index] >= frameNum) {
     return {nullptr, 0};
   }
   int fz = FrameSize;
-  if (FrameSize * (frameIndex + 1) > fileSize) {
-    fz = fileSize - (FrameSize * frameIndex);
+  if (FrameSize * (frameIndex[index] + 1) > fileSize) {
+    fz = fileSize - (FrameSize * frameIndex[index]);
   }
-  tmpBuffer[0] = 5 + fz;
-  tmpBuffer[1] = 0x02;
-  tmpBuffer[2] = fileType;
-  tmpBuffer[3] = (frameIndex >> 8) & 0xff;
-  tmpBuffer[4] = (frameIndex >> 0) & 0xff;
+  tmpBuffer[index][0] = 5 + fz;
+  tmpBuffer[index][1] = 0x02;
+  tmpBuffer[index][2] = fileType;
+  tmpBuffer[index][3] = (frameIndex[index] >> 8) & 0xff;
+  tmpBuffer[index][4] = (frameIndex[index] >> 0) & 0xff;
 
-  tmpBuffer[5] = fz;
+  tmpBuffer[index][5] = fz;
 
   for (int i = 0; i < fz; i++) {
-    tmpBuffer[6 + i] = buffer[frameIndex * FrameSize + i];
+    tmpBuffer[index][6 + i] = buffer[frameIndex[index] * FrameSize + i];
   }
-  frameIndex++;
-  return {tmpBuffer, 6 + fz};
+  frameIndex[index]++;
+  return {tmpBuffer[index], 6 + fz};
 }
-tuple<char*, int> FirmwareManager::GetFinish() {
-  tmpBuffer[0] = 4;
-  tmpBuffer[1] = 0x03;
-  tmpBuffer[2] = fileType;
-  tmpBuffer[3] = 0;  // crc??
-  tmpBuffer[4] = 0;
-  return {tmpBuffer, 5};
+tuple<char*, int> FirmwareManager::GetFinish(int index) {
+  tmpBuffer[index][0] = 4;
+  tmpBuffer[index][1] = 0x03;
+  tmpBuffer[index][2] = fileType;
+  tmpBuffer[index][3] = 0;  // crc??
+  tmpBuffer[index][4] = 0;
+  return {tmpBuffer[index], 5};
 }
-tuple<char*, int> FirmwareManager::GetActive() {
-  tmpBuffer[0] = 2;
-  tmpBuffer[1] = 0x04;
-  tmpBuffer[2] = fileType;
-  return {tmpBuffer, 3};
+tuple<char*, int> FirmwareManager::GetActive(int index) {
+  tmpBuffer[index][0] = 2;
+  tmpBuffer[index][1] = 0x04;
+  tmpBuffer[index][2] = fileType;
+  return {tmpBuffer[index], 3};
 }
 }  // namespace biz
 }  // namespace xassets

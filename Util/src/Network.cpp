@@ -234,6 +234,13 @@ namespace xassets {
                         t_ip = GetIpByName(net);
                         t_maks = GetMaskByName(net);
                         t_gateway = GetGatewayName(net);
+
+                        if (t_ip == "") {
+                            t_ip = net == "eth0" ? "192.168.5.249" : "192.168.88.249";
+                        }
+                        if (t_maks == "") {
+                            t_maks = "255.255.255.0";
+                        }
                     }
                     if (t_ip.size() > 0) {
                         content += "address " + t_ip + "\n";
@@ -261,7 +268,6 @@ namespace xassets {
                     Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
                 }
             }
-
 
             if (status == GetBondStatus()) {//不切换绑定状态，直接修改ip
                 string result = Exec::Run("ifconfig " + name);
@@ -318,6 +324,7 @@ namespace xassets {
 
                 Exec::Run("ln -sf /etc/network/interfaces_bond /etc/network/interfaces");
             } else if (status == 0) {//切换到normal
+                Exec::Run("rm -rf /etc/init.d/S30bond");
                 Exec::Run("ln -sf /etc/network/interfaces_normal /etc/network/interfaces");
             }
 

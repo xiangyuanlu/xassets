@@ -52,7 +52,7 @@ ETag::ETag(string esn, string pid, int idx)
                });
 
   AddTelemetry(
-      "1", "自定义标签信息(" + std::to_string(index + 1) + ")", "string", "",
+      "1", "标签信息(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> { return make_shared<Metric>(tInfo); },
       [&](string args) -> int {
         auto &am = xassets::biz::AssetsManager::GetInstance();
@@ -109,10 +109,6 @@ ETag::ETag(string esn, string pid, int idx)
           auto u_len = js["u_len"].get<int>();
           auto sts = js["status"].get<int>();
 
-          if (hasEic && u_len != cabU) {
-              rc = strip->SetTagULen(index + 1, u_len);
-          }
-          cout<<"SetTagULen rc:"<<rc<<endl;
           rc = strip->SetCabInfo(index, tid, u_len, sts);
           if (rc == 0) {
             cabID = tid;
@@ -128,6 +124,26 @@ ETag::ETag(string esn, string pid, int idx)
         }
 
         return rc;
+      });
+
+  AddTelemetry(
+      "3", "标签U高(" + std::to_string(index + 1) + ")", "string", "",
+      [&]() -> shared_ptr<Metric> {return make_shared<Metric>(tagLen); },
+      [&](string args) -> int {
+          auto &am = xassets::biz::AssetsManager::GetInstance();
+          auto strip = am.GetStrip(stripESN);
+          if (strip == nullptr) {
+              return 1;
+          }
+          if (!hasEic) {
+              return 2;
+          }
+          int rc = strip->SetTagULen(index + 1, atoi(args.c_str()));
+          if (rc != 0) {
+              return rc;
+          }
+          tagLen = atoi(args.c_str());
+          return rc;
       });
 }
 

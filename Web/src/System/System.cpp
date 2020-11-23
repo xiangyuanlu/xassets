@@ -58,7 +58,7 @@ void handleSystem(request &req, response &res) {
             cfPath += "/config";
             Exec::Run("rm -rf " + cfPath);
             //恢复网络设置
-            Network::ResetNetWork();
+            //Network::ResetNetWork();
 
             //等待超时再重启
             auto rebootHandler = [&]() {

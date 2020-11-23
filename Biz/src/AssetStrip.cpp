@@ -575,6 +575,9 @@ int AssetStrip::UpdateAsset(const string& trid) {
   if (res == nullptr) {
     return 2;
   }
+  if (res->OK()) {
+    this->rid = trid;
+  }
   state = QueryESN;
   return 0;
 }
@@ -582,8 +585,8 @@ int AssetStrip::UpdateAsset(const string& trid) {
 int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
                             const string nPrefix) {
   if (trid != rid) {
-      auto rc = UpdateAsset(trid);
-      if (rc != 0) return rc;
+    auto rc = UpdateAsset(trid);
+    if (rc != 0) return rc;
   }
 
   name = nPrefix + to_string(addr);

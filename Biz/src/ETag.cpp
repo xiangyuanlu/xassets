@@ -7,7 +7,7 @@ namespace xassets {
 namespace biz {
 
 const string ETag::UStatus[] = {
-    "告警", "空闲", "占用", "预占用", "查找定位", "下架", "上架",
+    "告警", "空闲", "占用", "预占", "定位", "下架", "上架", "维护",
 };
 ETag::ETag() { dummy = true; }
 ETag::ETag(string esn, string pid, int idx)
@@ -110,9 +110,9 @@ ETag::ETag(string esn, string pid, int idx)
           auto sts = js["status"].get<int>();
 
           if (hasEic && u_len != cabU) {
-              rc = strip->SetTagULen(index + 1, u_len);
+            rc = strip->SetTagULen(index + 1, u_len);
           }
-          cout<<"SetTagULen rc:"<<rc<<endl;
+          cout << "SetTagULen rc:" << rc << endl;
           rc = strip->SetCabInfo(index, tid, u_len, sts);
           if (rc == 0) {
             cabID = tid;

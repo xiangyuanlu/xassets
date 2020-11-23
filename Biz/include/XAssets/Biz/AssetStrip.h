@@ -67,6 +67,7 @@ class AssetStrip : public Transaction {
 
   int SetTagInfo(int u_pos, const string& info);
   int ReadTagInfo(int u_pos, string& info);
+  int SetTagULen(int u_pos, int len);
   int Upgrade(int state);
 
   int Invalidate();

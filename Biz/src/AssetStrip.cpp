@@ -810,6 +810,34 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
   return 0;
 }
 
+int AssetStrip::SetTagULen(int u_pos, int len) {
+    char args[10] = {0};
+    args[0] = 9;
+    args[1] = 3;
+    args[2] = u_pos;
+    args[3] = 0x12;
+    args[4] = 0xc0;
+    args[5] = 0;
+    args[6] = 1;
+    args[7] = 0;
+    args[8] = 1;
+    args[9] = len;
+
+    auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(args), 10);
+    if (req == nullptr) {
+        return -1;
+    }
+
+    auto resp = req->Wait(4000);
+    if (resp == nullptr) {
+        return -2;
+    }
+
+    if (resp->OK() == false) {
+        return -3;
+    }
+    return 0;
+}
 int AssetStrip::Upgrade(int state) {
   if (state < 0) {
     return upgradeSts;

@@ -109,6 +109,10 @@ ETag::ETag(string esn, string pid, int idx)
           auto u_len = js["u_len"].get<int>();
           auto sts = js["status"].get<int>();
 
+          if (hasEic && u_len != cabU) {
+              rc = strip->SetTagULen(index + 1, u_len);
+          }
+          cout<<"SetTagULen rc:"<<rc<<endl;
           rc = strip->SetCabInfo(index, tid, u_len, sts);
           if (rc == 0) {
             cabID = tid;

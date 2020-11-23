@@ -29,6 +29,7 @@ void getNetwork(request &req, response &res) {
     GetNetConfig("bond0");
     GetNetConfig("eth0");
     GetNetConfig("eth1");
+    rJs["status"] = Network::GetBondStatus();
     rJs["data"] = data;
     rJs["error_code"] = "00";
     rJs["error_msg"] = "Okay";
@@ -46,6 +47,12 @@ void setNetwork(request &req, response &res) {
         string netmask = body["mask"];
         string gateway = body["gateway"];
         int status = body["status"];
+        if (sInterfaceId == "" || address == "" || netmask == "") {
+            rJs["error_code"] = "-1";
+            rJs["error_msg"] = "Failed";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
+        }
         if (Network::SetNetwork(sInterfaceId, address, netmask, gateway, status)) {
             rJs["error_code"] = "00";
             rJs["error_msg"] = "Okay";

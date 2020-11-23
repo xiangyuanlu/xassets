@@ -464,7 +464,7 @@ namespace xassets {
             int idLen = 4;
             uint16_t idArr[idLen];
             for (int i = 0; i< idLen; i++) {
-                idArr[i] = i % 2 == 0 ? resp->GetUint16(i+1) : resp->GetUint16(i-1);
+                idArr[i] = resp->GetUint16(i);
             }
 
             json js;
@@ -499,13 +499,7 @@ namespace xassets {
                 }
                 char args[10] = {0};
                 UtilString::StringToHexIntArray(id, args, 8);
-                if (id.compare(e_tag) == 0) {
-                    for (int i = 0; i < 8; i +=2) {
-                        char temp = args[i];
-                        args[i] = args[i + 1];
-                        args[i + 1] = temp;
-                    }
-                }
+
                 args[8] = uLen;
                 args[9] = status;
 
@@ -533,11 +527,6 @@ namespace xassets {
             int reg =  0x0300 + (u_pos - 1) * 5;
             char args[10] = {0};
             UtilString::StringToHexIntArray(e_tag, args, 8);
-            for (int i = 0; i < 8; i +=2) {
-                char temp = args[i];
-                args[i] = args[i + 1];
-                args[i + 1] = temp;
-            }
             args[8] = u_len;
             args[9] = bus_status;
 

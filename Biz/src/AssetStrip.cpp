@@ -356,14 +356,14 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                      auto sts = jsU["status"].get<int>();
 
                      auto idV = std::strtoull(tid.c_str(), NULL, 16);
-                     cabInfo[u_num * 10 + 0] = (idV >> 48) & 0xff;
-                     cabInfo[u_num * 10 + 1] = (idV >> 56) & 0xff;
-                     cabInfo[u_num * 10 + 2] = (idV >> 32) & 0xff;
-                     cabInfo[u_num * 10 + 3] = (idV >> 40) & 0xff;
-                     cabInfo[u_num * 10 + 4] = (idV >> 16) & 0xff;
-                     cabInfo[u_num * 10 + 5] = (idV >> 24) & 0xff;
-                     cabInfo[u_num * 10 + 6] = (idV >> 0) & 0xff;
-                     cabInfo[u_num * 10 + 7] = (idV >> 8) & 0xff;
+                     cabInfo[u_num * 10 + 0] = (idV >> 56) & 0xff;
+                     cabInfo[u_num * 10 + 1] = (idV >> 48) & 0xff;
+                     cabInfo[u_num * 10 + 2] = (idV >> 40) & 0xff;
+                     cabInfo[u_num * 10 + 3] = (idV >> 32) & 0xff;
+                     cabInfo[u_num * 10 + 4] = (idV >> 24) & 0xff;
+                     cabInfo[u_num * 10 + 5] = (idV >> 16) & 0xff;
+                     cabInfo[u_num * 10 + 6] = (idV >> 8) & 0xff;
+                     cabInfo[u_num * 10 + 7] = (idV >> 0) & 0xff;
                      cabInfo[u_num * 10 + 8] = u_len;
                      cabInfo[u_num * 10 + 9] = sts;
                      u_num++;
@@ -652,14 +652,14 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   char args[10] = {0};
 
   auto idV = std::strtoull(id.c_str(), NULL, 16);
-  args[0] = (idV >> 48) & 0xff;
-  args[1] = (idV >> 56) & 0xff;
-  args[2] = (idV >> 32) & 0xff;
-  args[3] = (idV >> 40) & 0xff;
-  args[4] = (idV >> 16) & 0xff;
-  args[5] = (idV >> 24) & 0xff;
-  args[6] = (idV >> 0) & 0xff;
-  args[7] = (idV >> 8) & 0xff;
+  args[0] = (idV >> 56) & 0xff;
+  args[1] = (idV >> 48) & 0xff;
+  args[2] = (idV >> 40) & 0xff;
+  args[3] = (idV >> 32) & 0xff;
+  args[4] = (idV >> 24) & 0xff;
+  args[5] = (idV >> 16) & 0xff;
+  args[6] = (idV >> 8) & 0xff;
+  args[7] = (idV >> 0) & 0xff;
   args[8] = uLen;
   args[9] = status;
   auto req = channel->SetAsync(this->addr, 0x10, 0x300 + 5 * index, 5,

@@ -83,8 +83,8 @@ string UtilString::IntArrayToString(const uint16_t *input, int len) {
     std::stringstream ss;
     ss << std::setfill('0') << std::hex << std::uppercase;
     for (int i = 0; i < len; i++) {
-        ss << std::setw(2) << static_cast<unsigned>((unsigned char)(input[i] & 0xff));
         ss << std::setw(2) << static_cast<unsigned>((unsigned char)((input[i] >> 8) & 0xff));
+        ss << std::setw(2) << static_cast<unsigned>((unsigned char)(input[i] & 0xff));
     }
     return ss.str();
 }

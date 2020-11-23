@@ -40,6 +40,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
   auto pInfo = channel->PortInfo();
   auto comName = std::get<0>(pInfo);
+  masterPort = std::stoi(comName.substr(3)) - 1;
+  if (masterPort < 0) masterPort = 0;
   std::stringstream stream;
   stream << "0_" << comName.substr(3) << std::setfill('0') << std::setw(2)
          << addr;
@@ -896,7 +898,7 @@ int AssetStrip::DO() {
     auto& fm = FirmwareManager::GetInstance();
 
     SPDLOG_DEBUG("{0} upgrade: begin", esn);
-    auto firmFrm = fm.GetBegin();
+    auto firmFrm = fm.GetBegin(masterPort);
     auto args = std::get<0>(firmFrm);
     auto len = std::get<1>(firmFrm);
     auto resp = pc->Set(addr, 0x41, args, len);
@@ -907,7 +909,7 @@ int AssetStrip::DO() {
     int frmNum = 1;
     while (true) {
       SPDLOG_DEBUG("{0} upgrade: frame[{1}]", esn, frmNum);
-      firmFrm = fm.GetData();
+      firmFrm = fm.GetData(masterPort);
       args = std::get<0>(firmFrm);
       len = std::get<1>(firmFrm);
       if (args == nullptr) {
@@ -927,7 +929,7 @@ int AssetStrip::DO() {
     }
 
     SPDLOG_DEBUG("{0}  upgrade: finish", esn);
-    firmFrm = fm.GetFinish();
+    firmFrm = fm.GetFinish(masterPort);
     args = std::get<0>(firmFrm);
     len = std::get<1>(firmFrm);
     resp = pc->Set(addr, 0x41, args, len);
@@ -936,7 +938,7 @@ int AssetStrip::DO() {
       return 0;
     }
     SPDLOG_DEBUG("{0}  upgrade: active", esn);
-    firmFrm = fm.GetActive();
+    firmFrm = fm.GetActive(masterPort);
     args = std::get<0>(firmFrm);
     len = std::get<1>(firmFrm);
     resp = pc->Set(addr, 0x41, args, len);

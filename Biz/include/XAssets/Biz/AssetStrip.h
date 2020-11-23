@@ -82,6 +82,7 @@ class AssetStrip : public Transaction {
   int tryCnt;
   int stripType = 0;
   int MaxTimeout = 3;
+  int masterPort = 0;
   string esn;  // strip id
   string rid;  // assets id
   string cid;  // id in cmdb

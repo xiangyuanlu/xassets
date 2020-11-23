@@ -7,7 +7,7 @@ namespace xassets {
 namespace biz {
 
 const string ETag::UStatus[] = {
-    "告警", "空闲", "占用", "预占用", "查找定位", "下架", "上架",
+    "告警", "空闲", "占用", "预占", "定位", "下架", "上架", "维护",
 };
 ETag::ETag() { dummy = true; }
 ETag::ETag(string esn, string pid, int idx)

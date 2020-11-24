@@ -391,7 +391,6 @@ namespace xassets {
             if (req == nullptr) {
                 return -1;
             }
-
             auto resp = req->Wait(500);
             if (resp == nullptr) {
                 return -2;

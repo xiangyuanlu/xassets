@@ -154,11 +154,11 @@ void PairChannel::recvLoop(int index) {
           auto req = getReq(frm[0]);
           if (req != nullptr) {
             req->Ack(frm, frmLen);
-          } else if (frm[0] != 0) {
-            auto r = getReq(0);
-            if (r != nullptr) {
-              r->Ack(frm, frmLen);
-            }
+          }
+          auto req0 = getReq(0);
+          if (req0 != nullptr) {
+            req0->Ack(frm, frmLen);
+            setReq(0, nullptr);
           }
         }
       }
@@ -192,11 +192,11 @@ void PairChannel::recvLoop(int index) {
           auto req = getReq(frm[0]);
           if (req != nullptr) {
             req->Ack(frm, frmLen);
-          } else if (frm[0] != 0) {
-            auto r = getReq(0);
-            if (r != nullptr) {
-              r->Ack(frm, frmLen);
-            }
+          }
+          auto req0 = getReq(0);
+          if (req0 != nullptr) {
+            req0->Ack(frm, frmLen);
+            setReq(0, nullptr);
           }
           frmLen = 0;
         }

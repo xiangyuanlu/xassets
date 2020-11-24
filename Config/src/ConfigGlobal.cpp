@@ -119,5 +119,27 @@ bool ConfigGlobal::SetMode(int mode) {
   return true;
 }
 
+int ConfigGlobal::GetThresHumi() {
+  auto itm = nodeYml["threshold"]["humi"];
+  if (!itm.IsDefined()) {
+    return 300;
+  }
+  return itm.as<int>();
+}
+int ConfigGlobal::GetThresTempe() {
+  auto itm = nodeYml["threshold"]["tempe"];
+  if (!itm.IsDefined()) {
+    return 50;
+  }
+  return itm.as<int>();
+}
+int ConfigGlobal::GetPushAll() {
+  auto itm = nodeYml["threshold"]["push_all"];
+  if (!itm.IsDefined()) {
+    return 300;
+  }
+  return itm.as<int>();
+}
+
 }  // namespace config
 }  // namespace xassets

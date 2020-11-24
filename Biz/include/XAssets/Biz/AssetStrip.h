@@ -107,17 +107,27 @@ class AssetStrip : public Transaction {
   shared_ptr<ETag> etags[64] = {nullptr};
 
   time_t timeUpdate = 0;
+  time_t timeInvalid = 0;
+  int ValuePushMax = 5 * 60;
+  int TempeDiffMax = 50;
+  int HumiDiffMax = 300;
   int qcUSts = 0;  // u status query count
   int envVal[12] = {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
   };
 
-  int envChg[12] = {
-      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+  int prevValue[20] = {
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
   };
+  int prevTime[20] = {0};
 
+  std::string prevTxtValue[20] = {
+      "", "", "", "", "", "", "", "", "", "",
+      "", "", "", "", "", "", "", "", "", "",
+  };
   time_t timeEnvUpdate = 0;
 
  private:
@@ -131,6 +141,8 @@ class AssetStrip : public Transaction {
                     function<int(string)> setter);
 
   void QuerySelfStatus();
+
+  shared_ptr<Metric> GetEnvMetric(int index);
 };
 }  // namespace biz
 }  // namespace xassets

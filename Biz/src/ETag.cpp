@@ -14,46 +14,61 @@ ETag::ETag(string esn, string pid, int idx)
     : stripESN(esn), parentID(pid), index(idx) {
   cid = pid + "_" + std::to_string(idx + 1);
 
-  AddTelemetry("1", "标签Id(" + std::to_string(index + 1) + ")", "string", "",
-               [&]() -> shared_ptr<Metric> {
-                 if (paramChg[0]) {
-                   paramChg[0] = 0;
-                   return make_shared<Metric>(tID);
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("2", "U位高度(" + std::to_string(index + 1) + ")", "string", "",
-               [&]() -> shared_ptr<Metric> {
-                 if (paramChg[1]) {
-                   paramChg[1] = 0;
-                   return make_shared<Metric>(std::to_string(uNum));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("3", "标签状态(" + std::to_string(index + 1) + ")", "string", "",
-               [&]() -> shared_ptr<Metric> {
-                 if (paramChg[2]) {
-                   paramChg[2] = 0;
-                   return make_shared<Metric>(std::to_string(hasEic));
-                 }
-                 return nullptr;
-               });
+  AddTelemetry(
+      "1", "标签Id(" + std::to_string(index + 1) + ")", "string", "",
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax || paramChg[0]) {
+          paramChg[0] = 0;
+          prevTime[0] = timeInvalid;
+          return make_shared<Metric>(tID);
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "2", "U位高度(" + std::to_string(index + 1) + ")", "string", "",
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax || paramChg[1]) {
+          paramChg[1] = 0;
+          prevTime[1] = timeInvalid;
+          return make_shared<Metric>(std::to_string(uNum));
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "3", "标签状态(" + std::to_string(index + 1) + ")", "string", "",
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax || paramChg[2]) {
+          paramChg[2] = 0;
+          prevTime[2] = timeInvalid;
+          return make_shared<Metric>(std::to_string(hasEic));
+        }
+        return nullptr;
+      });
 
-  AddTelemetry("4", "U位灯状态(" + std::to_string(index + 1) + ")", "string",
-               "", [&]() -> shared_ptr<Metric> {
-                 if (paramChg[3]) {
-                   paramChg[3] = 0;
-                   json jsLed;
-                   jsLed["red"] = (ledSts >> 4) & 0x0f;
-                   jsLed["blue"] = (ledSts >> 0) & 0x0f;
-                   return make_shared<Metric>(jsLed.dump());
-                 }
-                 return nullptr;
-               });
+  AddTelemetry(
+      "4", "U位灯状态(" + std::to_string(index + 1) + ")", "string", "",
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax || paramChg[3]) {
+          paramChg[3] = 0;
+          prevTime[3] = timeInvalid;
+          json jsLed;
+          jsLed["red"] = (ledSts >> 4) & 0x0f;
+          jsLed["blue"] = (ledSts >> 0) & 0x0f;
+          return make_shared<Metric>(jsLed.dump());
+        }
+        return nullptr;
+      });
 
   AddTelemetry(
       "1", "标签信息(" + std::to_string(index + 1) + ")", "string", "",
-      [&]() -> shared_ptr<Metric> { return make_shared<Metric>(tInfo); },
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[4]) > ValuePushMax || paramChg[4]) {
+          paramChg[4] = 0;
+          prevTime[4] = timeInvalid;
+          return make_shared<Metric>(tInfo);
+        }
+        return nullptr;
+      },
       [&](string args) -> int {
         auto &am = xassets::biz::AssetsManager::GetInstance();
         auto strip = am.GetStrip(stripESN);
@@ -72,6 +87,7 @@ ETag::ETag(string esn, string pid, int idx)
             }
           }
           if (rc == 0) {
+            paramChg[4] = 1;
             Invalidate();
           }
         } catch (const exception &e) {
@@ -82,8 +98,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "2", "机柜信息(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
-        if (paramChg[8]) {
+        if (std::abs(timeInvalid - prevTime[8]) > ValuePushMax || paramChg[8]) {
           paramChg[8] = 0;
+          prevTime[8] = timeInvalid;
           json js;
           js["id"] = cabID;
           js["u_len"] = cabU;
@@ -128,22 +145,32 @@ ETag::ETag(string esn, string pid, int idx)
 
   AddTelemetry(
       "3", "标签U高(" + std::to_string(index + 1) + ")", "string", "",
-      [&]() -> shared_ptr<Metric> {return make_shared<Metric>(tagLen); },
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax || paramChg[9]) {
+          paramChg[9] = 0;
+          prevTime[9] = timeInvalid;
+          return make_shared<Metric>(tagLen);
+        }
+
+        return nullptr;
+      },
       [&](string args) -> int {
-          auto &am = xassets::biz::AssetsManager::GetInstance();
-          auto strip = am.GetStrip(stripESN);
-          if (strip == nullptr) {
-              return 1;
-          }
-          if (!hasEic) {
-              return 2;
-          }
-          int rc = strip->SetTagULen(index + 1, atoi(args.c_str()));
-          if (rc != 0) {
-              return rc;
-          }
-          tagLen = atoi(args.c_str());
+        auto &am = xassets::biz::AssetsManager::GetInstance();
+        auto strip = am.GetStrip(stripESN);
+        if (strip == nullptr) {
+          return 1;
+        }
+        if (!hasEic) {
+          return 2;
+        }
+        int rc = strip->SetTagULen(index + 1, atoi(args.c_str()));
+        if (rc != 0) {
           return rc;
+        }
+        tagLen = atoi(args.c_str());
+        paramChg[9] = 1;
+        Invalidate();
+        return rc;
       });
 }
 
@@ -197,6 +224,7 @@ json ETag::ToJson() {
 }
 
 int ETag::Invalidate() {
+  timeInvalid = std::time(nullptr);
   for (auto tele : mpTelemetry) {
     tele.second->Invalidate();
   }
@@ -206,6 +234,7 @@ void ETag::Update(std::string esnTxt) {
   if (dummy) return;
   this->stripESN = esnTxt;
 }
+void ETag::Update() { Invalidate(); }
 void ETag::Update(uint16_t sts) {
   if (dummy) return;
   ledSts = sts;

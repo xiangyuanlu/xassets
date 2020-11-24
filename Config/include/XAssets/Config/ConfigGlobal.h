@@ -22,6 +22,10 @@ class ConfigGlobal : public Config {
   int GetMode();
   bool SetMode(int mode);
 
+  int GetThresHumi();
+  int GetThresTempe();
+  int GetPushAll();
+
  private:
   ConfigGlobal();
   ~ConfigGlobal();

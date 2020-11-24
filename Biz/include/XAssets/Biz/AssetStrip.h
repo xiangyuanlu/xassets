@@ -109,17 +109,24 @@ class AssetStrip : public Transaction {
   time_t timeUpdate = 0;
   time_t timeInvalid = 0;
   const int ValuePushMax = 5 * 60;
+  const int EnvDiffMax = 10;
   int qcUSts = 0;  // u status query count
   int envVal[12] = {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
   };
 
-  int envChg[12] = {
-      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+  int prevValue[20] = {
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
+      0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
   };
+  int prevTime[20] = {0};
 
+  std::string prevTxtValue[20] = {
+      "", "", "", "", "", "", "", "", "", "",
+      "", "", "", "", "", "", "", "", "", "",
+  };
   time_t timeEnvUpdate = 0;
 
  private:
@@ -133,6 +140,8 @@ class AssetStrip : public Transaction {
                     function<int(string)> setter);
 
   void QuerySelfStatus();
+
+  shared_ptr<Metric> GetEnvMetric(int index);
 };
 }  // namespace biz
 }  // namespace xassets

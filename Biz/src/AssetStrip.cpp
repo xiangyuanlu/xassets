@@ -47,295 +47,527 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
          << addr;
   cid = stream.str();
   AddTelemetry("project_root");
-  AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[0] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[0] != 0) {
-                   envChg[0] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[0]));
-                 }
-                 return nullptr;
-               });
+  AddTelemetry(
+      "1_1_0", "内置温度(上)", "float", "°C", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
 
-  AddTelemetry("1_2_0", "内置温度(中)", "float", "°C",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[1] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[1] != 0) {
-                   envChg[1] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[1]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_3_0", "内置温度(下)", "float", "°C",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[2] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[2] != 0) {
-                   envChg[2] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[2]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_4_0", "外置温度(上)", "float", "°C",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[3] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[3] != 0) {
-                   envChg[3] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[3]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_5_0", "外置温度(中)", "float", "°C",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[4] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[4] != 0) {
-                   envChg[4] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[4]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_6_0", "外置温度(下)", "float", "°C",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[5] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[5] != 0) {
-                   envChg[5] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[5]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_7_0", "内置湿度(上)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[6] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[6] != 0) {
-                   envChg[6] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[6]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_8_0", "内置湿度(中)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[7] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[7] != 0) {
-                   envChg[7] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[7]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_9_0", "内置湿度(下)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[8] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[8] != 0) {
-                   envChg[8] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[8]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_10_0", "内置湿度(上)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[9] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[9] != 0) {
-                   envChg[9] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[9]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_11_0", "内置湿度(中)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[10] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[10] != 0) {
-                   envChg[10] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[10]));
-                 }
-                 return nullptr;
-               });
-  AddTelemetry("1_12_0", "内置湿度(下)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
-                 //无温度或者湿度值为0x7FFF,温度或者湿度异常值为0x7FEE
-                 if (envVal[11] == 0x7fee) {
-                   return make_shared<Metric>(3);  // not normal value
-                 }
-                 if (envChg[11] != 0) {
-                   envChg[11] = 0;
-                   return make_shared<Metric>(EnvTxt(envVal[11]));
-                 }
-                 return nullptr;
-               });
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[0] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[0];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+
+  AddTelemetry(
+      "1_2_0", "内置温度(中)", "float", "°C", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[1] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[1];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_3_0", "内置温度(下)", "float", "°C", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[2] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[2];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_4_0", "外置温度(上)", "float", "°C", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[3] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[3];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_5_0", "外置温度(中)", "float", "°C", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[4] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[4];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_6_0", "外置温度(下)", "float", "°C", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[5] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[5];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_7_0", "内置湿度(上)", "float", "%RH", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[6] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[6];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_8_0", "内置湿度(中)", "float", "%RH", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[7] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[7];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_9_0", "内置湿度(下)", "float", "%RH", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[8] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[8];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_10_0", "内置湿度(上)", "float", "%RH", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[9] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[9];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_11_0", "内置湿度(中)", "float", "%RH", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[10] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[10];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
+  AddTelemetry(
+      "1_12_0", "内置湿度(下)", "float", "%RH", [&]() -> shared_ptr<Metric> {
+        static int prevValue = 0xffff;
+        static int prevTime = 0;
+        int nValue = 0;
+
+        if (timeout > MaxTimeout) {
+          nValue = 0x8000;
+        } else if (collection != 0) {
+          nValue = 0x8030;  // stop sample
+        } else if (envVal[11] == 0x7fee) {
+          nValue = 0x8003;  // not normal value
+        } else {
+          nValue = envVal[11];
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue >= 0x8000) {
+            return make_shared<Metric>(nValue & 0xff);
+          } else {
+            return make_shared<Metric>(EnvTxt(nValue));
+          }
+        }
+        return nullptr;
+      });
 
   AddTelemetry("1_13_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {
+    static int prevValue = 0xffff;
+    static int prevTime = 0;
+    int nValue = 0;
+
     if (timeout > MaxTimeout) {
-      return make_shared<Metric>(0);  // commu error
-    }
-    if (collection != 0) {
-      return make_shared<Metric>(30);  // stop sample
+      nValue = 0x8000;
+    } else if (collection != 0) {
+      nValue = 0x8030;  // stop sample
+    } else {
+      nValue = UNum;
     }
 
-    return make_shared<Metric>(std::to_string(UNum));
+    if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+        (prevTime - timeInvalid > ValuePushMax)) {
+      prevTime = timeInvalid;
+      prevValue = nValue;
+
+      if (nValue >= 0x8000) {
+        return make_shared<Metric>(nValue & 0xff);
+      } else {
+        return make_shared<Metric>(std::to_string(nValue));
+      }
+    }
+    return nullptr;
   });
 
-  AddTelemetry("1_14_0", "固件版本号", "string", "",
-               [&]() -> shared_ptr<Metric> {
-                 if (timeout > MaxTimeout) {
-                   return make_shared<Metric>(0);  // commu error
-                 }
-                 if (collection != 0) {
-                   return make_shared<Metric>(30);  // stop sample
-                 }
+  AddTelemetry(
+      "1_14_0", "固件版本号", "string", "", [&]() -> shared_ptr<Metric> {
+        static std::string prevValue = "";
+        static int prevTime = 0;
+        std::string nValue = 0;
 
-                 if (version.empty()) {
-                   return nullptr;
-                 }
-                 return make_shared<Metric>("V" + version);
-               });
+        if (timeout > MaxTimeout) {
+          nValue = "to";
+        } else if (collection != 0) {
+          nValue = "ss";  // stop sample
+        } else {
+          nValue = version;
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue == "to") {
+            return make_shared<Metric>(0);
+          } else if (nValue == "ss") {
+            return make_shared<Metric>(30);
+          } else {
+            if (nValue.empty()) {
+              return nullptr;
+            }
+            return make_shared<Metric>("V" + nValue);
+          }
+        }
+        return nullptr;
+      });
 
   AddTelemetry("2_2_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
+    static int prevValue = 0xffff;
+    static int prevTime = 0;
+    int nValue = 0;
+
     if (timeout > MaxTimeout) {
-      return make_shared<Metric>(0);  // commu error
-    }
-    if (collection != 0) {
-      return make_shared<Metric>(30);  // stop sample
+      nValue = 0x8000;
+    } else if (collection != 0) {
+      nValue = 0x8030;  // stop sample
+    } else {
+      nValue = stripType;
     }
 
-    return make_shared<Metric>(std::to_string(stripType));
+    if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+        (prevTime - timeInvalid > ValuePushMax)) {
+      prevTime = timeInvalid;
+      prevValue = nValue;
+
+      if (nValue >= 0x8000) {
+        return make_shared<Metric>(nValue & 0xff);
+      } else {
+        return make_shared<Metric>(std::to_string(nValue));
+      }
+    }
+    return nullptr;
   });
 
   AddTelemetry("2_3_0", "地址码", "string", "", [&]() -> shared_ptr<Metric> {
+    static int prevValue = 0xffff;
+    static int prevTime = 0;
+    int nValue = 0;
+
     if (timeout > MaxTimeout) {
-      return make_shared<Metric>(0);  // commu error
-    }
-    if (collection != 0) {
-      return make_shared<Metric>(30);  // stop sample
+      nValue = 0x8000;
+    } else if (collection != 0) {
+      nValue = 0x8030;  // stop sample
+    } else {
+      nValue = addr;
     }
 
-    return make_shared<Metric>(to_string(addr));
+    if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+        (prevTime - timeInvalid > ValuePushMax)) {
+      prevTime = timeInvalid;
+      prevValue = nValue;
+
+      if (nValue >= 0x8000) {
+        return make_shared<Metric>(nValue & 0xff);
+      } else {
+        return make_shared<Metric>(std::to_string(nValue));
+      }
+    }
+    return nullptr;
   });
 
   AddTelemetry("2_4_0", "安装模式", "string", "", [&]() -> shared_ptr<Metric> {
+    static int prevValue = 0xffff;
+    static int prevTime = 0;
+    int nValue = 0;
+
     if (timeout > MaxTimeout) {
-      return make_shared<Metric>(0);  // commu error
-    }
-    if (collection != 0) {
-      return make_shared<Metric>(30);  // stop sample
+      nValue = 0x8000;
+    } else if (collection != 0) {
+      nValue = 0x8030;  // stop sample
+    } else {
+      nValue = (insMod == "U") ? 0 : 1;
     }
 
-    return make_shared<Metric>(insMod == "U" ? "上安装" : "下安装");
+    if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+        (prevTime - timeInvalid > ValuePushMax)) {
+      prevTime = timeInvalid;
+      prevValue = nValue;
+
+      if (nValue >= 0x8000) {
+        return make_shared<Metric>(nValue & 0xff);
+      } else {
+        return make_shared<Metric>(nValue == 0 ? "上安装" : "下安装");
+      }
+    }
+    return nullptr;
   });
 
   AddTelemetry("2_5_0", "ESN", "string", "", [&]() -> shared_ptr<Metric> {
+    static string prevValue = "";
+    static int prevTime = 0;
+    string nValue = "";
+
     if (timeout > MaxTimeout) {
-      return make_shared<Metric>(0);  // commu error
-    }
-    if (collection != 0) {
-      return make_shared<Metric>(30);  // stop sample
+      nValue = "to";
+    } else if (collection != 0) {
+      nValue = "ss";  // stop sample
+    } else {
+      nValue = esn;
     }
 
-    if (esn.empty()) {
-      return nullptr;
+    if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+        (prevTime - timeInvalid > ValuePushMax)) {
+      prevTime = timeInvalid;
+      prevValue = nValue;
+
+      if (nValue == "to") {
+        return make_shared<Metric>(0);
+      } else if (nValue == "ss") {
+        return make_shared<Metric>(30);
+      } else {
+        if (nValue.empty()) {
+          return nullptr;
+        }
+        return make_shared<Metric>(nValue);
+      }
     }
-    return make_shared<Metric>(esn);
+    return nullptr;
   });
 
   AddTelemetry("3_202_0", "机柜信息表", "string", "", nullptr,
@@ -380,7 +612,37 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                });
   AddTelemetry(
       "3_203_0", "LED控制策略", "string", "",
-      [&]() -> shared_ptr<Metric> { return make_shared<Metric>(led_tac); },
+      [&]() -> shared_ptr<Metric> {
+        static string prevValue = "";
+        static int prevTime = 0;
+        string nValue = "";
+
+        if (timeout > MaxTimeout) {
+          nValue = "to";
+        } else if (collection != 0) {
+          nValue = "ss";  // stop sample
+        } else {
+          nValue = led_tac;
+        }
+
+        if ((timeInvalid - prevTime > ValuePushMax) || (nValue != prevValue) ||
+            (prevTime - timeInvalid > ValuePushMax)) {
+          prevTime = timeInvalid;
+          prevValue = nValue;
+
+          if (nValue == "to") {
+            return make_shared<Metric>(0);
+          } else if (nValue == "ss") {
+            return make_shared<Metric>(30);
+          } else {
+            if (nValue.empty()) {
+              return nullptr;
+            }
+            return make_shared<Metric>(nValue);
+          }
+        }
+        return nullptr;
+      },
       [&](string args) -> int {
         int rc = SetLedTac(args);
         if (rc == 0) {
@@ -847,6 +1109,7 @@ int AssetStrip::Upgrade(int state) {
 }
 
 int AssetStrip::Invalidate() {
+  timeInvalid = std::time(nullptr);
   for (auto tele : mpTelemetry) {
     tele.second->Invalidate();
   }

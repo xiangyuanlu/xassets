@@ -108,8 +108,9 @@ class AssetStrip : public Transaction {
 
   time_t timeUpdate = 0;
   time_t timeInvalid = 0;
-  const int ValuePushMax = 5 * 60;
-  const int EnvDiffMax = 10;
+  int ValuePushMax = 5 * 60;
+  int TempeDiffMax = 50;
+  int HumiDiffMax = 300;
   int qcUSts = 0;  // u status query count
   int envVal[12] = {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,

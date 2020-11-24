@@ -4,6 +4,7 @@
 #include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
+#include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <XAssets/Util/Base64.h>
 #include <spdlog/spdlog.h>
@@ -31,6 +32,9 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       version(ver),
       insMod(insModTxt),
       channel(channel) {
+  this->ValuePushMax = ConfigGlobal::GetInstance().GetPushAll();
+  this->TempeDiffMax = ConfigGlobal::GetInstance().GetThresTempe();
+  this->HumiDiffMax = ConfigGlobal::GetInstance().GetThresHumi();
   if (index <= 0) {  // add to config
     index =
         ConfigStrip::GetInstance().AddStrip(addr, name, version, channel->ID());
@@ -80,7 +84,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     if (timeout > MaxTimeout) {
       nValue = 0x8000;
     } else if (collection != 0) {
-      nValue = 0x8030;  // stop sample
+      nValue = 0x801e;  // stop sample
     } else {
       nValue = UNum;
     }
@@ -136,7 +140,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     if (timeout > MaxTimeout) {
       nValue = 0x8000;
     } else if (collection != 0) {
-      nValue = 0x8030;  // stop sample
+      nValue = 0x801e;  // stop sample
     } else {
       nValue = stripType;
     }
@@ -161,7 +165,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     if (timeout > MaxTimeout) {
       nValue = 0x8000;
     } else if (collection != 0) {
-      nValue = 0x8030;  // stop sample
+      nValue = 0x801e;  // stop sample
     } else {
       nValue = addr;
     }
@@ -186,7 +190,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     if (timeout > MaxTimeout) {
       nValue = 0x8000;
     } else if (collection != 0) {
-      nValue = 0x8030;  // stop sample
+      nValue = 0x801e;  // stop sample
     } else {
       nValue = (insMod == "U") ? 0 : 1;
     }
@@ -787,21 +791,25 @@ shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
   int nValue = 0;
 
   if (timeout > MaxTimeout) {
-    nValue = 0x8000;
+    nValue = 0xf000;
   } else if (collection != 0) {
-    nValue = 0x8130;  // stop sample
+    nValue = 0xf41e;  // stop sample
   } else if (envVal[index] == 0x7fee) {
-    nValue = 0x8203;  // not normal value
+    nValue = 0xf803;  // not normal value
   } else {
     nValue = envVal[index];
   }
 
+  int EnvDiffMax = TempeDiffMax;
+  if (index >= 6) {
+    EnvDiffMax = HumiDiffMax;
+  }
   if ((std::abs(timeInvalid - prevTime[index]) > ValuePushMax) ||
       std::abs(nValue - prevValue[index]) > EnvDiffMax) {
     prevTime[index] = timeInvalid;
     prevValue[index] = nValue;
 
-    if (nValue >= 0x8000) {
+    if (nValue >= 0xf000) {
       return make_shared<Metric>(nValue & 0xff);
     } else {
       return make_shared<Metric>(EnvTxt(nValue));

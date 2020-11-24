@@ -1229,11 +1229,15 @@ int AssetStrip::DO() {
 
               envVal[i] = env;
             }
-            Invalidate();
           }
         }
-
-        // QuerySelfStatus();
+        Invalidate();
+        for (int index = 0; index < UNum; index++) {
+          auto tag = etags[index];
+          if (tag != nullptr) {
+            tag->Update();
+          }
+        }
       }
 
     } break;

@@ -25,6 +25,7 @@ class ETag {
  public:
   json ToJson();
   void Update(std::string esnTxt);
+  void Update();
   void Update(uint16_t ledSts);
   void Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
               uint16_t status);
@@ -43,8 +44,12 @@ class ETag {
   string cid;    // cmdb id
   string tID;    // tag id
   string tInfo;  // tag info
-  int tagLen; //tag len
+  int tagLen;    // tag len
 
+  time_t timeInvalid = 0;
+  int ValuePushMax = 5 * 60;
+
+  int prevTime[16] = {0};
   char paramChg[16] = {0};
   string cabID;
   int cabU;

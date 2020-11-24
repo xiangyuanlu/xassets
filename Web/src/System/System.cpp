@@ -53,12 +53,10 @@ void handleSystem(request &req, response &res) {
             };
             std::thread rebootThread(rebootHandler);
             rebootThread.detach();
-        } else if (action == "restroe") {
+        } else if (action.compare("restore") == 0) {
             string cfPath = ConfigGlobal::GetInstance().CurrentDir();
             cfPath += "/config";
             Exec::Run("rm -rf " + cfPath);
-            //恢复网络设置
-            //Network::ResetNetWork();
 
             //等待超时再重启
             auto rebootHandler = [&]() {
@@ -72,6 +70,7 @@ void handleSystem(request &req, response &res) {
             rJs["error_code"] = "99";
             rJs["error_msg"] = "未定义操作";
             res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
         }
     }
 

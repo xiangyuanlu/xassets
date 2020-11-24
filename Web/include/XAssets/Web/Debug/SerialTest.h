@@ -21,12 +21,16 @@ class SerialTest : public SerialPortEvent {
 
   int SendMessage(const string &msg);
 
+  void SetCheckType(int pos, string eChar);
  private:
   std::weak_ptr<cinatra::connection<cinatra::NonSSL>> wsConn;
   std::shared_ptr<SerialPort> serialPort;
   char frame[256];
   int frameLen = 0;
   string frmTxt = "";
+  string endChar;
+  int startByte;
+  int checkType;
   void ShowMessage(int mode, const char *buffer, int length);
 };
 void InitHttpCOMTest(std::shared_ptr<cinatra::http_server> server);

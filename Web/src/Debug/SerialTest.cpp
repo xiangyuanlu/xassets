@@ -2,6 +2,7 @@
 #include <XAssets/Biz/Transfer/PortManager.h>
 #include <XAssets/Util/SerialPort.h>
 #include <XAssets/Util/SerialPortEvent.h>
+#include <XAssets/Util/CRC16.h>
 #include <XAssets/Web/Debug/SerialTest.h>
 #include <spdlog/spdlog.h>
 
@@ -31,6 +32,9 @@ int SerialTest::SendMessage(const string& msg) {
     frameLen = 0;
     string hexChar = "";
     for (auto c : msg) {
+      if (frameLen >= 254) {
+        break;
+      }
       if (c == '\n') {
         if (hexChar != "") {
           frame[frameLen++] = std::stoi(hexChar, 0, 16);
@@ -46,7 +50,22 @@ int SerialTest::SendMessage(const string& msg) {
       }
     }
 
-    frmTxt = msg;
+    if (checkType && frameLen < 253) {
+        auto crc = CRC16::ComputeCRC((const uint8_t *)(frame + startByte), frameLen - startByte);
+        frame[frameLen++] = (crc >> 0) & 0xff;
+        frame[frameLen++] = (crc >> 8) & 0xff;
+        if (endChar.size() == 2) {
+            frame[frameLen++] = std::stoi(endChar, 0, 16);
+        }
+        std::stringstream ss;
+        ss << std::setfill('0') << std::hex;
+        for (int i = 0; i < frameLen; i++) {
+            ss << std::setw(2) << static_cast<unsigned>((unsigned char)frame[i]) << " ";
+        }
+        frmTxt = ss.str();
+    } else {
+        frmTxt = msg;
+    }
   }
 
   if ((frameLen > 0) && (serialPort != nullptr)) {
@@ -84,7 +103,13 @@ void SerialTest::ShowMessage(int mode, const char* buffer, int length) {
   }
 }
 
-SerialTest::SerialTest(std::shared_ptr<SerialPort> port) { serialPort = port; }
+void SerialTest::SetCheckType(int pos, string eChar) {
+    checkType = 1;
+    startByte = pos;
+    endChar = eChar;
+}
+
+SerialTest::SerialTest(std::shared_ptr<SerialPort> port) { serialPort = port; checkType = 0; }
 void SerialTest::OnSend(const char* buffer, int length) {
   ShowMessage(1, buffer, length);
 }
@@ -104,14 +129,14 @@ void handleCOMWS(request& req, response& res) {
   });
   req.on(ws_message, [](request& req) {
     auto part_data = req.get_part_data();
-
     std::string str = std::string(part_data.data(), part_data.length());
-
+    SPDLOG_INFO("websocket ws_message:{0}",str);
     if (psPort != nullptr) {
       psPort->SendMessage(str);
     }
   });
   req.on(ws_error, [](request& req) { SPDLOG_INFO("websocket disconnect"); });
+  req.on(ws_close, [](request& req) { SPDLOG_INFO("websocket ws_close"); });
 }
 
 void handleSerial(request& req, response& res) {
@@ -125,7 +150,8 @@ void handleSerial(request& req, response& res) {
     auto action = jsReq["action"].get<string>();
     if (action == "start") {
       auto portNum = jsReq["port"].get<int>();
-      auto baudrate = jsReq["baudrate"].get<int>();
+      auto baudrate = jsReq["baud"].get<int>();
+      auto checkType = jsReq["check_type"].get<int>();
 
       auto comP =
           PortManager::GetInstance().GetPort("COM" + std::to_string(portNum));
@@ -135,6 +161,11 @@ void handleSerial(request& req, response& res) {
       }
       psPort = make_shared<SerialTest>(sp);
       sp->SetPortEvent(dynamic_pointer_cast<SerialPortEvent>(psPort));
+      if (checkType) {
+          auto startByte = jsReq["start_byte"].get<int>();
+          auto endChar = jsReq["end_char"].get<string>();
+          psPort->SetCheckType(startByte, endChar);
+      }
     } else if (action == "stop") {
       psPort = nullptr;
     }

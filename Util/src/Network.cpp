@@ -339,6 +339,7 @@ namespace xassets {
         }
 
         void Network::ResetNetWork() {
+            Exec::Run("rm -rf /etc/init.d/S30bond");
             Exec::Run("rm -rf /etc/network/interfaces_normal");
             auto fs = cmrc::misc::get_filesystem();
             auto cfgMisc = fs.open("misc/interfaces_normal");

@@ -90,6 +90,8 @@ void KEMQTT::MetricPublish() {
       }
       publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
       sendAllTele = false;
+
+      xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
     }
     auto teles = mq->GetTelemetry();
     if (teles.empty() == false) {
@@ -181,8 +183,6 @@ void KEMQTT::on_connect(int rc) {
           tHandle = trdPublish.native_handle();
           trdPublish.detach();
         }
-      } else {
-        xassets::biz::AssetsManager::GetInstance().Invalidate(1);
       }
     }
   } else {

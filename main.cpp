@@ -4,6 +4,7 @@
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Util/HwAgent.h>
+#include <XAssets/Util/Network.h>
 #include <XAssets/Web/WebAPI.h>
 #include <breakpad/client/linux/handler/exception_handler.h>
 #include <fcntl.h>
@@ -18,6 +19,7 @@
 
 #include <iostream>
 #include <thread>
+#include <linux/input.h>
 
 #include "Version/version.h"
 #include "spdlog/sinks/rotating_file_sink.h"
@@ -48,6 +50,51 @@ DEFINE_bool(git, false, "show git version");
 DEFINE_bool(sn, false, "show SN info");
 DEFINE_bool(mac, false, "show MAC info");
 DEFINE_int32(wait, 0, "wait for xx millisecond");
+
+void recovery() {
+    struct input_event ev;
+    int fd = open("/dev/input/event0", O_RDONLY);
+    if (fd < 0) {
+        return;
+    }
+    int isReboot = false;
+    while (true) {
+        memset(&ev, 0, sizeof(struct input_event));
+        int ret = read(fd, &ev, sizeof(struct input_event));
+        if (ret != sizeof(struct input_event)) {
+            break;
+        }
+
+        if (ev.type != EV_KEY || ev.code != 57) {
+            continue;
+        }
+        if (ev.value) {
+            cout<<"recovery 1"<<endl;
+            isReboot = true;
+            auto rebootHandle = [&]() {
+                int count = 0;
+                while (isReboot) {
+                    if (count < 5000) {
+                        count += 10;
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                        continue;
+                    }
+                    cout<<"recovery !!"<<endl;
+                    Exec::Run("rm -rf /xbrother/app/config");
+                    Network::ResetNetWork();
+                    system("reboot");
+                }
+                cout<<"rebootHandle end"<<endl;
+            };
+            std::thread rbThread(rebootHandle);
+            rbThread.detach();
+        } else {
+            cout<<"recovery 2"<<endl;
+            isReboot = false;
+        }
+    }
+
+}
 
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
@@ -112,6 +159,9 @@ int main(int argc, char** argv) {
   auto& web = WebAPI::GetInstance();
   auto& assets = AssetsManager::GetInstance();
   auto& north = NorthManager::GetInstance();
+
+  std::thread recoveryThread(recovery);
+  recoveryThread.detach();
   for (;;) {
     std::this_thread::sleep_for(std::chrono::seconds(1));
   }

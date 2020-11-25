@@ -504,7 +504,11 @@ int AssetStrip::UpdateAsset(const string& trid) {
     return 2;
   }
   if (res->OK()) {
-    this->rid = trid;
+    if (this->esn.compare(trid) == 0) {
+      this->rid = "PMS" + trid.substr(7);
+    } else {
+      this->rid = trid;
+    }
   }
   state = QueryESN;
   return 0;
@@ -532,8 +536,17 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
   }
   auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
   if (req == nullptr) {
-    return 2;
+    return -1;
   }
+
+  auto res = req->Wait(500);
+  if (res == nullptr) {
+      return 2;
+  }
+  if (res->OK()) {
+    insMod = insMOd ? "L" : "U";
+  }
+
   return 0;
 }
 

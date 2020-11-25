@@ -25,6 +25,9 @@ NorthManager::NorthManager() {
       auto& hw = xassets::util::HwAgent::GetInstance();
       hw.GetSN(sn);
       auto name = std::get<2>(cfgMqtt);
+      if (sn.empty()) {
+        sn = "88888888";
+      }
       auto kemqtt = make_shared<KEMQTT>(sn, ip, std::stoi(port), name);
       mpKEMqtt[key] = kemqtt;
     }
@@ -37,36 +40,36 @@ NorthManager& NorthManager::GetInstance() {
   return mng;
 }
 void NorthManager::UpdateNorth(const string& key, int inedx) {
-    auto kemqtt = mpKEMqtt.find(key);
-    if (kemqtt != mpKEMqtt.end()) {
-        kemqtt->second = nullptr;
-        mpKEMqtt.erase(kemqtt);
-    }
+  auto kemqtt = mpKEMqtt.find(key);
+  if (kemqtt != mpKEMqtt.end()) {
+    kemqtt->second = nullptr;
+    mpKEMqtt.erase(kemqtt);
+  }
 
-    auto& cfg = ConfigNorth::GetInstance();
-    auto num = cfg.GetMqttNum();
-    if (inedx >= num) {
-        return;
-    }
-    auto cfgMqtt = cfg.GetMqtt(inedx);
+  auto& cfg = ConfigNorth::GetInstance();
+  auto num = cfg.GetMqttNum();
+  if (inedx >= num) {
+    return;
+  }
+  auto cfgMqtt = cfg.GetMqtt(inedx);
 
-    auto ip = std::get<0>(cfgMqtt);
-    if (ip.empty()) return;
+  auto ip = std::get<0>(cfgMqtt);
+  if (ip.empty()) return;
 
-    auto port = std::get<1>(cfgMqtt);
-    if (port.empty()) return;
+  auto port = std::get<1>(cfgMqtt);
+  if (port.empty()) return;
 
-    auto name = std::get<2>(cfgMqtt);
-    if (name.empty()) return;
+  auto name = std::get<2>(cfgMqtt);
+  if (name.empty()) return;
 
-    auto id = std::get<3>(cfgMqtt);
-    if (id.empty()) return;
+  auto id = std::get<3>(cfgMqtt);
+  if (id.empty()) return;
 
-    string newKey = ip + ":" + port;
-    if (mpKEMqtt.count(newKey) <= 0) {
-        auto kemqtt = make_shared<KEMQTT>(id, ip, std::stoi(port), name);
-        mpKEMqtt[newKey] = kemqtt;
-    }
+  string newKey = ip + ":" + port;
+  if (mpKEMqtt.count(newKey) <= 0) {
+    auto kemqtt = make_shared<KEMQTT>(id, ip, std::stoi(port), name);
+    mpKEMqtt[newKey] = kemqtt;
+  }
 }
 }  // namespace north
 

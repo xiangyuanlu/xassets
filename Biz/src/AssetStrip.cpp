@@ -822,7 +822,7 @@ int AssetStrip::Invalidate(int mod) {
     }
   } else {
     for (int i = 0; i < sizeof(prevTime) / sizeof(prevTime[0]); i++) {
-      prevTime[0] = 0;
+      prevTime[i] = 0;
     }
 
     for (int i = 0; i < UNum; i++) {

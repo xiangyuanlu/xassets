@@ -344,5 +344,13 @@ bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
   }
   return true;
 }
+
+int AssetsManager::Invalidate(int mod) {
+  for (auto itm : mapStripID) {
+    auto strip = itm.second;
+    strip->Invalidate(mod);
+  }
+  return 0;
+}
 }  // namespace biz
 }  // namespace xassets

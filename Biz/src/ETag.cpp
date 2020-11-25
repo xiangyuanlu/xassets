@@ -2,7 +2,7 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/ETag.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
-
+#include <stdlib.h>
 namespace xassets {
 namespace biz {
 
@@ -19,7 +19,12 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax || paramChg[0]) {
           paramChg[0] = 0;
-          prevTime[0] = timeInvalid;
+          if (prevTime[0] == 0) {
+            prevTime[0] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[0] = timeInvalid;
+          }
+
           return make_shared<Metric>(tID);
         }
         return nullptr;
@@ -29,7 +34,11 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax || paramChg[1]) {
           paramChg[1] = 0;
-          prevTime[1] = timeInvalid;
+          if (prevTime[1] == 0) {
+            prevTime[1] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[1] = timeInvalid;
+          }
           return make_shared<Metric>(std::to_string(uNum));
         }
         return nullptr;
@@ -39,7 +48,11 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax || paramChg[2]) {
           paramChg[2] = 0;
-          prevTime[2] = timeInvalid;
+          if (prevTime[2] == 0) {
+            prevTime[2] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[2] = timeInvalid;
+          }
           return make_shared<Metric>(std::to_string(hasEic));
         }
         return nullptr;
@@ -50,7 +63,11 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax || paramChg[3]) {
           paramChg[3] = 0;
-          prevTime[3] = timeInvalid;
+          if (prevTime[3] == 0) {
+            prevTime[3] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[3] = timeInvalid;
+          }
           json jsLed;
           jsLed["red"] = (ledSts >> 4) & 0x0f;
           jsLed["blue"] = (ledSts >> 0) & 0x0f;
@@ -64,7 +81,11 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[4]) > ValuePushMax || paramChg[4]) {
           paramChg[4] = 0;
-          prevTime[4] = timeInvalid;
+          if (prevTime[4] == 0) {
+            prevTime[4] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[4] = timeInvalid;
+          }
           return make_shared<Metric>(tInfo);
         }
         return nullptr;
@@ -88,7 +109,7 @@ ETag::ETag(string esn, string pid, int idx)
           }
           if (rc == 0) {
             paramChg[4] = 1;
-            Invalidate();
+            Invalidate(0);
           }
         } catch (const exception &e) {
           rc = 3;
@@ -100,7 +121,11 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[8]) > ValuePushMax || paramChg[8]) {
           paramChg[8] = 0;
-          prevTime[8] = timeInvalid;
+          if (prevTime[8] == 0) {
+            prevTime[8] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[8] = timeInvalid;
+          }
           json js;
           js["id"] = cabID;
           js["u_len"] = cabU;
@@ -133,7 +158,7 @@ ETag::ETag(string esn, string pid, int idx)
             cabState = sts;
 
             paramChg[8] = 1;
-            Invalidate();
+            Invalidate(0);
           }
 
         } catch (const exception &e) {
@@ -148,7 +173,11 @@ ETag::ETag(string esn, string pid, int idx)
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax || paramChg[9]) {
           paramChg[9] = 0;
-          prevTime[9] = timeInvalid;
+          if (prevTime[9] == 0) {
+            prevTime[9] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[9] = timeInvalid;
+          }
           return make_shared<Metric>(tagLen);
         }
 
@@ -169,7 +198,7 @@ ETag::ETag(string esn, string pid, int idx)
         }
         tagLen = atoi(args.c_str());
         paramChg[9] = 1;
-        Invalidate();
+        Invalidate(0);
         return rc;
       });
 }
@@ -223,10 +252,16 @@ json ETag::ToJson() {
   return js;
 }
 
-int ETag::Invalidate() {
-  timeInvalid = std::time(nullptr);
-  for (auto tele : mpTelemetry) {
-    tele.second->Invalidate();
+int ETag::Invalidate(int mod) {
+  if (mod == 0) {
+    timeInvalid = std::time(nullptr);
+    for (auto tele : mpTelemetry) {
+      tele.second->Invalidate();
+    }
+  } else {
+    for (int i = 0; i < sizeof(prevTime) / sizeof(prevTime[0]); i++) {
+      prevTime[0] = 0;
+    }
   }
 }
 
@@ -234,12 +269,12 @@ void ETag::Update(std::string esnTxt) {
   if (dummy) return;
   this->stripESN = esnTxt;
 }
-void ETag::Update() { Invalidate(); }
+void ETag::Update() { Invalidate(0); }
 void ETag::Update(uint16_t sts) {
   if (dummy) return;
   ledSts = sts;
   paramChg[3] = 1;
-  Invalidate();
+  Invalidate(0);
 }
 void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                   uint16_t status) {
@@ -271,7 +306,7 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   paramChg[0] = 1;
   paramChg[1] = 1;
   paramChg[2] = 1;
-  Invalidate();
+  Invalidate(0);
 }
 
 void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
@@ -300,7 +335,7 @@ void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
 
   updateTime = std::time(nullptr);
   paramChg[8] = 1;
-  Invalidate();
+  Invalidate(0);
 }
 string ETag::ID() { return tID; }
 bool ETag::IsDummy() { return dummy; }

@@ -70,7 +70,7 @@ class AssetStrip : public Transaction {
   int SetTagULen(int u_pos, int len);
   int Upgrade(int state);
 
-  int Invalidate();
+  int Invalidate(int mod);
 
  protected:
   int DO() override;

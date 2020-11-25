@@ -34,6 +34,7 @@ class ETag {
   string ID();
 
   bool IsDummy();
+  int Invalidate(int mod);
 
  private:
   static const string UStatus[];
@@ -63,7 +64,6 @@ class ETag {
   bool dummy = false;
 
  private:
-  int Invalidate();
   void AddTelemetry();
   void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);

@@ -1,4 +1,5 @@
 #include <North/src/Protobuf/XLink.pb.h>
+#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
@@ -45,7 +46,7 @@ KEMQTT::~KEMQTT() {
   if (tHandle != 0) {
     pthread_cancel(tHandle);
   }
-  loop_stop(true);            // Kill the thread
+  loop_stop(true);        // Kill the thread
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
 }
 
@@ -171,6 +172,7 @@ void KEMQTT::on_connect(int rc) {
       subscribe(&midSetMetric, (topicSetMetric + "#").c_str(), 0);
       int ts;
       subscribe(&ts, (topicGetTele + "#").c_str(), 0);
+      sendAllTele = true;
       if (tHandle == 0) {
         mq = MetricManager::GetInstance().AddMetricQueue();
         if (mq != nullptr) {
@@ -179,10 +181,16 @@ void KEMQTT::on_connect(int rc) {
           tHandle = trdPublish.native_handle();
           trdPublish.detach();
         }
+      } else {
+        xassets::biz::AssetsManager::GetInstance().Invalidate(1);
       }
     }
   } else {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", host, port, rc);
+    if (rc == 4) {  // usr password wrong
+      regOK = false;
+      username_pw_set("register", password.c_str());
+    }
   }
 }
 void KEMQTT::on_disconnect(int rc) {

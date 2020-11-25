@@ -91,7 +91,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
     if (std::abs(timeInvalid - prevTime[12]) > ValuePushMax ||
         (nValue != prevValue[12])) {
-      prevTime[12] = timeInvalid;
+      if (prevTime[12] == 0) {
+        prevTime[12] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[12] = timeInvalid;
+      }
       prevValue[12] = nValue;
 
       if (nValue >= 0x8000) {
@@ -117,7 +121,12 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
                  if (std::abs(timeInvalid - prevTime[13]) > ValuePushMax ||
                      (nValue != prevTxtValue[13])) {
-                   prevTime[13] = timeInvalid;
+                   if (prevTime[13] == 0) {
+                     prevTime[13] = timeInvalid + rand() % ValuePushMax;
+                   } else {
+                     prevTime[13] = timeInvalid;
+                   }
+
                    prevTxtValue[13] = nValue;
 
                    if (nValue == "T") {
@@ -147,7 +156,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
     if (std::abs(timeInvalid - prevTime[14]) > ValuePushMax ||
         (nValue != prevValue[14])) {
-      prevTime[14] = timeInvalid;
+      if (prevTime[14] == 0) {
+        prevTime[14] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[14] = timeInvalid;
+      }
       prevValue[14] = nValue;
 
       if (nValue >= 0x8000) {
@@ -172,7 +185,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
     if (std::abs(timeInvalid - prevTime[15]) > ValuePushMax ||
         (nValue != prevValue[15])) {
-      prevTime[15] = timeInvalid;
+      if (prevTime[15] == 0) {
+        prevTime[15] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[15] = timeInvalid;
+      }
       prevValue[15] = nValue;
 
       if (nValue >= 0x8000) {
@@ -197,7 +214,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
     if (std::abs(timeInvalid - prevTime[16]) > ValuePushMax ||
         (nValue != prevValue[16])) {
-      prevTime[16] = timeInvalid;
+      if (prevTime[16] == 0) {
+        prevTime[16] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[16] = timeInvalid;
+      }
       prevValue[16] = nValue;
 
       if (nValue >= 0x8000) {
@@ -222,7 +243,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
     if (std::abs(timeInvalid - prevTime[17]) > ValuePushMax ||
         (nValue != prevTxtValue[17])) {
-      prevTime[17] = timeInvalid;
+      if (prevTime[17] == 0) {
+        prevTime[17] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[17] = timeInvalid;
+      }
       prevTxtValue[17] = nValue;
 
       if (nValue == "+") {
@@ -295,7 +320,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
         if (std::abs(timeInvalid - prevTime[18]) > ValuePushMax ||
             (nValue != prevTxtValue[18])) {
-          prevTime[18] = timeInvalid;
+          if (prevTime[18] == 0) {
+            prevTime[18] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[18] = timeInvalid;
+          }
           prevTxtValue[18] = nValue;
 
           if (nValue == "T") {
@@ -316,7 +345,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         if (rc == 0) {
           // ReadLedTac();
           led_tac = args;
-          Invalidate();
+          Invalidate(0);
         }
         return rc;
       });
@@ -430,7 +459,7 @@ int AssetStrip::Collection(bool enable) {
     }
     collection = sts;
     if (collection != 0) {
-      Invalidate();
+      Invalidate(0);
     }
   }
   return 0;
@@ -541,7 +570,7 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
 
   auto res = req->Wait(500);
   if (res == nullptr) {
-      return 2;
+    return 2;
   }
   if (res->OK()) {
     insMod = insMOd ? "L" : "U";
@@ -785,10 +814,22 @@ int AssetStrip::Upgrade(int state) {
   return 0;
 }
 
-int AssetStrip::Invalidate() {
-  timeInvalid = std::time(nullptr);
-  for (auto tele : mpTelemetry) {
-    tele.second->Invalidate();
+int AssetStrip::Invalidate(int mod) {
+  if (mod == 0) {
+    timeInvalid = std::time(nullptr);
+    for (auto tele : mpTelemetry) {
+      tele.second->Invalidate();
+    }
+  } else {
+    for (int i = 0; i < sizeof(prevTime) / sizeof(prevTime[0]); i++) {
+      prevTime[0] = 0;
+    }
+
+    for (int i = 0; i < UNum; i++) {
+      if (etags[i] != nullptr) {
+        etags[i]->Invalidate(mod);
+      }
+    }
   }
 }
 
@@ -819,7 +860,11 @@ shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
   }
   if ((std::abs(timeInvalid - prevTime[index]) > ValuePushMax) ||
       std::abs(nValue - prevValue[index]) > EnvDiffMax) {
-    prevTime[index] = timeInvalid;
+    if (prevTime[index] == 0) {
+      prevTime[index] = timeInvalid + rand() % ValuePushMax;
+    } else {
+      prevTime[index] = timeInvalid;
+    }
     prevValue[index] = nValue;
 
     if (nValue >= 0xf000) {
@@ -1244,7 +1289,7 @@ int AssetStrip::DO() {
             }
           }
         }
-        Invalidate();
+        Invalidate(0);
         for (int index = 0; index < UNum; index++) {
           auto tag = etags[index];
           if (tag != nullptr) {
@@ -1262,7 +1307,7 @@ int AssetStrip::DO() {
   if (timeout == tryCnt + 1) {
     state = QueryESN;
 
-    Invalidate();
+    Invalidate(0);
   }
   return rc;
 }

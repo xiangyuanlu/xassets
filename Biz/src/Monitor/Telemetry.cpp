@@ -10,88 +10,90 @@ namespace xassets {
 namespace biz {
 
 Telemetry::Telemetry(std::string pid, std::string did, std::string name)
-    : pid(pid), tid(did) {
-  json js;
-  js["name"] = name;
-  js["ci_type"] = "2";
-  js["event_rules"] = json::array();
-  jsAttribute = js.dump();
+    : pid(pid), tid(did), name(name) {
+  attrMod = 0;
 }
 
 Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
                      std::string name, std::string vType, std::string unit,
                      std::function<std::shared_ptr<Metric>()> getter)
-    : pid(pid), tid(tid), id(id), name(name), getter(getter) {
-  json js;
-  js["name"] = name;
-  js["ci_type"] = "3";
-  js["spot_type"] = id.substr(0,1);  // 1
-  js["access"] = "r";
-  js["data_source"] = "0";
-  js["event_rules"] = json::array();
-  js["id"] = id;
-  js["precision"] = "";
-  if (vType == "float") {
-    js["precision"] = "2";
-  }
-
-  js["unit"] = unit;
-  js["value_type"] = vType;
-  //  "access": "rw",
-  //         "aggregator": "0",
-  //         "ci_type": "3",
-  //         "codec": "S0062",
-  //         "codecex": "",
-  //         "compressor": "",
-  //         "data_source": "0",
-  //         "default": "",
-  //         "event_rules": [],
-  //         "filter": "",
-  //         "group": "1",
-  //         "id": "1_3_0",
-  //         "mapper": "",
-  //         "name": "模拟量采集点演示3",
-  //         "precision": "1",
-  //         "privilege": "1",
-  //         "professional_type": "",
-  //         "resource_id": "1_0_214_1_3_0",
-  //         "spot_type": "1",
-  //         "unit": "",
-  //         "value_type": "float"
-  jsAttribute = js.dump();
+    : pid(pid),
+      tid(tid),
+      id(id),
+      name(name),
+      vType(vType),
+      unit(unit),
+      getter(getter) {
+  attrMod = 1;
 }
 Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
                      std::string name, std::string vType, std::string unit,
                      std::function<std::shared_ptr<Metric>()> getter,
                      std::function<int(std::string)> setter)
-    : pid(pid), tid(tid), id(id), name(name), getter(getter), setter(setter) {
-  json js;
-  js["name"] = name;
-  js["ci_type"] = "3";
-  js["spot_type"] = "3";
-  if (getter == nullptr) {
-    js["access"] = "w";
-  } else {
-    js["access"] = "rw";
-  }
-
-  js["data_source"] = "0";
-  js["event_rules"] = json::array();
-  js["id"] = id;
-  js["precision"] = "";
-  if (vType == "float") {
-    js["precision"] = "2";
-  }
-
-  js["unit"] = unit;
-  js["value_type"] = vType;
-
-  jsAttribute = js.dump();
+    : pid(pid),
+      tid(tid),
+      id(id),
+      name(name),
+      vType(vType),
+      unit(unit),
+      getter(getter),
+      setter(setter) {
+  attrMod = 2;
 }
 
 string Telemetry::ID() { return tid; }
 string Telemetry::PID() { return pid; }
-string Telemetry::Attribute() { return jsAttribute; }
+string Telemetry::Attribute() {
+  if (attrMod == 0) {
+    json js;
+    js["name"] = name;
+    js["ci_type"] = "2";
+    js["event_rules"] = json::array();
+    return js.dump();
+  } else if (attrMod == 1) {
+    json js;
+    js["name"] = name;
+    js["ci_type"] = "3";
+    js["spot_type"] = id.substr(0, 1);  // 1
+    js["access"] = "r";
+    js["data_source"] = "0";
+    js["event_rules"] = json::array();
+    js["id"] = id;
+    js["precision"] = "";
+    if (vType == "float") {
+      js["precision"] = "2";
+    }
+
+    js["unit"] = unit;
+    js["value_type"] = vType;
+
+    return js.dump();
+  } else if (attrMod == 2) {
+    json js;
+    js["name"] = name;
+    js["ci_type"] = "3";
+    js["spot_type"] = "3";
+    if (getter == nullptr) {
+      js["access"] = "w";
+    } else {
+      js["access"] = "rw";
+    }
+
+    js["data_source"] = "0";
+    js["event_rules"] = json::array();
+    js["id"] = id;
+    js["precision"] = "";
+    if (vType == "float") {
+      js["precision"] = "2";
+    }
+
+    js["unit"] = unit;
+    js["value_type"] = vType;
+
+    return js.dump();
+  }
+  return "{}";
+}
 int Telemetry::Invalidate() {
   if (getter == nullptr) return 0;
   auto m = getter();

@@ -31,7 +31,10 @@ class Telemetry {
   std::string id;
   std::string name;
   std::string pid;
-  std::string jsAttribute;
+
+  int attrMod;
+  std::string vType;
+  std::string unit;
   std::function<std::shared_ptr<Metric>()> getter;
   std::function<int(std::string)> setter;
 };

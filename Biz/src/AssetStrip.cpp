@@ -71,11 +71,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(7); });
   AddTelemetry("1_9_0", "内置湿度(下)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(8); });
-  AddTelemetry("1_10_0", "内置湿度(上)", "float", "%RH",
+  AddTelemetry("1_10_0", "外置湿度(上)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(9); });
-  AddTelemetry("1_11_0", "内置湿度(中)", "float", "%RH",
+  AddTelemetry("1_11_0", "外置湿度(中)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(10); });
-  AddTelemetry("1_12_0", "内置湿度(下)", "float", "%RH",
+  AddTelemetry("1_12_0", "外置湿度(下)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(11); });
 
   AddTelemetry("1_13_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {

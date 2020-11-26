@@ -17,6 +17,7 @@ class MetricManager {
   friend class Telemetry;
   friend class AssetStrip;
   friend class ETag;
+  friend class XDUDManager;
 
  private:
   MetricManager();

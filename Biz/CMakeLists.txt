@@ -18,6 +18,7 @@ target_sources(
   "src/ETag.cpp"
   "src/FirmwareManager.cpp"
   "src/StripTest.cpp"
+  "src/XDUDManager.cpp"
   "src/Monitor/Telemetry.cpp"
   "src/Monitor/Metric.cpp"
   "src/Monitor/MetricQueue.cpp"
@@ -29,4 +30,5 @@ target_sources(
   "src/Transfer/Response.cpp"     
   "src/Transfer/Transaction.cpp" 
   "src/Transfer/PortManager.cpp" 
+  
   )

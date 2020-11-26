@@ -264,6 +264,30 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return nullptr;
   });
 
+  AddTelemetry("2_10_0", "通讯状态", "string", "", [&]() -> shared_ptr<Metric> {
+    int nValue = 0;
+
+    if (timeout > MaxTimeout) {
+      nValue = 2;
+    } else if (collection != 0) {
+      nValue = 1;  // stop sample
+    } else {
+      nValue = 0;
+    }
+
+    if (std::abs(timeInvalid - prevTime[19]) > ValuePushMax ||
+        (nValue != prevValue[19])) {
+      if (prevTime[19] == 0) {
+        prevTime[19] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[19] = timeInvalid;
+      }
+      prevValue[19] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
   AddTelemetry("3_202_0", "机柜信息表", "string", "", nullptr,
                [&](string args) -> int {
                  int rc = 0;

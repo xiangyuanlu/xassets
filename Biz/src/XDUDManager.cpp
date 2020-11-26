@@ -1,0 +1,344 @@
+
+#include <XAssets/Biz/Monitor/MetricManager.h>
+#include <XAssets/Biz/XDUDManager.h>
+#include <XAssets/Config/ConfigGpio.h>
+
+#include <thread>
+
+#include "../../Version/version.h"
+
+using namespace xassets::config;
+namespace xassets {
+
+namespace biz {
+
+XDUDManager::XDUDManager() {
+  std::thread trdCheck(&XDUDManager::CheckIO, this);
+  trdCheck.detach();
+
+  AddTelemetry("project_root");
+  AddTelemetry("1_1_0", "软件版本", "string", "", [&]() -> shared_ptr<Metric> {
+    std::string nValue = tag_name.substr(0, tag_name.rfind("-"));
+
+    if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax ||
+        (nValue != prevTxtValue[0])) {
+      if (prevTime[0] == 0) {
+        prevTime[0] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[0] = timeInvalid;
+      }
+
+      prevTxtValue[0] = nValue;
+
+      return make_shared<Metric>(nValue);
+    }
+    return nullptr;
+  });
+  AddTelemetry("1_1_0", "软件版本", "string", "", [&]() -> shared_ptr<Metric> {
+    std::string nValue = tag_name.substr(0, tag_name.rfind("-"));
+
+    if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax ||
+        (nValue != prevTxtValue[0])) {
+      if (prevTime[0] == 0) {
+        prevTime[0] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[0] = timeInvalid;
+      }
+
+      prevTxtValue[0] = nValue;
+
+      return make_shared<Metric>(nValue);
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("1_2_0", "设备型号", "string", "", [&]() -> shared_ptr<Metric> {
+    std::string nValue = "XDUD-G3000";
+
+    if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax ||
+        (nValue != prevTxtValue[1])) {
+      if (prevTime[1] == 0) {
+        prevTime[1] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[1] = timeInvalid;
+      }
+
+      prevTxtValue[1] = nValue;
+
+      return make_shared<Metric>(nValue);
+    }
+    return nullptr;
+  });
+  AddTelemetry("1_3_0", "硬件版本", "string", "", [&]() -> shared_ptr<Metric> {
+    std::string nValue = "G3000";
+
+    if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax ||
+        (nValue != prevTxtValue[2])) {
+      if (prevTime[2] == 0) {
+        prevTime[2] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[2] = timeInvalid;
+      }
+
+      prevTxtValue[2] = nValue;
+
+      return make_shared<Metric>(nValue);
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("1_4_0", "操作系统", "string", "", [&]() -> shared_ptr<Metric> {
+    std::string nValue = "Linux-3.10.108";
+
+    if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax ||
+        (nValue != prevTxtValue[3])) {
+      if (prevTime[3] == 0) {
+        prevTime[3] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[3] = timeInvalid;
+      }
+
+      prevTxtValue[3] = nValue;
+
+      return make_shared<Metric>(nValue);
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("1_5_0", "产品类型", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = 1;
+
+    if (std::abs(timeInvalid - prevTime[4]) > ValuePushMax ||
+        (nValue != prevValue[4])) {
+      if (prevTime[4] == 0) {
+        prevTime[4] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[4] = timeInvalid;
+      }
+
+      prevValue[4] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_1_0", "DI1", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[5];
+
+    if (std::abs(timeInvalid - prevTime[5]) > ValuePushMax ||
+        (nValue != prevValue[5])) {
+      if (prevTime[5] == 0) {
+        prevTime[5] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[5] = timeInvalid;
+      }
+
+      prevValue[5] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+  AddTelemetry("2_2_0", "DI2", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[6];
+
+    if (std::abs(timeInvalid - prevTime[6]) > ValuePushMax ||
+        (nValue != prevValue[6])) {
+      if (prevTime[6] == 0) {
+        prevTime[6] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[6] = timeInvalid;
+      }
+
+      prevValue[6] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_3_0", "LAN1", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[7];
+
+    if (std::abs(timeInvalid - prevTime[7]) > ValuePushMax ||
+        (nValue != prevValue[7])) {
+      if (prevTime[7] == 0) {
+        prevTime[7] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[7] = timeInvalid;
+      }
+
+      prevValue[7] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+  AddTelemetry("2_4_0", "LAN2", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[8];
+
+    if (std::abs(timeInvalid - prevTime[8]) > ValuePushMax ||
+        (nValue != prevValue[8])) {
+      if (prevTime[8] == 0) {
+        prevTime[8] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[8] = timeInvalid;
+      }
+
+      prevValue[8] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+  AddTelemetry("2_5_0", "电源1", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[3];
+
+    if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax ||
+        (nValue != prevValue[9])) {
+      if (prevTime[9] == 0) {
+        prevTime[9] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[9] = timeInvalid;
+      }
+
+      prevValue[9] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_6_0", "电源2", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[4];
+
+    if (std::abs(timeInvalid - prevTime[10]) > ValuePushMax ||
+        (nValue != prevValue[10])) {
+      if (prevTime[10] == 0) {
+        prevTime[10] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[10] = timeInvalid;
+      }
+
+      prevValue[10] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_7_0", "总电源", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[0];
+
+    if (std::abs(timeInvalid - prevTime[11]) > ValuePushMax ||
+        (nValue != prevValue[11])) {
+      if (prevTime[11] == 0) {
+        prevTime[11] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[11] = timeInvalid;
+      }
+
+      prevValue[11] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+}
+
+XDUDManager::~XDUDManager() {}
+XDUDManager& XDUDManager::GetInstance() {
+  static XDUDManager mng;
+  return mng;
+}
+
+void XDUDManager::AddTelemetry(string parentId) {
+  auto telem = std::make_shared<Telemetry>(parentId, cid, name);
+
+  mpTelemetry[cid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+void XDUDManager::AddTelemetry(string id, string name, string vtype,
+                               string unit,
+                               function<shared_ptr<Metric>()> getter) {
+  auto tid = cid + "_" + id;
+  auto telem =
+      std::make_shared<Telemetry>(cid, tid, id, name, vtype, unit, getter);
+
+  mpTelemetry[tid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+void XDUDManager::AddTelemetry(string id, string name, string vtype,
+                               string unit,
+                               function<shared_ptr<Metric>()> getter,
+                               function<int(string)> setter) {
+  auto tid = cid + "_" + id;
+  auto telem = std::make_shared<Telemetry>(cid, tid, id, name, vtype, unit,
+                                           getter, setter);
+
+  mpTelemetry[tid] = telem;
+
+  MetricManager::GetInstance().AddTelemetry(telem);
+}
+
+int XDUDManager::Invalidate(int mod) {
+  if (mod == 0) {
+    timeInvalid = std::time(nullptr);
+    for (auto tele : mpTelemetry) {
+      tele.second->Invalidate();
+    }
+  } else {
+    for (int i = 0; i < sizeof(prevTime) / sizeof(prevTime[0]); i++) {
+      prevTime[i] = 0;
+    }
+  }
+}
+
+void XDUDManager::CheckIO() {
+  auto& cfgGpio = ConfigGpio::GetInstance();
+  int sCnt = 0;
+  for (;;) {
+    std::this_thread::sleep_for(500ms);
+    sCnt++;
+
+    ioValue[3] = cfgGpio.IN("PWR-DET1");
+    if (ioValue[3] == 0) {
+      ioValue[1] = 0;
+    }
+    ioValue[4] = cfgGpio.IN("PWR-DET2");
+    if (ioValue[4] == 0) {
+      ioValue[2] = 0;
+    }
+
+    if ((ioValue[1] | ioValue[2]) == 0) {
+      if (ioValue[3]) {
+        ioValue[0] = 1;
+      } else if (ioValue[4]) {
+        ioValue[0] = 2;
+      } else {
+        ioValue[0] = 0;
+      }
+    } else {
+      if ((ioValue[3] & ioValue[4]) == 0) {
+        ioValue[0] = 0;
+      } else {
+        ioValue[0] = 1;
+      }
+    }
+    ioValue[5] = cfgGpio.IN("DI1");
+    ioValue[6] = cfgGpio.IN("DI2");
+
+    if (sCnt == 10) {
+      sCnt = 0;
+    }
+    Invalidate(0);
+  }
+}
+
+}  // namespace biz
+}  // namespace xassets

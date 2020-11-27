@@ -59,6 +59,7 @@ string Telemetry::Attribute() {
     js["data_source"] = "0";
     js["event_rules"] = json::array();
     js["id"] = id;
+    js["map_ids"] = id;
     js["precision"] = "";
     if (vType == "float") {
       js["precision"] = "2";
@@ -82,6 +83,7 @@ string Telemetry::Attribute() {
     js["data_source"] = "0";
     js["event_rules"] = json::array();
     js["id"] = id;
+    js["map_ids"] = id;
     js["precision"] = "";
     if (vType == "float") {
       js["precision"] = "2";

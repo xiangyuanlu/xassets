@@ -172,7 +172,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return nullptr;
   });
 
-  AddTelemetry("2_3_0", "地址码", "string", "", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("2_3_0", "地址码", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
     if (timeout > MaxTimeout) {

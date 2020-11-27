@@ -13,7 +13,7 @@ namespace biz {
 class XDUDManager {
  public:
   static XDUDManager& GetInstance();
-
+  void SetTimeSync(const string& ip, bool autoSync, bool nowSync);
  private:
   XDUDManager();
   ~XDUDManager();
@@ -26,6 +26,9 @@ class XDUDManager {
   std::map<std::string, shared_ptr<Telemetry>> mpTelemetry;
   std::string name = "XDUD-G3000";
   std::string cid = "0_001";  // id in cmdb
+  std::string timeServer;
+  bool autoSync;
+  pthread_t syncThread;
 
   int prevValue[20] = {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
@@ -53,6 +56,7 @@ class XDUDManager {
 
   void CheckIO();
   int Invalidate(int mod);
+  void TimeSync();
 };
 }  // namespace biz
 }  // namespace xassets

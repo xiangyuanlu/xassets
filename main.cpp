@@ -69,7 +69,6 @@ void recovery() {
       continue;
     }
     if (ev.value) {
-      cout << "recovery 1" << endl;
       isReboot = true;
       auto rebootHandle = [&]() {
         int count = 0;
@@ -79,17 +78,14 @@ void recovery() {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
             continue;
           }
-          cout << "recovery !!" << endl;
           Exec::Run("rm -rf /xbrother/app/config");
           Network::ResetNetWork();
           system("reboot");
         }
-        cout << "rebootHandle end" << endl;
       };
       std::thread rbThread(rebootHandle);
       rbThread.detach();
     } else {
-      cout << "recovery 2" << endl;
       isReboot = false;
     }
   }

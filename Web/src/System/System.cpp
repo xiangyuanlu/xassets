@@ -5,6 +5,7 @@
 #include <XAssets/Web/System/System.h>
 #include <XAssets/Util/Network.h>
 #include <XAssets/North/NorthManager.h>
+#include <XAssets/Biz/XDUDManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -149,16 +150,24 @@ void handleSystemTime(request &req, response &res) {
         auto getParam = [&](const string &s, int type) {
             auto itm = syncNode[s];
             if (itm.IsDefined() && !itm.IsNull()) {
-                if (type == 0) {
-                    data[s] = itm.as<std::string>();
-                } else {
-                    data[s] = itm.as<int>();
+                switch (type) {
+                    case 0:
+                        data[s] = itm.as<std::string>();
+                        break;
+                    case 1:
+                        data[s] = itm.as<int>();
+                        break;
+                    case 2:
+                        data[s] = itm.as<bool>() ? 1 : 0;
+                        break;
+                    default:
+                        break;
                 }
             }
         };
         getParam("time_server", 0);
         getParam("last_update_time", 0);
-        getParam("update_status", 1);
+        getParam("update_status", 0);
         getParam("auto_update", 1);
 
         data["time_zone"] = CTime::GetTimeZone(tzPath);
@@ -191,8 +200,8 @@ void handleTimeNtp(request &req, response &res) {
     string bodyStr = string(sv.begin(), sv.end());
     nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
     string time_server = "";
-    bool auto_update;
-    bool now_update;
+    bool auto_update = false;
+    bool now_update = false;
 
     try {
         body.at("time_server").get_to(time_server);
@@ -201,67 +210,15 @@ void handleTimeNtp(request &req, response &res) {
     } catch (const std::exception &e) {
     }
 
-    ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
-    string fullPath = confGbl.CurrentDir() + "/config/ntp.yaml";
-    confGbl.PeelFile("ntp.yaml");
-    auto nodeYml = YAML::LoadFile(fullPath);
-    nodeYml["time_server"] = time_server;
-    nodeYml["auto_update"] = auto_update;
-
-    if (now_update) {
-        string strCmd = "/usr/bin/ntpdate -b " + time_server + " && hwclock -uw";
-        string strRet = Exec::Run(strCmd);
-        if (strRet.find("no server") == string::npos) {
-            nodeYml["update_status"] = 1;
-        } else {
-            nodeYml["update_status"] = 0;
-        }
-        nodeYml["last_update"] = CTime::GetSystemTime();
+    if (time_server.size() == 0) {
+        rJs["error_code"] = "99";
+        rJs["error_msg"] = "ip is null";
+        res.set_status_and_content(status_type::ok, rJs.dump(),
+                                   req_content_type::json);
+        return;
     }
+    XDUDManager::GetInstance().SetTimeSync(time_server, auto_update, now_update);
 
-    if (auto_update) {  // start thread sync time
-        do {
-            auto thread_status = nodeYml["thread_status"];
-            if (thread_status && thread_status.as<int>() == 1) {
-                break;
-            }
-            nodeYml["thread_status"] = 1;
-
-            auto syncTimeHandler = [&]() {
-                std::chrono::seconds(2);
-                string filePath =
-                        ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
-                while (true) {
-                    auto ntpYml = YAML::LoadFile(filePath);
-                    int auto_u = ntpYml["auto_update"].as<int>();
-                    if (!auto_u) {
-                        ntpYml["thread_status"] = 0;
-                        std::ofstream fo(filePath);
-                        fo << ntpYml;
-                        break;
-                    }
-                    string server = ntpYml["server"].as<string>();
-
-                    string strCmd = "/usr/bin/ntpdate -b " + server + " && hwclock -uw";
-                    string strRet = Exec::Run(strCmd);
-                    if (strRet.find("no server") == string::npos) {
-                        ntpYml["update_status"] = 1;
-                    } else {
-                        ntpYml["update_status"] = 0;
-                    }
-                    ntpYml["ntp"]["last_update"] = CTime::GetSystemTime();
-                    std::ofstream fo(filePath);
-                    fo << ntpYml;
-                    std::chrono::seconds(3600);  // 1h sync time
-                }
-            };
-            std::thread syncTimeThread(syncTimeHandler);
-            syncTimeThread.detach();
-        } while (false);
-    }
-
-    std::ofstream fout(fullPath);
-    fout << nodeYml;
     rJs["error_code"] = "00";
     rJs["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, rJs.dump(),

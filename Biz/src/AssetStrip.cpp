@@ -377,8 +377,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
 void AssetStrip::Dispose() {
   collection = 1;
-  if (mpTelemetry[cid] != nullptr) {
-    MetricManager::GetInstance().DelTelemetry(mpTelemetry[cid]);
+  for (auto tele : mpTelemetry) {
+    MetricManager::GetInstance().DelTelemetry(tele.second);
   }
 
   ConfigStrip::GetInstance().DeleteStrip(index);
@@ -594,7 +594,7 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
 
   auto res = req->Wait(500);
   if (res == nullptr) {
-    return 2;
+    return -2;
   }
   if (res->OK()) {
     insMod = insMOd ? "L" : "U";

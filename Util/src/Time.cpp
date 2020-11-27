@@ -60,6 +60,9 @@ int CTime::GetTimeZone(const string &time_zone_file) {
 }
 
 bool CTime::SetTimeZone(const string &time_zone_file, int time_zone) {
+  if (time_zone < 0) {
+      return true;
+  }
   //设置时区
   if (time_zone_file.size() > 0) {
     YAML::Node nodeYml = YAML::LoadFile(time_zone_file);

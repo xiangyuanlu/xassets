@@ -2,6 +2,9 @@
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/Config/ConfigGpio.h>
+#include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Util/Exec.h>
+#include <XAssets/Util/Time.h>
 
 #include <thread>
 
@@ -12,30 +15,15 @@ namespace xassets {
 
 namespace biz {
 
-XDUDManager::XDUDManager() {
+XDUDManager::XDUDManager() : syncThread(-1) {
+  timeServer = "";
+  autoSync = 0;
   std::thread trdCheck(&XDUDManager::CheckIO, this);
   trdCheck.detach();
 
   AddTelemetry("project_root");
   AddTelemetry("1_1_0", "软件版本", "string", "", [&]() -> shared_ptr<Metric> {
-    std::string nValue = tag_name.substr(0, tag_name.rfind("-"));
-
-    if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax ||
-        (nValue != prevTxtValue[0])) {
-      if (prevTime[0] == 0) {
-        prevTime[0] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[0] = timeInvalid;
-      }
-
-      prevTxtValue[0] = nValue;
-
-      return make_shared<Metric>(nValue);
-    }
-    return nullptr;
-  });
-  AddTelemetry("1_1_0", "软件版本", "string", "", [&]() -> shared_ptr<Metric> {
-    std::string nValue = tag_name.substr(0, tag_name.rfind("-"));
+    std::string nValue = tag_name.substr(0, tag_name.find("-"));
 
     if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax ||
         (nValue != prevTxtValue[0])) {
@@ -245,6 +233,7 @@ XDUDManager::XDUDManager() {
     }
     return nullptr;
   });
+  SetTimeSync("", false, false);
 }
 
 XDUDManager::~XDUDManager() {}
@@ -340,5 +329,67 @@ void XDUDManager::CheckIO() {
   }
 }
 
+void XDUDManager::SetTimeSync(const string& ip, bool autosync, bool nowsync) {
+    ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
+    string ntpFilePath = confGbl.CurrentDir() + "/config/ntp.yaml";
+    confGbl.PeelFile("ntp.yaml");
+    auto nodeYml = YAML::LoadFile(ntpFilePath);
+    if (ip.size() > 0) {
+        nodeYml["time_server"] = ip;
+        nodeYml["auto_update"] = autosync ? 1 : 0;
+
+        if (nowsync) {
+            string strCmd = "/usr/bin/ntpdate -b " + ip + " && hwclock -uw";
+            string strRet = util::Exec::Run(strCmd);
+            if (strRet.find("no server") == string::npos) {
+                nodeYml["update_status"] = 1;
+            } else {
+                nodeYml["update_status"] = 0;
+            }
+            nodeYml["last_update_time"] = util::CTime::GetSystemTime();
+        }
+        std::ofstream fout(ntpFilePath);
+        fout << nodeYml;
+        timeServer = ip;
+        autoSync = autosync;
+    } else {
+        auto itm1 = nodeYml["time_server"];
+        if (itm1.IsDefined() && !itm1.IsNull()) {
+            timeServer = itm1.as<std::string>();
+        }
+        auto itm2 = nodeYml["auto_update"];
+        if (itm2.IsDefined() && !itm2.IsNull()) {
+            autoSync = itm2.as<int>();
+        }
+    }
+
+    if (autoSync && timeServer.size() > 0 && syncThread < 0) {  // start thread sync time
+        std::thread trdSync(&XDUDManager::TimeSync, this);
+        syncThread = trdSync.native_handle();
+        trdSync.detach();
+    }
+}
+
+void XDUDManager::TimeSync () {
+    std::chrono::seconds(2);
+    string filePath =
+            ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
+    while (autoSync) {
+        std::chrono::seconds(3600);  // 1h sync time
+        string strCmd = "/usr/bin/ntpdate -b " + timeServer + " && hwclock -uw";
+        string strRet = util::Exec::Run(strCmd);
+
+        auto ntpYml = YAML::LoadFile(filePath);
+        if (strRet.find("step time server") == string::npos) {
+            ntpYml["update_status"] = 0;
+        } else {
+            ntpYml["update_status"] = 1;
+        }
+        ntpYml["last_update_time"] = util::CTime::GetSystemTime();
+        std::ofstream fo(filePath);
+        fo << ntpYml;
+    }
+    syncThread = -1;
+}
 }  // namespace biz
 }  // namespace xassets

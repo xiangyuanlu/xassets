@@ -89,12 +89,16 @@ void setRetParam(response& res, int err) {
             js["error_msg"] = "Okay";
             break;
         case -1:
-            js["error_code"] = "99";
+            js["error_code"] = "-1";
             js["error_msg"] = "未启动测试或主备端口不正确";
             break;
         case -2:
-            js["error_code"] = "99";
+            js["error_code"] = "-2";
             js["error_msg"] = "通讯失败";
+            break;
+        case -3:
+            js["error_code"] = "-3";
+            js["error_msg"] = "已启动其他测试端口";
             break;
         case 99:
             js["error_code"] = "99";
@@ -118,14 +122,20 @@ void handleOrderStart(request& req, response& res) {
     if (pPort != "") {//有线指令测试启动
         int iRet = StripTest::GetInstance().Start(pPort, sPort);
         if (iRet == -1) {
-            js["error_code"] = "99";
+            js["error_code"] = "-1";
             js["error_msg"] = "串口正在采集，需要停止采集后测试。";
             res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
             return;
         }
         if (iRet == -2) {
-            js["error_code"] = "99";
+            js["error_code"] = "-2";
             js["error_msg"] = "端口配对有误，无法组成主备端口";
+            res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+            return;
+        }
+        if (iRet == -3) {
+            js["error_code"] = "-3";
+            js["error_msg"] = "已启动其他测试端口";
             res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
             return;
         }

@@ -32,7 +32,7 @@ namespace xassets {
         int StripTest::Start(const string& master, const string& slave) {
             //如果已经启动测试
             if (channel != nullptr && (master != port1 || slave != port2)) {
-                return -2;
+                return -3;
             }
 
             //检查端口是否被占用采集

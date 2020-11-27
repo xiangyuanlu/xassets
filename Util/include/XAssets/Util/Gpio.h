@@ -2,8 +2,8 @@
 
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <string>
-
 using namespace std;
 namespace xassets {
 
@@ -18,6 +18,8 @@ class Gpio {
 
  private:
   shared_ptr<fstream> fValue;
+
+  std::mutex mtx;
 };
 }  // namespace util
 }  // namespace xassets

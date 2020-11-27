@@ -25,6 +25,7 @@ Gpio::Gpio(const string &name, const string &dir, int port) {
 }
 
 int Gpio::IN() {
+  std::unique_lock<mutex> lk(mtx);
   if (fValue == nullptr) {
     return -1;
   }
@@ -37,6 +38,7 @@ int Gpio::IN() {
   return buffer[0] - '0';
 }
 int Gpio::OUT(int value) {
+  std::unique_lock<mutex> lk(mtx);
   if (fValue == nullptr) return -1;
   if (fValue->is_open() == false) return -2;
   fValue->seekp(0);

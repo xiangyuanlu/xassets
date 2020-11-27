@@ -222,6 +222,9 @@ namespace xassets {
         }
 
         bool Network::SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway, int status) {
+            if ((name == "bond0" && status != 1) || (name != "bond0" && status == 1)) {
+                return false;
+            }
             if (name == "bond0") {
                 string interface = "/etc/network/interfaces_bond";
                 //根据参数生成内容并写入文件

@@ -18,4 +18,4 @@ cp -rf www ${DIST}
 
 cd ${DIST}
 tar -czvf ${PACKAGE} www xassets
-md5sum ${PACKAGE} | awk '{print $$1}' > ${MD5}
+md5sum ${PACKAGE}  > ${MD5}

@@ -98,6 +98,9 @@ ETag::ETag(string esn, string pid, int idx)
         }
         int rc = 0;
         try {
+          if (!hasEic) {
+            return 2;
+          }
           if (args == "$READ") {
             tInfo = "";
             rc = strip->ReadTagInfo(index + 1, tInfo);
@@ -160,7 +163,6 @@ ETag::ETag(string esn, string pid, int idx)
             paramChg[8] = 1;
             Invalidate(0);
           }
-
         } catch (const exception &e) {
           rc = 3;
         }

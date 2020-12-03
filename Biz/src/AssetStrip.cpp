@@ -530,7 +530,10 @@ bool AssetStrip::Match(int sts, const string& trid) {
     return false;
   }
   if (!trid.empty()) {
-    if (rid.find(trid) == string::npos && name.find(trid) == string::npos) {
+    auto portInfo = channel->PortInfo();
+    if (rid.find(trid) == string::npos && name.find(trid) == string::npos
+       && std::get<0>(portInfo).find(trid) == string::npos
+       && std::get<1>(portInfo).find(trid) == string::npos) {
       return false;
     }
   }

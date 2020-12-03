@@ -264,7 +264,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return nullptr;
   });
 
-  AddTelemetry("2_10_0", "通讯状态", "string", "", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("2_10_0", "通讯状态", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
     if (timeout > MaxTimeout) {

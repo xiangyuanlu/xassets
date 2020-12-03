@@ -322,6 +322,8 @@ void XDUDManager::CheckIO() {
     ioValue[5] = cfgGpio.IN("DI1");
     ioValue[6] = cfgGpio.IN("DI2");
 
+    ioValue[7] = atoi(util::Exec::Run("cat /sys/class/net/eth0/carrier").c_str());
+    ioValue[8] = atoi(util::Exec::Run("cat /sys/class/net/eth1/carrier").c_str());
     if (sCnt == 10) {
       sCnt = 0;
     }

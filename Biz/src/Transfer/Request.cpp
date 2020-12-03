@@ -1,5 +1,6 @@
 #include <XAssets/Biz/Transfer/Request.h>
 #include <XAssets/Util/CRC16.h>
+
 #include <iomanip>
 #include <sstream>
 namespace xassets {
@@ -8,12 +9,12 @@ namespace biz {
 namespace transfer {
 
 string Request::Dump() {
-    std::stringstream ss;
-    ss << std::setfill('0') << std::hex;
-    for (int i = 0; i < frmLen; i++) {
-        ss << std::setw(2) << static_cast<unsigned>((unsigned char)frm[i]) << " ";
-    }
-    return ss.str();
+  std::stringstream ss;
+  ss << std::setfill('0') << std::hex;
+  for (int i = 0; i < frmLen; i++) {
+    ss << std::setw(2) << static_cast<unsigned>((unsigned char)frm[i]) << " ";
+  }
+  return ss.str();
 }
 
 Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
@@ -32,7 +33,8 @@ Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
   frm[7] = (crc >> 8) & 0xff;
 }
 
-Request::Request(char addr, char cmd, const char *args, int length) : address(addr){
+Request::Request(char addr, char cmd, const char *args, int length)
+    : address(addr) {
   frm = new char[4 + length];
   frmLen = 4 + length;
   frm[0] = addr;
@@ -66,6 +68,33 @@ Request::Request(char addr, char cmd, int reg, int num, const char *args,
   auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 7 + len);
   frm[7 + len] = (crc >> 0) & 0xff;
   frm[8 + len] = (crc >> 8) & 0xff;
+}
+
+Request::Request(char mode, const char *args, int length) {
+  if (mode == 1) {
+    frmLen = 3 + length;
+    frm = new char[frmLen];
+    // DE DF EF
+    frm[0] = 0xde;
+    frm[1] = 0xdf;
+    frm[2] = 0xef;
+
+    for (int i = 0; i < length; i++) {
+      frm[3 + i] = args[i];
+    }
+  } else if (mode == 2) {
+    frmLen = 4 + length;
+    frm = new char[frmLen];
+    // DE DF EF
+    frm[0] = 0xab;
+    frm[1] = 0xbc;
+    frm[2] = 0xcd;
+
+    for (int i = 0; i < length; i++) {
+      frm[3 + i] = args[i];
+    }
+    frm[frmLen - 1] = 0xaa;
+  }
 }
 
 shared_ptr<Response> Request::Wait(int to) {

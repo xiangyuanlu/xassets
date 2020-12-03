@@ -18,6 +18,7 @@ cmrc_add_resource_library(
   "yaml/timezone.yaml"
   "yaml/ntp.yaml"
   "yaml/north.yaml"
+  "yaml/zigbee.yaml"
   )
 
   cmrc_add_resource_library(

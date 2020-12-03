@@ -1,6 +1,7 @@
 
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
+#include <XAssets/Biz/Transfer/ZigbeeChannel.h>
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <spdlog/spdlog.h>
@@ -32,7 +33,13 @@ AssetsManager::AssetsManager() {
     int slave = std::stoi(pair.substr(pos + 1));
     string portName = cfgPt.PortAlias(i);
     if (master == slave) {
-      shared_ptr<Channel> channel = make_shared<PairChannel>(portName, "");
+      shared_ptr<Channel> channel;
+      if (portName == "COM9" || portName == "COM10") {
+        channel = make_shared<ZigbeeChannel>(portName);
+      } else {
+        channel = make_shared<PairChannel>(portName, "");
+      }
+
       mapChannel[pair] = channel;
     } else {
       string portName1 = cfgPt.PortAlias(slave - 1);

@@ -95,9 +95,13 @@ int SerialPort::Open() {
       cfsetispeed(&tty, B38400);
       cfsetospeed(&tty, B38400);
       break;
+    case 57600:
+      cfsetispeed(&tty, B57600);
+      cfsetospeed(&tty, B57600);
+      break;
     case 115200:
-      cfsetispeed(&tty, B1152000);
-      cfsetospeed(&tty, B1152000);
+      cfsetispeed(&tty, B115200);
+      cfsetospeed(&tty, B115200);
       break;
     default:
       break;
@@ -156,9 +160,13 @@ int SerialPort::SetBaudRate(int baudrate) {
       cfsetispeed(&tty, B38400);
       cfsetospeed(&tty, B38400);
       break;
+    case 57600:
+      cfsetispeed(&tty, B57600);
+      cfsetospeed(&tty, B57600);
+      break;
     case 115200:
-      cfsetispeed(&tty, B1152000);
-      cfsetospeed(&tty, B1152000);
+      cfsetispeed(&tty, B115200);
+      cfsetospeed(&tty, B115200);
       break;
     default:
       break;

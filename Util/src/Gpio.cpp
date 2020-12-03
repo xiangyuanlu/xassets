@@ -41,12 +41,14 @@ int Gpio::OUT(int value) {
   std::unique_lock<mutex> lk(mtx);
   if (fValue == nullptr) return -1;
   if (fValue->is_open() == false) return -2;
+
   fValue->seekp(0);
   if (value == 0) {
-    fValue->write("0", 1);
+    fValue->write("0", 2);
   } else {
-    fValue->write("1", 1);
+    fValue->write("1", 2);
   }
+  fValue->flush();
   return 0;
 }
 

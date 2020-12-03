@@ -16,11 +16,15 @@ const int ModbusReadBits = 2;
 const int ModbusReadBytes = 3;
 class Request {
   friend class PairChannel;
+  friend class ZigbeeChannel;
 
  public:
   Request(char addr, char cmd, int reg, int num);
   Request(char addr, char cmd, const char *args, int length);
   Request(char addr, char cmd, int reg, int num, const char *args, int len);
+
+  Request(char mode, const char *args, int length);
+
   ~Request();
 
   int Address();

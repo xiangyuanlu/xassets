@@ -12,6 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/ConfigGpio.cpp"
 "src/ConfigWhiteList.cpp"
 "src/ConfigNorth.cpp"
+"src/ConfigZigbee.cpp"
 )
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 

@@ -140,7 +140,7 @@ int StripTest::ReadESN(const string& master, const string& slave, int addr, stri
     return -2;
   }
 
-  esn = resp->GetString();
+  esn = resp->GetCString();
   return 0;
 }
 

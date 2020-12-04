@@ -48,6 +48,9 @@ string Response::GetCString() {
   char prev = 0;
   int num = 0;
   for (int i = 0; i < cnt; i++) {
+    if (3 + i >= length) {
+      break;
+    }
     if (i & 0x01) {
       frame[3 + i] = prev;
     } else {

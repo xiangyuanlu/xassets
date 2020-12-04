@@ -18,6 +18,7 @@ class Response {
   int GetBit(int index);
   string GetString();
   string GetCString();
+  int GetBytes(int offset, char* buffer, int length);
   bool OK();
 
   string GetString(int index);

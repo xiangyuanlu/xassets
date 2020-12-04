@@ -9,4 +9,5 @@ dev_info:
   addr: 65281 #0xff01
   power_level: 3 # 0x00： -32dBm、 0x01： -20.5dBm、 0x02： -9dBm、 0x03： +2.5dBm
   retry_num: 30
+  retry_interval: 10
   serial_rate: 115200

@@ -63,6 +63,14 @@ string Response::GetCString() {
   if (num == 0) return "";
   return string(frame + 3, num);
 }
+
+int Response::GetBytes(int offset, char* buffer, int length) {
+  for (int i = 0; i < length; i++) {
+    buffer[i] = frame[offset + i];
+  }
+  return length;
+}
+
 string Response::GetString() {
   if ((frame[1] & 0x80) != 0) return "";
   frame[3 + frame[2]] = '\0';
@@ -78,7 +86,7 @@ string Response::GetString(int index) {
   if ((frame[1] & 0x80) != 0) return "";
   frame[3 + frame[2]] = '\0';
   int cnt = GetUint16(3);
-  //for (int i = 0; i < cnt; i++) {
+  // for (int i = 0; i < cnt; i++) {
   //  char t = frame[3 + index + i];
   //  frame[3 + index + i] = t & 0x7f;
   //}

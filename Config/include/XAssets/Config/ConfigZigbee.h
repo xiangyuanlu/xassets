@@ -18,6 +18,7 @@ class ConfigZigbee : public Config {
   int GetZigbeeAddr();
   int GetPowerLevel();
   int GetTryNum();
+  int GetTryInterval();
   int GetSerialRate();
 
  private:

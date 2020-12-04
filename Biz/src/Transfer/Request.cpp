@@ -17,36 +17,73 @@ string Request::Dump() {
   return ss.str();
 }
 
-Request::Request(char addr, char cmd, int reg, int num) : address(addr) {
-  frm = new char[8];
-  frmLen = 8;
-  frm[0] = addr;
-  frm[1] = cmd;
-  frm[2] = (reg >> 8) & 0xff;
-  frm[3] = (reg >> 0) & 0xff;
-  frm[4] = (num >> 8) & 0xff;
-  frm[5] = (num >> 0) & 0xff;
+Request::Request(char addr, char cmd, int reg, int num, bool zigbee)
+    : address(addr) {
+  if (zigbee) {
+    frm = new char[8 + 2];
+    frmLen = 10;
 
-  auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 6);
+    frm[0] = 0x00;
+    frm[1] = addr;
+    frm[2] = 0xfe;
+    frm[3] = cmd;
+    frm[4] = (reg >> 8) & 0xff;
+    frm[5] = (reg >> 0) & 0xff;
+    frm[6] = (num >> 8) & 0xff;
+    frm[7] = (num >> 0) & 0xff;
 
-  frm[6] = (crc >> 0) & 0xff;
-  frm[7] = (crc >> 8) & 0xff;
+    auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm + 2, 6);
+
+    frm[8] = (crc >> 0) & 0xff;
+    frm[9] = (crc >> 8) & 0xff;
+  } else {
+    frm = new char[8];
+    frmLen = 8;
+    frm[0] = addr;
+    frm[1] = cmd;
+    frm[2] = (reg >> 8) & 0xff;
+    frm[3] = (reg >> 0) & 0xff;
+    frm[4] = (num >> 8) & 0xff;
+    frm[5] = (num >> 0) & 0xff;
+
+    auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 6);
+
+    frm[6] = (crc >> 0) & 0xff;
+    frm[7] = (crc >> 8) & 0xff;
+  }
 }
 
-Request::Request(char addr, char cmd, const char *args, int length)
+Request::Request(char addr, char cmd, const char *args, int length, bool zigbee)
     : address(addr) {
-  frm = new char[4 + length];
-  frmLen = 4 + length;
-  frm[0] = addr;
-  frm[1] = cmd;
-  for (int i = 0; i < length; i++) {
-    frm[2 + i] = args[i];
+  if (zigbee) {
+    frm = new char[6 + length];
+    frmLen = 6 + length;
+    frm[0] = 0x00;
+    frm[1] = addr;
+    frm[2] = 0xfe;
+    frm[3] = cmd;
+    for (int i = 0; i < length; i++) {
+      frm[4 + i] = args[i];
+    }
+
+    auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm + 2, 2 + length);
+
+    frm[4 + length] = (crc >> 0) & 0xff;
+    frm[5 + length] = (crc >> 8) & 0xff;
+  } else {
+    frm = new char[4 + length];
+    frmLen = 4 + length;
+    frm[0] = addr;
+    frm[1] = cmd;
+    for (int i = 0; i < length; i++) {
+      frm[2 + i] = args[i];
+    }
+
+    auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 2 + length);
+
+    frm[2 + length] = (crc >> 0) & 0xff;
+    frm[3 + length] = (crc >> 8) & 0xff;
   }
-
-  auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 2 + length);
-
-  frm[2 + length] = (crc >> 0) & 0xff;
-  frm[3 + length] = (crc >> 8) & 0xff;
 }
 
 Request::Request(char addr, char cmd, int reg, int num, const char *args,

@@ -80,6 +80,13 @@ int ConfigZigbee::GetTryNum() {
   }
   return itm.as<int>();
 }
+int ConfigZigbee::GetTryInterval() {
+  auto itm = nodeYml["dev_info"]["retry_interval"];
+  if (!itm.IsDefined()) {
+    return 10;
+  }
+  return itm.as<int>();
+}
 int ConfigZigbee::GetSerialRate() {
   auto itm = nodeYml["dev_info"]["serial_rate"];
   if (!itm.IsDefined()) {

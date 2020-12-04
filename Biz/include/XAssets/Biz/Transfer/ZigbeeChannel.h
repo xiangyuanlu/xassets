@@ -34,7 +34,7 @@ class ZigbeeChannel : public Channel {
   shared_ptr<Request> SetAsync(int addr, int cmd, int reg, int num,
                                const char* buffer, int len) override;
 
-  shared_ptr<Response> Query(int mod, char* args, int length);
+  shared_ptr<Response> Query(int mod, char* args, int length, int to = 500);
 
  private:
   int running = -1;
@@ -47,7 +47,8 @@ class ZigbeeChannel : public Channel {
   std::mutex mtxReq;
   shared_ptr<Request> reqsZigbeeTemp[16];
   shared_ptr<Request> reqsZigbeePerm[16];
-  shared_ptr<Request> reqs[256];
+  static const int MaxStripNum = 256;
+  shared_ptr<Request> reqs[MaxStripNum];
 };
 }  // namespace transfer
 }  // namespace biz

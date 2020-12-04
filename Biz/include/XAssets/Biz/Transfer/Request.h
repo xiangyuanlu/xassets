@@ -19,8 +19,9 @@ class Request {
   friend class ZigbeeChannel;
 
  public:
-  Request(char addr, char cmd, int reg, int num);
-  Request(char addr, char cmd, const char *args, int length);
+  Request(char addr, char cmd, int reg, int num, bool zigbee = false);
+  Request(char addr, char cmd, const char *args, int length,
+          bool zigbee = false);
   Request(char addr, char cmd, int reg, int num, const char *args, int len);
 
   Request(char mode, const char *args, int length);

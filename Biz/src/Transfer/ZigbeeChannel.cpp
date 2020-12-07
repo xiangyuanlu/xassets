@@ -56,7 +56,7 @@ int ZigbeeChannel::Start() {
 }
 int ZigbeeChannel::Stop() { return 0; }
 
-int ZigbeeChannel::Match(const string& com1, const string& com2) { return 0; }
+int ZigbeeChannel::Match(const string& com1, const string& com2) { return 2; }
 
 string ZigbeeChannel::ID() {
   return std::to_string(portID + 1) + "-" + std::to_string(portID + 1);

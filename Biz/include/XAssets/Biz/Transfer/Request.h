@@ -22,7 +22,8 @@ class Request {
   Request(char addr, char cmd, int reg, int num, bool zigbee = false);
   Request(char addr, char cmd, const char *args, int length,
           bool zigbee = false);
-  Request(char addr, char cmd, int reg, int num, const char *args, int len);
+  Request(char addr, char cmd, int reg, int num, const char *args, int len,
+          bool zigbee = false);
 
   Request(char mode, const char *args, int length);
 

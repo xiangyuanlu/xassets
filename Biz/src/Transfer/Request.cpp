@@ -87,24 +87,46 @@ Request::Request(char addr, char cmd, const char *args, int length, bool zigbee)
 }
 
 Request::Request(char addr, char cmd, int reg, int num, const char *args,
-                 int len)
+                 int len, bool zigbee)
     : address(addr) {
-  frmLen = 9 + len;
-  frm = new char[frmLen];
+  if (zigbee) {
+    frmLen = 2 + 9 + len;
+    frm = new char[frmLen];
 
-  frm[0] = addr;
-  frm[1] = cmd;
-  frm[2] = (reg >> 8) & 0xff;
-  frm[3] = (reg >> 0) & 0xff;
-  frm[4] = (num >> 8) & 0xff;
-  frm[5] = (num >> 0) & 0xff;
-  frm[6] = len;
-  for (int i = 0; i < len; i++) {
-    frm[7 + i] = args[i];
+    frm[0] = 0x00;
+    frm[1] = addr;
+    frm[2] = 0xfe;
+    frm[3] = cmd;
+
+    frm[4] = (reg >> 8) & 0xff;
+    frm[5] = (reg >> 0) & 0xff;
+    frm[6] = (num >> 8) & 0xff;
+    frm[7] = (num >> 0) & 0xff;
+    frm[8] = len;
+    for (int i = 0; i < len; i++) {
+      frm[9 + i] = args[i];
+    }
+    auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm + 2), 7 + len);
+    frm[9 + len] = (crc >> 0) & 0xff;
+    frm[10 + len] = (crc >> 8) & 0xff;
+  } else {
+    frmLen = 9 + len;
+    frm = new char[frmLen];
+
+    frm[0] = addr;
+    frm[1] = cmd;
+    frm[2] = (reg >> 8) & 0xff;
+    frm[3] = (reg >> 0) & 0xff;
+    frm[4] = (num >> 8) & 0xff;
+    frm[5] = (num >> 0) & 0xff;
+    frm[6] = len;
+    for (int i = 0; i < len; i++) {
+      frm[7 + i] = args[i];
+    }
+    auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 7 + len);
+    frm[7 + len] = (crc >> 0) & 0xff;
+    frm[8 + len] = (crc >> 8) & 0xff;
   }
-  auto crc = util::CRC16::ComputeCRC((const uint8_t *)frm, 7 + len);
-  frm[7 + len] = (crc >> 0) & 0xff;
-  frm[8 + len] = (crc >> 8) & 0xff;
 }
 
 Request::Request(char mode, const char *args, int length) {

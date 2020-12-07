@@ -74,6 +74,7 @@ class AssetStrip : public Transaction {
 
  protected:
   int DO() override;
+  int DO(std::shared_ptr<Response> resp) override;
 
  private:
   const int BulkNum = 16;

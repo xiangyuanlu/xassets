@@ -531,9 +531,9 @@ bool AssetStrip::Match(int sts, const string& trid) {
   }
   if (!trid.empty()) {
     auto portInfo = channel->PortInfo();
-    if (rid.find(trid) == string::npos && name.find(trid) == string::npos
-       && std::get<0>(portInfo).find(trid) == string::npos
-       && std::get<1>(portInfo).find(trid) == string::npos) {
+    if (rid.find(trid) == string::npos && name.find(trid) == string::npos &&
+        std::get<0>(portInfo).find(trid) == string::npos &&
+        std::get<1>(portInfo).find(trid) == string::npos) {
       return false;
     }
   }
@@ -1338,6 +1338,8 @@ int AssetStrip::DO() {
   }
   return rc;
 }
+
+int AssetStrip::DO(std::shared_ptr<Response> resp) { return 0; }
 
 void AssetStrip::QuerySelfStatus() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);

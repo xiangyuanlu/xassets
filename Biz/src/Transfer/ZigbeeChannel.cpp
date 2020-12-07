@@ -23,6 +23,7 @@ ZigbeeChannel::ZigbeeChannel(std::string master) {
 
     serialPort = std::get<0>(pt);
     portID = std::get<1>(pt);
+    portName = master;
     auto& cfgGpio = xassets::config::ConfigGpio::GetInstance();
     if (master == "COM9") {
       cfgGpio.OUT("SW1", 0);
@@ -62,6 +63,7 @@ string ZigbeeChannel::ID() {
   return std::to_string(portID + 1) + "-" + std::to_string(portID + 1);
 }
 tuple<string, string, string> ZigbeeChannel::PortInfo() { return {"", "", ""}; }
+
 shared_ptr<Response> ZigbeeChannel::Query(int addr, int cmd, int reg, int num) {
   auto req = make_shared<Request>(addr, cmd, reg, num, true);
 
@@ -96,11 +98,47 @@ shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, char* args,
 }
 shared_ptr<Response> ZigbeeChannel::Set(int addr, int cmd, char* args,
                                         int len) {
-  return nullptr;
+  auto req =
+      make_shared<Request>(addr, cmd, const_cast<char*>(args), len, true);
+
+  if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+    std::array<char, 256> hex;
+
+    std::memcpy(hex.data(), req->frm, req->frmLen);
+
+    SPDLOG_TRACE(
+        "{0} {1:n}", portName,
+        spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+  }
+
+  serialPort->Write(req->frm, req->frmLen);
+  if (addr >= 0 && addr < MaxStripNum) {
+    std::unique_lock<mutex> lk(mtxReq);
+    reqs[addr] = req;
+  }
+
+  auto resp = req->Wait(500);
+
+  return resp;
 }
 shared_ptr<Request> ZigbeeChannel::SetAsync(int addr, int cmd, int reg, int num,
                                             const char* buffer, int len) {
-  return nullptr;
+  auto req = make_shared<Request>(addr, cmd, reg, num, buffer, len, true);
+  if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+    std::array<char, 256> hex;
+
+    std::memcpy(hex.data(), req->frm, req->frmLen);
+
+    SPDLOG_TRACE(
+        "{0} {1:n}", portName,
+        spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+  }
+  serialPort->Write(req->frm, req->frmLen);
+  if (addr >= 0 && addr < MaxStripNum) {
+    std::unique_lock<mutex> lk(mtxReq);
+    reqs[addr] = req;
+  }
+  return req;
 }
 
 shared_ptr<Response> ZigbeeChannel::Query(int mod, char* args, int length,
@@ -113,7 +151,7 @@ shared_ptr<Response> ZigbeeChannel::Query(int mod, char* args, int length,
     std::memcpy(hex.data(), req->frm, req->frmLen);
 
     SPDLOG_TRACE(
-        "{0} {1:n}", portID,
+        "{0} {1:n}", portName,
         spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
   }
 
@@ -191,6 +229,15 @@ void ZigbeeChannel::recvLoop() {
 
         if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
             (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+            std::array<char, 256> hex;
+
+            std::memcpy(hex.data(), frm, frmLen);
+
+            SPDLOG_TRACE(
+                "{0} {1:n}", portName,
+                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+          }
           int zigAddr = ((int)(frm[0]) << 8) | frm[1];
 
           if (zigAddr >= 0 && zigAddr < MaxStripNum) {
@@ -198,6 +245,11 @@ void ZigbeeChannel::recvLoop() {
             if (reqs[zigAddr] != nullptr) {
               reqs[zigAddr]->Ack(frm, frmLen);
             }
+          }
+          if ((frm[3] == 0x20) || (frm[3] == 0x21)) {
+            std::shared_ptr<Response> resp =
+                std::make_shared<Response>(frm, frmLen);
+            AddResp(resp);
           }
           frmLen = 0;
           frmType = -1;
@@ -211,6 +263,15 @@ void ZigbeeChannel::recvLoop() {
         }
 
         if (frmLen >= expLen) {
+          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+            std::array<char, 256> hex;
+
+            std::memcpy(hex.data(), frm, frmLen);
+
+            SPDLOG_TRACE(
+                "{0} {1:n}", portName,
+                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+          }
           std::unique_lock<mutex> lk(mtxReq);
           if (cmdIdx >= 0 &&
               cmdIdx < sizeof(reqsZigbeeTemp) / sizeof(reqsZigbeeTemp[0])) {
@@ -230,6 +291,15 @@ void ZigbeeChannel::recvLoop() {
         }
 
         if (frmLen >= expLen) {
+          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+            std::array<char, 256> hex;
+
+            std::memcpy(hex.data(), frm, frmLen);
+
+            SPDLOG_TRACE(
+                "{0} {1:n}", portName,
+                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+          }
           std::unique_lock<mutex> lk(mtxReq);
           if (cmdIdx >= 0 &&
               cmdIdx < sizeof(reqsZigbeePerm) / sizeof(reqsZigbeePerm[0])) {
@@ -257,15 +327,23 @@ void ZigbeeChannel::workLoop() {
       std::this_thread::sleep_for(10ms);
       continue;
     }
-    while (!paramOK) {
-      serialPort->SetBaudRate(baudList[baudIndex]);
 
-      args[0] = 0xd1;
-      auto resp = Query(2, args, 1);
+    switch (zigState) {
+      case IDLE:
+        zigState = ZigbeeParam;
+        break;
+      case ZigbeeParam: {
+        serialPort->SetBaudRate(baudList[baudIndex]);
 
-      if (resp != nullptr) {
-        std::cout << resp->Dump() << std::endl;
-
+        args[0] = 0xd1;
+        auto resp = Query(2, args, 1);
+        if (resp == nullptr) {
+          baudIndex++;
+          if (baudIndex >= sizeof(baudList) / sizeof(baudList[0])) {
+            baudIndex = 0;
+          }
+          continue;
+        }
         char argsDev[65];
         resp->GetBytes(4, argsDev, 65);
         memcpy((char*)(args) + 3, argsDev, 65);
@@ -310,7 +388,7 @@ void ZigbeeChannel::workLoop() {
         args[3 + 63] = 0;
         args[3 + 64] = 0;
 
-        if (memcmp((char*)(args) + 3, argsDev, 65)) {
+        if (memcmp((char*)(args) + 3, argsDev, 65)) {  // local param dismatch
           // set local param
           args[0] = 0xd6;
           args[1] = argsDev[36];
@@ -318,8 +396,6 @@ void ZigbeeChannel::workLoop() {
 
           resp = Query(2, args, 68);
           if (resp != nullptr) {
-            std::cout << resp->Dump() << std::endl;
-
             args[0] = 0xD9;
             args[1] = argsDev[36];
             args[2] = argsDev[37];
@@ -327,6 +403,7 @@ void ZigbeeChannel::workLoop() {
             args[4] = 0x03;
 
             Query(2, args, 5);  // reset
+            std::this_thread::sleep_for(500ms);
           }
         } else {
           args[0] = 0xdc;
@@ -337,7 +414,6 @@ void ZigbeeChannel::workLoop() {
           resp = Query(2, args, 4);
 
           if (resp != nullptr) {
-            std::cout << resp->Dump() << std::endl;
             args[0] = 0xdd;
             args[1] = (char)((addr >> 8) & 0xff);
             args[2] = (char)((addr >> 0) & 0xff);
@@ -345,7 +421,6 @@ void ZigbeeChannel::workLoop() {
             resp = Query(2, args, 4);
 
             if (resp != nullptr) {
-              std::cout << resp->Dump() << std::endl;
               args[0] = 0xd9;
               args[1] = (char)((addr >> 8) & 0xff);
               args[2] = (char)((addr >> 0) & 0xff);
@@ -353,107 +428,184 @@ void ZigbeeChannel::workLoop() {
               args[4] = 0x03;
 
               Query(2, args, 5);  // reset
-              paramOK = true;
+              std::this_thread::sleep_for(500ms);
+              zigState = ZigbeeWork;
             }
           }
         }
-      } else {
-        baudIndex++;
-        if (baudIndex >= sizeof(baudList) / sizeof(baudList[0])) {
-          baudIndex = 0;
+      } break;
+      case ZigbeeWork: {
+        auto resp = GetResp();
+        if (resp != nullptr) {
+          std::cout << "resp" << std::endl;
         }
       }
+
+      break;
     }
 
-    std::this_thread::sleep_for(2s);
+    // std::this_thread::sleep_for(2s);
+    // std::cout << "change  channel to 26" << std::endl;
+    // args[0] = 0xd1;
+    // args[1] = 26;  // switch to channel 26
 
-    args[0] = 0xd1;
-    args[1] = 26;  // switch to channel 26
+    // auto resp = Query(1, args, 2);
 
-    auto resp = Query(1, args, 2);
+    // if (resp == nullptr) {
+    //   continue;
+    // }
 
-    if (resp == nullptr) {
-      continue;
-    }
-    std::cout << resp->Dump() << std::endl;
-    // search node
-    args[0] = 0xd4;
-    resp = Query(2, args, 1, 2000);
-    if (resp == nullptr) {
-      continue;
-    }
-    std::cout << resp->Dump() << std::endl;
+    // std::this_thread::sleep_for(2s);
+    // bool searchOK = false;
+    // for (int i = 0; i < 5; i++) {
+    //   std::cout << "start search...." << std::endl;
+    //   // search node
+    //   args[0] = 0xd4;
+    //   resp = Query(2, args, 1, 1000);
+    //   if (resp == nullptr) {
+    //     continue;
+    //   }
 
-    // get node param
-    args[0] = 0xd5;
-    resp->GetBytes(10, &args[0] + 1, 2);
+    //   searchOK = true;
+    //   break;
+    // }
 
-    resp = Query(2, args, 3);
-    if (resp == nullptr) {
-      continue;
-    }
-    resp->GetBytes(4, &args[0] + 3, 65);
+    // if (!searchOK) continue;
 
-    std::cout << resp->Dump() << std::endl;
+    // // get node param
+    // args[0] = 0xd5;
+    // resp->GetBytes(10, &args[0] + 1, 2);
 
-    // set remote param
-    args[0] = 0xd6;
-    string devName = cfgZig.GetDevName();
-    for (int i = 0; i < 16; i++) {
-      if (i < devName.length()) {
-        args[3 + i] = devName[i];
-      } else {
-        args[3 + i] = 0;
-      }
-    }
+    // resp = Query(2, args, 3);
+    // if (resp == nullptr) {
+    //   continue;
+    // }
+    // resp->GetBytes(4, &args[0] + 3, 65);
 
-    args[3 + 32] = cfgZig.GetZigbeeMode();
-    args[3 + 33] = cfgZig.GetZigbeeChannel();
+    // // set remote param
+    // std::cout << "set remote node param" << std::endl;
+    // args[0] = 0xd6;
+    // string devName = cfgZig.GetDevName();
+    // for (int i = 0; i < 16; i++) {
+    //   if (i < devName.length()) {
+    //     args[3 + i] = devName[i];
+    //   } else {
+    //     args[3 + i] = 0;
+    //   }
+    // }
 
-    auto panID = cfgZig.GetZigbeePanID();
-    args[3 + 34] = (panID >> 8) & 0xff;
-    args[3 + 35] = (panID >> 0) & 0xff;
-    auto addr = 1;
-    args[3 + 36] = (addr >> 8) & 0xff;
-    args[3 + 37] = (addr >> 0) & 0xff;
-    args[3 + 46] = 0x20;  // dst addr
-    args[3 + 47] = 0x02;
-    args[3 + 57] = cfgZig.GetPowerLevel();
-    args[3 + 58] = cfgZig.GetTryNum();
-    args[3 + 59] = cfgZig.GetTryInterval();
+    // args[3 + 32] = cfgZig.GetZigbeeMode();
+    // args[3 + 33] = cfgZig.GetZigbeeChannel();
 
-    args[3 + 60] = 7;  // 115200
-    args[3 + 61] = 8;
-    args[3 + 62] = 1;
-    args[3 + 63] = 0;
-    args[3 + 64] = 0;
+    // auto panID = cfgZig.GetZigbeePanID();
+    // args[3 + 34] = (panID >> 8) & 0xff;
+    // args[3 + 35] = (panID >> 0) & 0xff;
+    // auto addr = 1;
+    // args[3 + 36] = (addr >> 8) & 0xff;
+    // args[3 + 37] = (addr >> 0) & 0xff;
 
-    resp = Query(2, args, 68);
-    if (resp == nullptr) {
-      continue;
-    }
-    std::cout << resp->Dump() << std::endl;
+    // addr = cfgZig.GetZigbeeAddr();
+    // args[3 + 46] = (addr >> 8) & 0xff;  // dst addr
+    // args[3 + 47] = (addr >> 0) & 0xff;
 
-    args[0] = 0xD9;
-    args[3] = 0x00;
-    args[4] = 0x03;
+    // args[3 + 57] = cfgZig.GetPowerLevel();
+    // args[3 + 58] = cfgZig.GetTryNum();
+    // args[3 + 59] = cfgZig.GetTryInterval();
 
-    Query(2, args, 5);  // reset
+    // args[3 + 60] = 7;  // 115200
+    // args[3 + 61] = 8;
+    // args[3 + 62] = 1;
+    // args[3 + 63] = 0;
+    // args[3 + 64] = 0;
 
-    // set channel
+    // resp = Query(2, args, 68);
+    // if (resp == nullptr) {
+    //   continue;
+    // }
 
-    args[0] = 0xd1;
-    args[1] = cfgZig.GetZigbeeChannel();  // switch to work channel
+    // std::this_thread::sleep_for(1s);
+    // std::cout << "reset remote node" << std::endl;
+    // args[0] = 0xD9;
+    // args[3] = 0x00;
+    // args[4] = 0x03;
 
-    resp = Query(1, args, 2);
+    // Query(2, args, 5);  // reset
 
-    if (resp == nullptr) {
-      continue;
-    }
+    // // set channel
 
-    std::this_thread::sleep_for(10s);
+    // std::cout << "switch to work  channel" << std::endl;
+    // args[0] = 0xd1;
+    // args[1] = cfgZig.GetZigbeeChannel();  // switch to work channel
+
+    // resp = Query(1, args, 2);
+
+    // if (resp == nullptr) {
+    //   continue;
+    // }
+
+    // std::this_thread::sleep_for(2s);
+
+    // std::cout << "start join" << std::endl;
+    // // 09 00 3C 03 05 11 01 00 02 22
+    // args[0] = 0x09;
+    // args[1] = 0x00;
+    // args[2] = 0x3c;
+    // args[3] = 0x03;
+    // args[4] = 0x05;
+    // args[5] = 0x11;
+    // args[6] = 0x01;
+    // args[7] = 0x00;
+    // args[8] = 0x02;
+    // args[9] = 0x22;
+
+    // resp = Set(0x01, 0x22, args, 10);
+    // if (resp == nullptr) {
+    //   std::cout << "join failed" << std::endl;
+    //   std::this_thread::sleep_for(600s);
+    //   continue;
+    // }
+
+    // char settings[] = {0x00, 0x01};
+    // auto req = SetAsync(0x01, 0x10, 0x0010, 1, settings, 2);
+
+    // resp = req->Wait(500);
+    // if (resp == nullptr) {
+    //   continue;
+    // }
+
+    // std::this_thread::sleep_for(60000s);
   }
 }
+
+void ZigbeeChannel::AddCallback(int addr, weak_ptr<Transaction> tran) {
+  if (addr >= 0 && addr < MaxStripNum) {
+    trans[addr] = tran;
+  }
+}
+
+int ZigbeeChannel::AddResp(shared_ptr<Response> r) {
+  std::unique_lock<mutex> lk(mtxResp);
+  if (lstResp.size() > 512) {
+    lstResp.pop_front();
+  }
+  lstResp.push_back(r);
+
+  cvResp.notify_all();
+  return 0;
+}
+shared_ptr<Response> ZigbeeChannel::GetResp() {
+  std::unique_lock<mutex> lk(mtxResp);
+  cvResp.wait_for(lk, 500ms, [this] { return lstResp.empty() == false; });
+
+  shared_ptr<Response> resp = nullptr;
+  if (!lstResp.empty()) {
+    resp = lstResp.front();
+    lstResp.pop_front();
+  }
+
+  return resp;
+}
+
 }  // namespace transfer
 }  // namespace biz
 }  // namespace xassets

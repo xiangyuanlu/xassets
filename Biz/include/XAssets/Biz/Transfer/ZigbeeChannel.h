@@ -1,7 +1,9 @@
 #pragma once
-
+#include <XAssets/Biz/Transfer/Transaction.h>
 #include <XAssets/Util/SerialPort.h>
 
+#include <condition_variable>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <tuple>
@@ -15,6 +17,13 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
+enum ZigbeeState {
+  IDLE,
+  ZigbeeParam,
+  ZigbeeSearch,
+  ZigbeeWork,
+
+};
 class ZigbeeChannel : public Channel {
  public:
   ZigbeeChannel(std::string com);
@@ -36,10 +45,14 @@ class ZigbeeChannel : public Channel {
 
   shared_ptr<Response> Query(int mod, char* args, int length, int to = 500);
 
+  void AddCallback(int index, weak_ptr<Transaction> tran);
+
  private:
   int running = -1;
+  ZigbeeState zigState = IDLE;
   std::shared_ptr<SerialPort> serialPort;
   int portID;
+  std::string portName;
   std::vector<pthread_t> threadIDs;
   void recvLoop();
   void workLoop();
@@ -49,6 +62,15 @@ class ZigbeeChannel : public Channel {
   shared_ptr<Request> reqsZigbeePerm[16];
   static const int MaxStripNum = 256;
   shared_ptr<Request> reqs[MaxStripNum];
+  weak_ptr<Transaction> trans[MaxStripNum];
+
+  std::mutex mtxResp;
+  std::condition_variable cvResp;
+  std::list<shared_ptr<Response>> lstResp;
+
+ private:
+  int AddResp(shared_ptr<Response> r);
+  shared_ptr<Response> GetResp();
 };
 }  // namespace transfer
 }  // namespace biz

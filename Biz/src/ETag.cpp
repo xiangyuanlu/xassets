@@ -30,7 +30,7 @@ ETag::ETag(string esn, string pid, int idx)
         return nullptr;
       });
   AddTelemetry(
-      "2", "U位高度(" + std::to_string(index + 1) + ")", "string", "",
+      "2", "U位高度(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax || paramChg[1]) {
           paramChg[1] = 0;
@@ -44,7 +44,7 @@ ETag::ETag(string esn, string pid, int idx)
         return nullptr;
       });
   AddTelemetry(
-      "3", "标签状态(" + std::to_string(index + 1) + ")", "string", "",
+      "3", "标签状态(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax || paramChg[2]) {
           paramChg[2] = 0;
@@ -171,7 +171,7 @@ ETag::ETag(string esn, string pid, int idx)
       });
 
   AddTelemetry(
-      "3", "标签U高(" + std::to_string(index + 1) + ")", "string", "",
+      "3", "标签U高(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax || paramChg[9]) {
           paramChg[9] = 0;
@@ -247,7 +247,7 @@ json ETag::ToJson() {
   js["index"] = index + 1;
   js["has_eic"] = hasEic;
   js["id"] = tID;
-  js["u_pos"] = uNum <= 0 ? 1 : uNum;
+  js["u_pos"] = uNum < 0 ? 1 : uNum;
   js["bus_status"] =
       uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "-";
   js["red"] = (ledSts >> 4) & 0x0f;

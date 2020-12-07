@@ -104,6 +104,7 @@ shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& esn) {
 
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   vector<shared_ptr<AssetStrip>> vectStrip;
+  std::unique_lock<mutex> lk(mtxStrip);
 
   for (auto itm : mapStripID) {
     vectStrip.push_back(itm.second);
@@ -113,6 +114,7 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips(int sts,
                                                         const string& rid) {
   vector<shared_ptr<AssetStrip>> vectStrip;
+  std::unique_lock<mutex> lk(mtxStrip);
 
   for (auto itm : mapStripID) {
     auto strip = itm.second;
@@ -129,6 +131,7 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips(const string& pPort,
                                                         const string& cSts,
                                                         const string& addr) {
   vector<shared_ptr<AssetStrip>> vectStrip;
+  std::unique_lock<mutex> lk(mtxStrip);
 
   for (auto itm : mapStripID) {
     auto strip = itm.second;
@@ -160,6 +163,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     }
     string stripID = channel->ID() + ":" + std::to_string(addr);
     SPDLOG_DEBUG("add new strip {0}", stripID);
+    std::unique_lock<mutex> slk(mtxStrip);
     if (mapStripID.count(stripID) > 0) {
       return 0;
     }
@@ -353,6 +357,7 @@ bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
 }
 
 int AssetsManager::Invalidate(int mod) {
+  std::unique_lock<mutex> lk(mtxStrip);
   for (auto itm : mapStripID) {
     auto strip = itm.second;
     strip->Invalidate(mod);

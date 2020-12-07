@@ -14,7 +14,9 @@ class XDUDManager {
  public:
   static XDUDManager& GetInstance();
   void SetTimeSync(const string& ip, bool autoSync, bool nowSync);
- private:
+  int Invalidate(int mod);
+
+private:
   XDUDManager();
   ~XDUDManager();
   XDUDManager(const XDUDManager&) = delete;
@@ -55,7 +57,6 @@ class XDUDManager {
                     function<int(string)> setter);
 
   void CheckIO();
-  int Invalidate(int mod);
   void TimeSync();
 };
 }  // namespace biz

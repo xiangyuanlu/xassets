@@ -1,5 +1,6 @@
 #include <North/src/Protobuf/XLink.pb.h>
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
@@ -92,6 +93,7 @@ void KEMQTT::MetricPublish() {
       sendAllTele = false;
 
       xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
+      xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
     }
     auto teles = mq->GetTelemetry();
     if (teles.empty() == false) {

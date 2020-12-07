@@ -67,7 +67,7 @@ PairChannel::~PairChannel() {
     pthread_cancel(handle);
   }
 
-  std::this_thread::sleep_for(200ms);  // must sleep
+  std::this_thread::sleep_for(500ms);  // must sleep
 }
 
 int PairChannel::Start() {
@@ -136,6 +136,7 @@ void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
+  pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
 
   for (;;) {
     if (running <= 0) {
@@ -206,6 +207,7 @@ void PairChannel::recvLoop(int index) {
 }
 
 void PairChannel::workLoop() {
+  pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
   for (;;) {
     if (running == 1) {
       while (reqRealtime != nullptr) {

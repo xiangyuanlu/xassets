@@ -55,7 +55,7 @@ class PairChannel : public Channel {
   vector<pthread_t> vcTrdHandle;
 
   int running = -1;  //
-  bool disposed = false;
+  std::atomic<bool> disposed{false};
   std::shared_ptr<SerialPort> serialPorts[2];
 
   int portNice[256];

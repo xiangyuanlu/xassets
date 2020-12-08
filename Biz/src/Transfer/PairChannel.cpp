@@ -64,17 +64,13 @@ PairChannel::PairChannel(const string &master, const string &slave) {
 }
 
 PairChannel::~PairChannel() {
-  // for (auto handle : vcTrdHandle) {
-  //   pthread_cancel(handle);
-  // }
-  disposed = true;
+  disposed.store(true);
   for (int i = 0; i < 10; i++) {
-    std::this_thread::sleep_for(200ms);
+    std::this_thread::sleep_for(500ms);
     if (threadRunning.load() <= 0) {
       break;
     }
   }
-  // std::this_thread::sleep_for(500ms);  // must sleep
 }
 
 int PairChannel::Start() {
@@ -147,7 +143,7 @@ void PairChannel::recvLoop(int index) {
   threadRunning++;
   defer _(nullptr, std::bind([&] { threadRunning--; }));
   for (;;) {
-    if (disposed) {
+    if (disposed.load()) {
       return;
     }
     if (running <= 0) {
@@ -158,7 +154,7 @@ void PairChannel::recvLoop(int index) {
 
     if (workPortIndex != index) continue;
     if (length <= 0) {
-      if (disposed) {
+      if (disposed.load()) {
         return;
       }
       if (frmLen >= 5) {
@@ -180,10 +176,10 @@ void PairChannel::recvLoop(int index) {
       frmLen = 0;
       continue;
     }
+    if (disposed.load()) {
+      return;
+    }
     for (int i = 0; i < length; i++) {
-      if (disposed) {
-        return;
-      }
       frm[frmLen++] = buffer[i];
 
       if (frmLen >= sizeof(frm)) {
@@ -230,7 +226,7 @@ void PairChannel::workLoop() {
   for (;;) {
     if (running == 1) {
       while (reqRealtime != nullptr) {
-        if (disposed) {
+        if (disposed.load()) {
           return;
         }
         int addr = reqRealtime->frm[0];
@@ -257,14 +253,14 @@ void PairChannel::workLoop() {
             tWait = 200 + ((reqRealtime->frmLen) << 2);
           }
         }
-        if (disposed) {
+        if (disposed.load()) {
           return;
         }
         serialPorts[workPortIndex]->Write(reqRealtime->frm,
                                           reqRealtime->frmLen);
 
         setReq(reqRealtime->Address(), reqRealtime);
-        if (disposed) {
+        if (disposed.load()) {
           return;
         }
         reqRealtime->Wait(tWait);

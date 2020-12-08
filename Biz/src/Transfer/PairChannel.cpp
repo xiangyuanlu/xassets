@@ -14,6 +14,7 @@
 
 using namespace xassets::config;
 using namespace std;
+using defer = std::shared_ptr<void>;
 namespace xassets {
 namespace biz {
 namespace transfer {
@@ -63,11 +64,17 @@ PairChannel::PairChannel(const string &master, const string &slave) {
 }
 
 PairChannel::~PairChannel() {
-  for (auto handle : vcTrdHandle) {
-    pthread_cancel(handle);
+  // for (auto handle : vcTrdHandle) {
+  //   pthread_cancel(handle);
+  // }
+  disposed = true;
+  for (int i = 0; i < 10; i++) {
+    std::this_thread::sleep_for(200ms);
+    if (threadRunning.load() <= 0) {
+      break;
+    }
   }
-
-  std::this_thread::sleep_for(500ms);  // must sleep
+  // std::this_thread::sleep_for(500ms);  // must sleep
 }
 
 int PairChannel::Start() {
@@ -136,9 +143,13 @@ void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
-  pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
-
+  // pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
+  threadRunning++;
+  defer _(nullptr, std::bind([&] { threadRunning--; }));
   for (;;) {
+    if (disposed) {
+      return;
+    }
     if (running <= 0) {
       std::this_thread::sleep_for(10ms);
       continue;
@@ -147,6 +158,9 @@ void PairChannel::recvLoop(int index) {
 
     if (workPortIndex != index) continue;
     if (length <= 0) {
+      if (disposed) {
+        return;
+      }
       if (frmLen >= 5) {
         auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
 
@@ -167,6 +181,9 @@ void PairChannel::recvLoop(int index) {
       continue;
     }
     for (int i = 0; i < length; i++) {
+      if (disposed) {
+        return;
+      }
       frm[frmLen++] = buffer[i];
 
       if (frmLen >= sizeof(frm)) {
@@ -207,10 +224,15 @@ void PairChannel::recvLoop(int index) {
 }
 
 void PairChannel::workLoop() {
-  pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
+  threadRunning++;
+  defer _(nullptr, std::bind([&] { threadRunning--; }));
+  // pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
   for (;;) {
     if (running == 1) {
       while (reqRealtime != nullptr) {
+        if (disposed) {
+          return;
+        }
         int addr = reqRealtime->frm[0];
         if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
           workPortIndex = 1;
@@ -235,11 +257,16 @@ void PairChannel::workLoop() {
             tWait = 200 + ((reqRealtime->frmLen) << 2);
           }
         }
+        if (disposed) {
+          return;
+        }
         serialPorts[workPortIndex]->Write(reqRealtime->frm,
                                           reqRealtime->frmLen);
 
         setReq(reqRealtime->Address(), reqRealtime);
-
+        if (disposed) {
+          return;
+        }
         reqRealtime->Wait(tWait);
         reqRealtime = nullptr;
         cndReq.notify_all();
@@ -248,6 +275,9 @@ void PairChannel::workLoop() {
     }
 
     if (running == 1) {
+      if (disposed) {
+        return;
+      }
       unique_lock<mutex> lk(lstMtx);
 
       if (lstPeriod.empty() == false) {
@@ -261,6 +291,9 @@ void PairChannel::workLoop() {
 
         continue;
       }
+    }
+    if (disposed) {
+      return;
     }
     std::this_thread::sleep_for(5ms);
   }

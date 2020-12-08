@@ -6,6 +6,7 @@
 #include <XAssets/Biz/Transfer/Transaction.h>
 #include <XAssets/Util/SerialPort.h>
 
+#include <atomic>
 #include <condition_variable>
 #include <functional>
 #include <iostream>
@@ -37,7 +38,8 @@ class PairChannel : public Channel {
 
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
-  shared_ptr<Request> QueryAsync(int addr, int cmd, char* args, int len) override;
+  shared_ptr<Request> QueryAsync(int addr, int cmd, char* args,
+                                 int len) override;
   shared_ptr<Response> Set(int addr, int cmd, char* args, int len) override;
   shared_ptr<Request> SetAsync(int addr, int cmd, int reg, int num,
                                const char* buffer, int len) override;
@@ -53,6 +55,7 @@ class PairChannel : public Channel {
   vector<pthread_t> vcTrdHandle;
 
   int running = -1;  //
+  bool disposed = false;
   std::shared_ptr<SerialPort> serialPorts[2];
 
   int portNice[256];
@@ -66,6 +69,8 @@ class PairChannel : public Channel {
   std::mutex lstMtx;
   std::list<weak_ptr<Transaction>> lstPeriod;  // period query
   std::list<weak_ptr<Transaction>> lstFault;   // fault query
+
+  std::atomic<int> threadRunning{0};
 
  private:
   shared_ptr<Request> getReq(int addr);

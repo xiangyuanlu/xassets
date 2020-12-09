@@ -89,13 +89,13 @@ int PairChannel::Start() {
 
 int PairChannel ::Stop() {
   if (running > 0) {
+    running = 0;
     for (int i = 0; i < 2; i++) {
       if (serialPorts[i] != nullptr) {
         serialPorts[i]->Close();
       }
     }
   }
-  running = 0;
   return 0;
 }
 string PairChannel::ID() { return id; }
@@ -139,7 +139,6 @@ void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
-  // pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
   threadRunning++;
   defer _(nullptr, std::bind([&] { threadRunning--; }));
   for (;;) {
@@ -222,7 +221,6 @@ void PairChannel::recvLoop(int index) {
 void PairChannel::workLoop() {
   threadRunning++;
   defer _(nullptr, std::bind([&] { threadRunning--; }));
-  // pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, nullptr);
   for (;;) {
     if (running == 1) {
       while (reqRealtime != nullptr) {

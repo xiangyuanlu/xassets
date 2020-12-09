@@ -43,6 +43,7 @@ class ZigbeeChannel : public Channel {
   shared_ptr<Request> SetAsync(int addr, int cmd, int reg, int num,
                                const char* buffer, int len) override;
 
+  int Ack(int addr, int cmd, char* args, int len);
   shared_ptr<Response> Query(int mod, char* args, int length, int to = 500);
 
   void AddCallback(int index, weak_ptr<Transaction> tran);
@@ -64,6 +65,7 @@ class ZigbeeChannel : public Channel {
   shared_ptr<Request> reqs[MaxStripNum];
   weak_ptr<Transaction> trans[MaxStripNum];
 
+  int workTranIndex = 0;
   std::mutex mtxResp;
   std::condition_variable cvResp;
   std::list<shared_ptr<Response>> lstResp;

@@ -35,4 +35,5 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/Realtime/Realtime.cpp"
 "src/Auth/Auth.cpp"
 "src/System/System.cpp"
+"src/Wireless/Zigbee.cpp"
 )

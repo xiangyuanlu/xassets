@@ -71,6 +71,7 @@ class AssetStrip : public Transaction {
   int Upgrade(int state);
 
   int Invalidate(int mod);
+  int MasterPort();
 
  protected:
   int DO() override;
@@ -78,6 +79,7 @@ class AssetStrip : public Transaction {
 
  private:
   const int BulkNum = 16;
+  const int BulkNumZigbee = 8;
   int index;
   int addr;
   int tryCnt;
@@ -100,6 +102,7 @@ class AssetStrip : public Transaction {
   map<string, shared_ptr<Telemetry>> mpTelemetry;
 
  private:
+  int stripChannelType = 1;  // 1=wire 2=wireless
   StripState state = QueryESN;
   StripState stateNext = QueryESN;
   int resetNum = 0;
@@ -144,6 +147,8 @@ class AssetStrip : public Transaction {
   void QuerySelfStatus();
 
   shared_ptr<Metric> GetEnvMetric(int index);
+
+  int DoUpgrade();
 };
 }  // namespace biz
 }  // namespace xassets

@@ -25,7 +25,10 @@ int FirmwareManager::Reload() {
   if (!file.is_open()) {
     return -1;
   }
-  frameNum = 0;
+  for (int i = 0; i < sizeof(frameNum) / sizeof(frameNum[0]); i++) {
+    frameNum[i] = 0;
+  }
+
   for (int i = 0; i < sizeof(frameIndex) / sizeof(frameIndex[0]); i++) {
     frameIndex[i] = 0;
   }
@@ -38,9 +41,11 @@ int FirmwareManager::Reload() {
 
   if (file.read(buffer, size)) {
     fileSize = size;
-    frameNum = fileSize / FrameSize;
-    if ((fileSize % FrameSize) > 0) {
-      frameNum++;
+    for (int i = 0; i < 10; i++) {
+      frameNum[i] = fileSize / FrameSize[i];
+      if ((fileSize % FrameSize[i]) > 0) {
+        frameNum[i]++;
+      }
     }
 
     return 0;
@@ -71,7 +76,7 @@ std::tuple<int, int, int> FirmwareManager::UpgradeSts() {
     auto strip = AssetsManager::GetInstance().GetStrip(string(esn));
     if (strip != nullptr) {
       // strip->Upgrade(1);
-      total += frameNum;
+      total += frameNum[strip->MasterPort()];
       auto sts = strip->Upgrade(-1);
 
       if (sts < 0) {
@@ -79,7 +84,8 @@ std::tuple<int, int, int> FirmwareManager::UpgradeSts() {
       } else if (sts == 0) {
         okNum++;
       }
-      process += ((sts <= 0) ? frameNum : sts);
+      process +=
+          ((sts <= 0) ? frameNum[strip->MasterPort()] : sts);  // to do ???
     }
   }
   if (process >= total) return {100, okNum, failNum};
@@ -94,18 +100,18 @@ tuple<char*, int> FirmwareManager::GetBegin(int index) {
   tmpBuffer[index][4] = (fileSize >> 16) & 0xff;
   tmpBuffer[index][5] = (fileSize >> 8) & 0xff;
   tmpBuffer[index][6] = (fileSize >> 0) & 0xff;
-  tmpBuffer[index][7] = FrameSize;
+  tmpBuffer[index][7] = FrameSize[index];
 
   frameIndex[index] = 0;
   return {tmpBuffer[index], 8};
 }
 tuple<char*, int> FirmwareManager::GetData(int index) {
-  if (frameIndex[index] >= frameNum) {
+  if (frameIndex[index] >= frameNum[index]) {
     return {nullptr, 0};
   }
-  int fz = FrameSize;
-  if (FrameSize * (frameIndex[index] + 1) > fileSize) {
-    fz = fileSize - (FrameSize * frameIndex[index]);
+  int fz = FrameSize[index];
+  if (FrameSize[index] * (frameIndex[index] + 1) > fileSize) {
+    fz = fileSize - (FrameSize[index] * frameIndex[index]);
   }
   tmpBuffer[index][0] = 5 + fz;
   tmpBuffer[index][1] = 0x02;
@@ -116,7 +122,7 @@ tuple<char*, int> FirmwareManager::GetData(int index) {
   tmpBuffer[index][5] = fz;
 
   for (int i = 0; i < fz; i++) {
-    tmpBuffer[index][6 + i] = buffer[frameIndex[index] * FrameSize + i];
+    tmpBuffer[index][6 + i] = buffer[frameIndex[index] * FrameSize[index] + i];
   }
   frameIndex[index]++;
   return {tmpBuffer[index], 6 + fz};

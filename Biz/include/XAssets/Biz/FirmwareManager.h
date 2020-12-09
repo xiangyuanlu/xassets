@@ -18,8 +18,10 @@ class FirmwareManager {
   char buffer[128 * 1024];
   char tmpBuffer[10][256];
   int fileSize;
-  const int FrameSize = 0xe0;
-  int frameNum = 0;
+  const int FrameSize[10] = {
+      0xe0, 0xe0, 0xe0, 0xe0, 0xe0, 0xe0, 0xe0, 0xe0, 80, 80,
+  };
+  int frameNum[10] = {0};
   int frameIndex[10] = {0};
   char fileType = 0x01;
 

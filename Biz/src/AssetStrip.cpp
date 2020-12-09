@@ -4,6 +4,7 @@
 #include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
+#include <XAssets/Biz/Transfer/ZigbeeChannel.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <XAssets/Util/Base64.h>
@@ -41,7 +42,10 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   }
 
   timeUpdate = std::time(nullptr);
-
+  auto zc = dynamic_pointer_cast<ZigbeeChannel>(channel);
+  if (zc != nullptr) {
+    stripChannelType = 2;
+  }
   auto pInfo = channel->PortInfo();
   auto comName = std::get<0>(pInfo);
   masterPort = std::stoi(comName.substr(3)) - 1;
@@ -416,7 +420,7 @@ json AssetStrip::JsonDetial() {
   json jsBase;
   jsBase["id"] = rid;
   jsBase["name"] = name;
-  jsBase["type"] = 1;  // 1 wired, 2 wireless
+  jsBase["type"] = stripChannelType;  // 1 wired, 2 wireless
   auto port = channel->PortInfo();
   jsBase["primary_port"] = std::get<0>(port);
   jsBase["standby_port"] = std::get<1>(port);
@@ -475,6 +479,12 @@ int AssetStrip::Collection(bool enable) {
         if (pc != nullptr) {
           pc->AddPeriod(
               std::dynamic_pointer_cast<Transaction>(shared_from_this()));
+        } else {
+          auto zc = dynamic_pointer_cast<ZigbeeChannel>(channel);
+          if (zc != nullptr) {
+            zc->AddCallback(this->addr, std::dynamic_pointer_cast<Transaction>(
+                                            shared_from_this()));
+          }
         }
       }
     }
@@ -841,6 +851,8 @@ int AssetStrip::Upgrade(int state) {
   return 0;
 }
 
+int AssetStrip::MasterPort() { return masterPort; }
+
 int AssetStrip::Invalidate(int mod) {
   if (mod == 0) {
     timeInvalid = std::time(nullptr);
@@ -934,65 +946,69 @@ void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
   MetricManager::GetInstance().AddTelemetry(telem);
 }
 
+int AssetStrip::DoUpgrade() {
+  auto& fm = FirmwareManager::GetInstance();
+
+  SPDLOG_DEBUG("{0} upgrade: begin", esn);
+  auto firmFrm = fm.GetBegin(masterPort);
+  auto args = std::get<0>(firmFrm);
+  auto len = std::get<1>(firmFrm);
+  auto resp = channel->Set(addr, 0x41, args, len);
+  if (resp == nullptr) {
+    upgradeSts = -1;
+    return 0;
+  }
+  int frmNum = 1;
+  while (true) {
+    SPDLOG_DEBUG("{0} upgrade: frame[{1}]", esn, frmNum);
+    firmFrm = fm.GetData(masterPort);
+    args = std::get<0>(firmFrm);
+    len = std::get<1>(firmFrm);
+    if (args == nullptr) {
+      break;
+    }
+    resp = channel->Set(addr, 0x41, args, len);
+    if (resp == nullptr) {
+      upgradeSts = -2;
+      break;
+    }
+    upgradeSts = frmNum > 1 ? frmNum - 1 : frmNum;
+
+    frmNum++;
+  }
+  if (upgradeSts < 0) {
+    return 0;
+  }
+
+  SPDLOG_DEBUG("{0}  upgrade: finish", esn);
+  firmFrm = fm.GetFinish(masterPort);
+  args = std::get<0>(firmFrm);
+  len = std::get<1>(firmFrm);
+  resp = channel->Set(addr, 0x41, args, len);
+  if (resp == nullptr) {
+    upgradeSts = -3;
+    return 0;
+  }
+  SPDLOG_DEBUG("{0}  upgrade: active", esn);
+  firmFrm = fm.GetActive(masterPort);
+  args = std::get<0>(firmFrm);
+  len = std::get<1>(firmFrm);
+  resp = channel->Set(addr, 0x41, args, len);
+  if (resp == nullptr) {
+    // upgradeSts = -4;
+    // return 0;
+  }
+  upgradeSts = 0;
+  state = QueryESN;
+  std::this_thread::sleep_for(2000ms);  // smaller??
+  return 0;
+}
+
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
   if (upgradeSts > 0) {
-    auto& fm = FirmwareManager::GetInstance();
-
-    SPDLOG_DEBUG("{0} upgrade: begin", esn);
-    auto firmFrm = fm.GetBegin(masterPort);
-    auto args = std::get<0>(firmFrm);
-    auto len = std::get<1>(firmFrm);
-    auto resp = pc->Set(addr, 0x41, args, len);
-    if (resp == nullptr) {
-      upgradeSts = -1;
-      return 0;
-    }
-    int frmNum = 1;
-    while (true) {
-      SPDLOG_DEBUG("{0} upgrade: frame[{1}]", esn, frmNum);
-      firmFrm = fm.GetData(masterPort);
-      args = std::get<0>(firmFrm);
-      len = std::get<1>(firmFrm);
-      if (args == nullptr) {
-        break;
-      }
-      resp = pc->Set(addr, 0x41, args, len);
-      if (resp == nullptr) {
-        upgradeSts = -2;
-        break;
-      }
-      upgradeSts = frmNum > 1 ? frmNum - 1 : frmNum;
-
-      frmNum++;
-    }
-    if (upgradeSts < 0) {
-      return 0;
-    }
-
-    SPDLOG_DEBUG("{0}  upgrade: finish", esn);
-    firmFrm = fm.GetFinish(masterPort);
-    args = std::get<0>(firmFrm);
-    len = std::get<1>(firmFrm);
-    resp = pc->Set(addr, 0x41, args, len);
-    if (resp == nullptr) {
-      upgradeSts = -3;
-      return 0;
-    }
-    SPDLOG_DEBUG("{0}  upgrade: active", esn);
-    firmFrm = fm.GetActive(masterPort);
-    args = std::get<0>(firmFrm);
-    len = std::get<1>(firmFrm);
-    resp = pc->Set(addr, 0x41, args, len);
-    if (resp == nullptr) {
-      // upgradeSts = -4;
-      // return 0;
-    }
-    upgradeSts = 0;
-    state = QueryESN;
-    std::this_thread::sleep_for(2000ms);  // smaller??
-    return 0;
+    return DoUpgrade();
   }
 
   if (collection != 0) {
@@ -1339,7 +1355,285 @@ int AssetStrip::DO() {
   return rc;
 }
 
-int AssetStrip::DO(std::shared_ptr<Response> resp) { return 0; }
+int AssetStrip::DO(std::shared_ptr<Response> resp) {
+  auto zc = dynamic_pointer_cast<ZigbeeChannel>(channel);
+  char buffer[128];
+  if (zc == nullptr) return 0;
+  if (resp == nullptr) {
+    if (upgradeSts > 0) {
+      return DoUpgrade();
+    }
+    switch (state) {
+      case QueryESN: {  // query esn
+
+        auto resp = zc->Query(addr, ModbusReadBytes, 0x200, 10);
+        if (resp != nullptr) {
+          timeout = 0;
+          esn = resp->GetCString();
+          if (resetNum == 0) {
+            state = QueryRID;
+          } else {
+            state = QueryInfo;
+          }
+
+        } else {
+          timeout++;
+        }
+      } break;
+      case QueryRID: {
+        auto resp = zc->Query(addr, ModbusReadBytes, 0x250, 10);
+        if (resp != nullptr) {
+          timeout = 0;
+          auto trid = resp->GetCString();
+
+          if (esn == trid) {
+            rid = "PMS" + trid.substr(7);
+          } else {
+            rid = trid;
+          }
+
+          state = QueryInfo;
+        } else {
+          timeout++;
+        }
+        break;
+      }
+      case QueryInfo: {  // query ,u ,version
+
+        auto resp = zc->Query(addr, ModbusReadBytes, 0x00, 10);
+        if (resp != nullptr) {
+          timeout = 0;
+
+          UNum = resp->GetUint16(3);
+          if (UNum > 64) {
+            UNum = 64;
+          }
+          for (int i = 0; i < UNum; i++) {
+            if (etags[i] == nullptr) {
+              etags[i] = make_shared<ETag>(esn, cid, i);
+            } else {
+              etags[i]->Update(esn);
+            }
+          }
+
+          auto verNum = resp->GetUint16(4);
+          switch (verNum >> 8) {
+            case 0x3c:
+              version = "4.6." + to_string(verNum & 0xff);
+              break;
+            case 48:
+              version = "4.8." + to_string(verNum & 0xff);
+              break;
+            case 46:
+              version = "4.6." + to_string(verNum & 0xff);
+              break;
+            case 51:
+              version = "5.1." + to_string(verNum & 0xff);
+              break;
+          }
+
+          auto insV = resp->GetUint16(9);
+
+          if (insV == 0xeeee) {
+            insMod = "U";
+          } else if (insV == 0x1111) {
+            insMod = "L";
+          } else {
+            insMod = "";
+          }
+          SPDLOG_DEBUG(
+              "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
+              channel->ID(), addr, esn, version, UNum, insMod);
+
+          state = QuerySelfCheck;
+
+          ConfigStrip::GetInstance().UpdateStrip(index, esn, insMod, version);
+        } else {
+          timeout++;
+        }
+      } break;
+      case QuerySelfCheck: {
+        auto resp = zc->Query(addr, 02, 0x140, 8);
+        if (resp != nullptr) {
+          timeout = 0;
+          self_status = "";
+          for (int index = 0; index < 8; index++) {
+            if (resp->GetBit(index)) {
+              if (self_status.size() == 0) {
+                self_status += "告警";
+              }
+              self_status += index == 0 ? ",通信异常" : "";
+              self_status += index == 1 ? ",U位不匹配" : "";
+              self_status += index == 2 ? ",温度异常" : "";
+              self_status += index == 3 ? ",EIC异常" : "";
+            }
+          }
+          if (self_status.size() == 0) {
+            self_status = "正常";
+          }
+          state = QueryUStatus;
+        } else {
+          timeout++;
+        }
+
+        break;
+      }
+      case QueryUStatus: {
+        int leftNum = UNum;
+        int index = 0;
+        while (leftNum > 0) {
+          int qNum = BulkNumZigbee;
+          if (qNum > leftNum) {
+            qNum = leftNum;
+          }
+
+          if (version.find("5.1") == 0) {
+            auto resp = zc->Query(addr, 4, 0x2000 + index * 5 * BulkNumZigbee,
+                                  qNum * 5);
+            if (resp != nullptr) {
+              timeout = 0;
+              for (int i = 0; i < qNum; i++) {
+                auto tag = etags[index * BulkNumZigbee + i];
+                if (tag != nullptr) {
+                  tag->Update(
+                      resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
+                      resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
+                      resp->GetUint16(4 + i * 5));
+                }
+              }
+            } else {
+              timeout++;
+            }
+          }
+
+          leftNum -= qNum;
+          index++;
+        }
+        state = QueryULed;
+
+      } break;
+      case QueryULed: {
+        int QueryBlock = 24;
+        int leftNum = UNum;
+        int index = 0;
+        while (leftNum > 0) {
+          int qNum = QueryBlock;
+          if (qNum > leftNum) {
+            qNum = leftNum;
+          }
+          auto resp = zc->Query(addr, 3, 0x100 + index * QueryBlock, qNum);
+          if (resp != nullptr) {
+            timeout = 0;
+            for (int i = 0; i < qNum; i++) {
+              auto tag = etags[i + index * QueryBlock];
+              if (tag != nullptr) {
+                tag->Update(resp->GetUint16(i) & 0xff);
+              }
+            }
+
+          } else {
+            timeout++;
+          }
+          leftNum -= qNum;
+          index++;
+        }
+
+        state = CheckUChange;
+        if (version.find("5.1") == 0) {
+          state = QueryCabInfo;
+        }
+
+        break;
+      }
+      case QueryCabInfo: {
+        int leftNum = UNum;
+        int index = 0;
+        while (leftNum > 0) {
+          int qNum = BulkNumZigbee;
+          if (qNum > leftNum) {
+            qNum = leftNum;
+          }
+
+          auto resp =
+              zc->Query(addr, 3, 0x300 + index * 5 * BulkNumZigbee, qNum * 5);
+          if (resp != nullptr) {
+            timeout = 0;
+            for (int i = 0; i < qNum; i++) {
+              auto tag = etags[index * BulkNumZigbee + i];
+              if (tag != nullptr) {
+                tag->UpdateCabInfo(
+                    resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
+                    resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
+                    resp->GetUint16(4 + i * 5));
+              }
+            }
+          } else {
+            timeout++;
+          }
+
+          leftNum -= qNum;
+          index++;
+        }
+        state = QueryLedTac;
+        break;
+      }
+      case QueryLedTac: {
+        auto resp = channel->Query(addr, 0x03, 0x280, 2);
+        if (resp != nullptr) {
+          timeout = 0;
+          string temp = resp->Dump();
+          while (temp.find(' ') != -1) {
+            temp.erase(temp.find(' '), 1);
+          }
+          led_tac = temp.substr(6, 8);
+          state = CheckUChange;
+          resetNum++;
+        } else {
+          timeout++;
+        }
+      } break;
+    }
+  } else {
+    resp->GetBytes(0, buffer, 4);
+
+    switch (buffer[1]) {
+      case 0x20: {
+        buffer[0] = 0;
+        zc->Ack(addr, 0x20, buffer, 1);
+        int dataLen = buffer[2];
+        resp->GetBytes(3, buffer, dataLen);
+        int tagBlk = 12;
+        int tagNum = dataLen / tagBlk;
+        for (int i = 0; i < tagNum; i++) {
+          int tagIndex = buffer[i * tagBlk + 0] - 1;
+          if (tagIndex >= 0 && tagIndex < 64) {
+            uint16_t idA = ((uint16_t)buffer[i * tagBlk + 2] << 8) |
+                           (buffer[i * tagBlk + 1]);
+            uint16_t idB = ((uint16_t)buffer[i * tagBlk + 4] << 8) |
+                           (buffer[i * tagBlk + 3]);
+            uint16_t idC = ((uint16_t)buffer[i * tagBlk + 6] << 8) |
+                           (buffer[i * tagBlk + 5]);
+            uint16_t idD = ((uint16_t)buffer[i * tagBlk + 8] << 8) |
+                           (buffer[i * tagBlk + 7]);
+            etags[tagIndex]->Update(idA, idB, idC, idD,
+                                    ((uint16_t)buffer[i * tagBlk + 9] << 8) |
+                                        buffer[i * tagBlk + 10]);
+
+            etags[tagIndex]->Update(buffer[i * tagBlk + 11]);
+          }
+        }
+      }
+
+      break;
+      case 0x21:
+        buffer[0] = 0;
+        zc->Ack(addr, 0x21, buffer, 1);
+        break;
+    }
+  }
+
+  return 0;
+}
 
 void AssetStrip::QuerySelfStatus() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);

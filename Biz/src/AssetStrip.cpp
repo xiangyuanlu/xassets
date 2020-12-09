@@ -625,11 +625,14 @@ int AssetStrip::ReadLedTac() {
   if (resp == nullptr) {
     return -2;
   }
-  string temp = resp->Dump();
-  while (temp.find(' ') != -1) {
-    temp.erase(temp.find(' '), 1);
+  char temp[4] = {0};
+  resp->GetBytes(3, temp, 4);
+  std::stringstream ss;
+  ss << std::setfill('0') << std::hex;
+  for (int i = 0; i < 4; i++) {
+    ss << std::setw(2) << static_cast<unsigned>((unsigned char)temp[i]);
   }
-  led_tac = temp.substr(6, 8);
+  led_tac = ss.str();
 }
 
 int AssetStrip::SetLedTac(const string& info) {
@@ -1252,11 +1255,14 @@ int AssetStrip::DO() {
       auto resp = channel->Query(addr, 0x03, 0x280, 2);
       if (resp != nullptr) {
         timeout = 0;
-        string temp = resp->Dump();
-        while (temp.find(' ') != -1) {
-          temp.erase(temp.find(' '), 1);
+        char temp[4] = {0};
+        resp->GetBytes(3, temp, 4);
+        std::stringstream ss;
+        ss << std::setfill('0') << std::hex;
+        for (int i = 0; i < 4; i++) {
+          ss << std::setw(2) << static_cast<unsigned>((unsigned char)temp[i]);
         }
-        led_tac = temp.substr(6, 8);
+        led_tac = ss.str();
         state = CheckUChange;
         resetNum++;
       } else {

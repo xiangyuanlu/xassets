@@ -18,7 +18,7 @@ namespace biz {
 namespace transfer {
 
 enum ZigbeeState {
-  IDLE,
+  IDLE = 0,
   ZigbeeParam,
   ZigbeeSearch,
   ZigbeeWork,
@@ -47,6 +47,8 @@ class ZigbeeChannel : public Channel {
   shared_ptr<Response> Query(int mod, char* args, int length, int to = 500);
 
   void AddCallback(int index, weak_ptr<Transaction> tran);
+
+  int SwitchMode(int mode);
 
  private:
   int running = -1;

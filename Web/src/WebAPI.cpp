@@ -8,6 +8,7 @@
 #include <XAssets/Web/StripManager/StripManager.h>
 #include <XAssets/Web/System/System.h>
 #include <XAssets/Web/WebAPI.h>
+#include <XAssets/Web/Wireless/Zigbee.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <thread>
@@ -51,6 +52,7 @@ WebAPI::WebAPI() {
   InitHttpSystem(server);
   InitHttpOrderTest(server);
   InitHttpCOMTest(server);
+  InitHttpZigbee(server);
   if (server->listen(confGbl.GetWebIP(), confGbl.GetWebPort())) {
     std::thread trdHttp([&] { server->run(); });
     trdHttp.detach();

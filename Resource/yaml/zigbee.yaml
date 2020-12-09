@@ -11,3 +11,17 @@ dev_info:
   retry_num: 30
   retry_interval: 10
   serial_rate: 115200
+
+dev_info2:
+  name: "Xbrother"
+  password: "88888"
+  mode: 0 # 0-terminal 1-router
+  channel: 11 #[11-26]
+  panid: 2 #0x0002
+  addr: 65281 #0xff01
+  power_level: 3 # 0x00： -32dBm、 0x01： -20.5dBm、 0x02： -9dBm、 0x03： +2.5dBm
+  retry_num: 30
+  retry_interval: 10
+  serial_rate: 115200
+
+common:

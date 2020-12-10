@@ -111,39 +111,39 @@ void setRetParam(response& res, int err) {
 }
 
 void handleOrderStart(request& req, response& res) {
-    json js;
-    string pPort, sPort, w_channel;
-    getPortParam(req, pPort, sPort, w_channel);
-    if (pPort == "" && w_channel == "") {
-        setRetParam(res, 99);
-        return;
-    }
+  json js;
+  string pPort, sPort, w_channel;
+  getPortParam(req, pPort, sPort, w_channel);
+  if (pPort == "" && w_channel == "") {
+    setRetParam(res, 99);
+    return;
+  }
 
-    if (pPort != "") {//有线指令测试启动
-        int iRet = StripTest::GetInstance().Start(pPort, sPort);
-        if (iRet == -1) {
-            js["error_code"] = "-1";
-            js["error_msg"] = "串口正在采集，需要停止采集后测试。";
-            res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
-            return;
-        }
-        if (iRet == -2) {
-            js["error_code"] = "-2";
-            js["error_msg"] = "端口配对有误，无法组成主备端口";
-            res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
-            return;
-        }
-        if (iRet == -3) {
-            js["error_code"] = "-3";
-            js["error_msg"] = "已启动其他测试端口";
-            res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
-            return;
-        }
-
-    } else {
-
-    }
-    setRetParam(res, 0);
+  int iRet;
+  if (pPort != "") {//有线指令测试启动
+    iRet = StripTest::GetInstance().Start(pPort, sPort);
+  } else {
+    iRet = StripTest::GetInstance().Start(w_channel, "");
+  }
+  if (iRet == -1) {
+    js["error_code"] = "-1";
+    js["error_msg"] = "串口正在采集，需要停止采集后测试。";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+    return;
+  }
+  if (iRet == -2) {
+    js["error_code"] = "-2";
+    js["error_msg"] = "端口配对有误，无法组成主备端口";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+    return;
+  }
+  if (iRet == -3) {
+    js["error_code"] = "-3";
+    js["error_msg"] = "已启动其他测试端口";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+    return;
+  }
+  setRetParam(res, 0);
 }
 
 void handleOrderStop(request& req, response& res) {
@@ -593,6 +593,32 @@ void handleOrderTagInfo(request& req, response& res) {
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
+void handleOrderDebug(request& req, response& res) {
+  json js;
+  string pPort, sPort, w_channel;
+  getPortParam(req, pPort, sPort, w_channel);
+  if (w_channel == "") {
+    setRetParam(res, 99);
+    return;
+  }
+
+  int addr = getIntParam(req, "addr");
+  int action = getIntParam(req, "action");
+  //check param
+  if (addr <=0 || addr > 254) {
+    setRetParam(res, 99);
+    return;
+  }
+  int iRet = StripTest::GetInstance().SetDebug(w_channel, addr, action);
+  if (iRet < 0) {
+    setRetParam(res, iRet);
+    return;
+  }
+  js["error_code"] = "00";
+  js["error_msg"] = "Okay";
+  res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
     server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
@@ -608,4 +634,5 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr);
     server->set_http_handler<GET, PUT, POST>("/api/v1/order/s_info", handleOrderStripInfo);
     server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo);
+    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderDebug);
 }

@@ -57,6 +57,8 @@ public:
 
   int SetUserTag(const string& master, const string& slave, int addr, int u_pos, string& info);
 
+  int SetDebug(const string& master, int addr, int action);
+
 private:
   shared_ptr<transfer::Channel> channel;
   string port1;

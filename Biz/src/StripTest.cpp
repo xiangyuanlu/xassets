@@ -69,7 +69,7 @@ void StripTest::handleTimeOut() {
       port2 = "";
       break;
     }
-    CTime::msleep(1000);
+    CTime::msleep(500);
   }
 }
 
@@ -627,5 +627,26 @@ int StripTest::SetUserTag(const string& master, const string& slave, int addr, i
   }
   return 0;
 }
+
+int StripTest::SetDebug(const string& master,  int addr, int action) {
+  if (!CheckPort(master, "")) return -1;
+
+  char buf[4] = {0};
+  buf[0] = 0x00;
+  buf[1] = 0x0F;
+  buf[2] = (action >> 8) & 0xff;
+  buf[3] = (action >> 0) & 0xff;
+  auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(buf), 4);
+  if (req == nullptr) {
+    return -1;
+  }
+  auto resp = req->Wait(500);
+  if (resp == nullptr) {
+    return -2;
+  }
+
+  return 0;
+}
+
 }  // namespace biz
 }  // namespace xassets

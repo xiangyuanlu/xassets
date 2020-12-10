@@ -326,7 +326,12 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
       }
     }
     if (channel == nullptr) {
-      channel = make_shared<PairChannel>(com1, com2);
+      if (com1 == "COM9" || com1 == "COM10") {
+        channel = make_shared<ZigbeeChannel>(com1);
+      } else {
+        channel = make_shared<PairChannel>(com1, com2);
+      }
+
       channel->Start();
       std::this_thread::sleep_for(200ms);
     }

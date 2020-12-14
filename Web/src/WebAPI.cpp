@@ -7,6 +7,7 @@
 #include <XAssets/Web/Realtime/Realtime.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 #include <XAssets/Web/System/System.h>
+#include <XAssets/Web/Tencent/Tencent.h>
 #include <XAssets/Web/WebAPI.h>
 #include <XAssets/Web/Wireless/Zigbee.h>
 
@@ -53,6 +54,8 @@ WebAPI::WebAPI() {
   InitHttpOrderTest(server);
   InitHttpCOMTest(server);
   InitHttpZigbee(server);
+  InitTencentSDK(server);
+
   if (server->listen(confGbl.GetWebIP(), confGbl.GetWebPort())) {
     std::thread trdHttp([&] { server->run(); });
     trdHttp.detach();

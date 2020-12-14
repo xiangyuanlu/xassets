@@ -36,4 +36,5 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/Auth/Auth.cpp"
 "src/System/System.cpp"
 "src/Wireless/Zigbee.cpp"
+"src/Tencent/Tencent.cpp"
 )

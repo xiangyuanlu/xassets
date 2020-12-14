@@ -1,0 +1,25 @@
+#include <XAssets/Web/Tencent/Tencent.h>
+
+#include <cinatra/nlohmann_json.hpp>
+
+using namespace nlohmann;
+
+void handleU(request &req, response &res) {
+  json jsResp;
+
+  jsResp["err_code"] = 0;
+
+  if (req.get_method() == method_name(GET)) {
+    auto action = req.get_query_value("action");
+    if (action == "get_status") {
+    }
+    res.set_status_and_content(status_type::ok, jsResp.dump(),
+                               req_content_type::json);
+  } else if (req.get_method() == method_name(POST)) {
+    res.set_status_and_content(status_type::ok, jsResp.dump(),
+                               req_content_type::json);
+  }
+}
+void InitTencentSDK(std::shared_ptr<cinatra::http_server> server) {
+  server->set_http_handler<GET, POST>("/u", handleU);
+}

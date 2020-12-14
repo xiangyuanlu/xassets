@@ -11,7 +11,11 @@ Mqtt:
   - { ip: "", port: "", name: "", id: "" }
   - { ip: "", port: "", name: "", id: "" }
 Http:
-  - { user: admin, psw: 123456 }
+  - {
+      user: admin,
+      psw: "xbrother@123",
+      apikey: "1a32c0430b5964dbe35481d0b5f12061",
+    }
 
 SDK:
   - { ip: "192.168.2.75", port: "6700" }

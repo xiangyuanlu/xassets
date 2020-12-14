@@ -10,16 +10,24 @@ class ConfigZigbee : public Config {
   static ConfigZigbee& GetInstance();
 
  public:
-  string GetDevName();
-  string GetDevPwd();
-  int GetZigbeeMode();
-  int GetZigbeeChannel();
-  int GetZigbeePanID();
-  int GetZigbeeAddr();
-  int GetPowerLevel();
-  int GetTryNum();
-  int GetTryInterval();
-  int GetSerialRate();
+  string GetDevName(const string& portName);
+  string GetDevPwd(const string& portName);
+  int GetZigbeeMode(const string& portName);
+  int GetZigbeeChannel(const string& portName);
+  int GetZigbeePanID(const string& portName);
+  int GetZigbeeAddr(const string& portName);
+  int GetPowerLevel(const string& portName);
+  int GetTryNum(const string& portName);
+  int GetTryInterval(const string& portName);
+  int GetSerialRate(const string& portName);
+
+  int GetRemotePower(const string& portName);
+  int GetRemoteHeartbeat(const string& portName);
+  int GetRemoteTryNum(const string& portName);
+  int GetRemoteCollectCycle(const string& portName);
+  int GetRemoteTempThres(const string& portName);
+  int GetRemoteHumiThres(const string& portName);
+  int GetRemoteInsMod(const string& portName);
 
  private:
   ConfigZigbee();

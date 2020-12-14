@@ -1,6 +1,6 @@
 version: 1.0
 
-dev_info:
+COM9:
   name: "Xbrother"
   password: "88888"
   mode: 0 # 0-terminal 1-router
@@ -12,7 +12,17 @@ dev_info:
   retry_interval: 10
   serial_rate: 115200
 
-dev_info2:
+  remote:
+    power_level: 3
+    heart_interval: 60 #min
+    retry_num: 3
+    collect_cycle: 5
+    temp_threshold: 1
+    humi_threshold: 1
+    install_mode: 1
+    auto_time: 30
+
+COM10:
   name: "Xbrother"
   password: "88888"
   mode: 0 # 0-terminal 1-router
@@ -24,4 +34,13 @@ dev_info2:
   retry_interval: 10
   serial_rate: 115200
 
+  remote:
+    power_level: 3
+    heart_interval: 60 #min
+    retry_num: 3
+    collect_cycle: 5
+    temp_threshold: 1
+    humi_threshold: 1
+    install_mode: 1
+    auto_time: 30
 common:

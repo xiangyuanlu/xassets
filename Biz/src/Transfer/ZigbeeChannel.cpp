@@ -378,7 +378,7 @@ void ZigbeeChannel::workLoop() {
         resp->GetBytes(4, argsDev, 65);
         memcpy((char*)(args) + 3, argsDev, 65);
 
-        string devName = cfgZig.GetDevName();
+        string devName = cfgZig.GetDevName(portName);
         for (int i = 0; i < 16; i++) {
           if (i < devName.length()) {
             args[3 + i] = devName[i];
@@ -387,23 +387,23 @@ void ZigbeeChannel::workLoop() {
           }
         }
 
-        args[3 + 32] = cfgZig.GetZigbeeMode();
-        args[3 + 33] = cfgZig.GetZigbeeChannel();
+        args[3 + 32] = cfgZig.GetZigbeeMode(portName);
+        args[3 + 33] = cfgZig.GetZigbeeChannel(portName);
 
-        auto panID = cfgZig.GetZigbeePanID();
+        auto panID = cfgZig.GetZigbeePanID(portName);
         args[3 + 34] = (panID >> 8) & 0xff;
         args[3 + 35] = (panID >> 0) & 0xff;
-        auto addr = cfgZig.GetZigbeeAddr();
+        auto addr = cfgZig.GetZigbeeAddr(portName);
         args[3 + 36] = (addr >> 8) & 0xff;
         args[3 + 37] = (addr >> 0) & 0xff;
         args[3 + 46] = 0x20;  // dst addr
         args[3 + 47] = 0x02;
-        args[3 + 57] = cfgZig.GetPowerLevel();
-        args[3 + 58] = cfgZig.GetTryNum();
-        args[3 + 59] = cfgZig.GetTryInterval();
+        args[3 + 57] = cfgZig.GetPowerLevel(portName);
+        args[3 + 58] = cfgZig.GetTryNum(portName);
+        args[3 + 59] = cfgZig.GetTryInterval(portName);
 
         int baudList[] = {2400, 4800, 9600, 19200, 38400, 57600, 115200};
-        int baudrate = cfgZig.GetSerialRate();
+        int baudrate = cfgZig.GetSerialRate(portName);
         int baudMod = 7;
         for (int i = 0; i < 7; i++) {
           if (baudrate == baudList[i]) {
@@ -546,7 +546,7 @@ void ZigbeeChannel::workLoop() {
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName, "set remote param");
           args[0] = 0xd6;
-          string devName = cfgZig.GetDevName();
+          string devName = cfgZig.GetDevName(portName);
           for (int i = 0; i < 16; i++) {
             if (i < devName.length()) {
               args[3 + i] = devName[i];
@@ -554,23 +554,23 @@ void ZigbeeChannel::workLoop() {
               args[3 + i] = 0;
             }
           }
-          args[3 + 32] = cfgZig.GetZigbeeMode();
-          args[3 + 33] = cfgZig.GetZigbeeChannel();
+          args[3 + 32] = cfgZig.GetZigbeeMode(portName);
+          args[3 + 33] = cfgZig.GetZigbeeChannel(portName);
 
-          auto panID = cfgZig.GetZigbeePanID();
+          auto panID = cfgZig.GetZigbeePanID(portName);
           args[3 + 34] = (panID >> 8) & 0xff;
           args[3 + 35] = (panID >> 0) & 0xff;
           auto addr = nextZigbeeAddr;
           args[3 + 36] = (addr >> 8) & 0xff;
           args[3 + 37] = (addr >> 0) & 0xff;
 
-          addr = cfgZig.GetZigbeeAddr();
+          addr = cfgZig.GetZigbeeAddr(portName);
           args[3 + 46] = (addr >> 8) & 0xff;  // dst addr
           args[3 + 47] = (addr >> 0) & 0xff;
 
-          args[3 + 57] = cfgZig.GetPowerLevel();
-          args[3 + 58] = cfgZig.GetTryNum();
-          args[3 + 59] = cfgZig.GetTryInterval();
+          args[3 + 57] = cfgZig.GetPowerLevel(portName);
+          args[3 + 58] = cfgZig.GetTryNum(portName);
+          args[3 + 59] = cfgZig.GetTryInterval(portName);
 
           args[3 + 60] = 7;  // 115200
           args[3 + 61] = 8;
@@ -603,7 +603,8 @@ void ZigbeeChannel::workLoop() {
           SPDLOG_INFO("auto search:{0}-{1}", portName,
                       "switch to work channel");
           args[0] = 0xd1;
-          args[1] = cfgZig.GetZigbeeChannel();  // switch to work channel
+          args[1] =
+              cfgZig.GetZigbeeChannel(portName);  // switch to work channel
 
           resp = Query(1, args, 2);
 
@@ -655,7 +656,8 @@ void ZigbeeChannel::workLoop() {
           SPDLOG_INFO("auto search:{0}-{1}", portName,
                       "switch to work channel");
           args[0] = 0xd1;
-          args[1] = cfgZig.GetZigbeeChannel();  // switch to work channel
+          args[1] =
+              cfgZig.GetZigbeeChannel(portName);  // switch to work channel
 
           auto resp = Query(1, args, 2);
 

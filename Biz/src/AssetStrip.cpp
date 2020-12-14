@@ -478,6 +478,37 @@ json AssetStrip::JsonDetial() {
   return js;
 }
 
+json AssetStrip::JsonTh(int i) {
+  json js;
+  js["u_id"] = rid;
+
+  int noCount = 0;
+  int errCount = 0;
+  for (int j = 0; j < 3; j++) {
+    int index = 3 * i + j;
+    json u;
+    if (envVal[index] == 0x7fff) {
+      u["error_code"] = -120;//未配置温湿度模块
+      noCount++;
+    } else if (envVal[index] == 0x7fee){
+      errCount++;
+      u["error_code"] = -121;//温湿度模块异常或掉线
+    } else {
+      u["error_code"] = 0;
+      u["t"] = envVal[index] * 0.01f;
+      u["h"] = envVal[index + 6] * 0.01f;
+    }
+    if (j == 0) js["u_top"] = u;
+    if (j == 1) js["u_mid"] = u;
+    if (j == 2) js["u_bot"] = u;
+  }
+
+  js["error_code"] = 0;
+  if (noCount == 3) js["error_code"] = -120;
+  if (errCount == 3) js["error_code"] = -121;
+  return js;
+}
+
 string AssetStrip::ESN() { return esn; }
 string AssetStrip::RID() { return rid; }
 string AssetStrip::ChannelID() {
@@ -604,6 +635,9 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
   }
 
   name = nPrefix + to_string(addr);
+  if (mpTelemetry[cid] != nullptr) {
+    mpTelemetry[cid]->SetName(name);
+  }
   tryCnt = retry;
   ConfigStrip::GetInstance().UpdateStrip(addr, name, tryCnt);
 

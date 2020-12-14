@@ -314,15 +314,15 @@ void handleOrderLED(request& req, response& res) {
     getPortParam(req, pPort, sPort, w_channel);
     int addr = getIntParam(req, "addr");
     int u_pos = getIntParam(req, "u_pos");
-    string blue = getStringParam(req, "blue");
-    string red = getStringParam(req, "red");
+    int blue = getIntParam(req, "blue");
+    int red = getIntParam(req, "red");
     if ((pPort == "" && w_channel == "") || addr <= 0) {
         setRetParam(res, 99);
         return;
     }
-    string status = "00" + red + blue;
+
     char buf[2] = {0};
-    UtilString::StringToHexIntArray(status, buf, 2);
+    buf[1] = (red << 4) | blue;
     int iRet = StripTest::GetInstance().SetLed(pPort, sPort, addr, u_pos, buf);
     if (iRet < 0) {
         setRetParam(res, iRet);

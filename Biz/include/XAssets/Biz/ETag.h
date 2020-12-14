@@ -24,6 +24,7 @@ class ETag {
 
  public:
   json ToJson();
+  json ToTXJson();
   void Update(std::string esnTxt);
   void Update();
   void Update(uint16_t ledSts);

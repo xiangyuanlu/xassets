@@ -102,6 +102,18 @@ shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& esn) {
   return strip;
 }
 
+json AssetsManager::ToTxJson() {
+  std::unique_lock<mutex> lk(mtxStrip);
+
+  json js;
+  js["err_code"] = 0;
+  json jsData;
+  for (auto itm : mapStripID) {
+    jsData.push_back(itm.second->ToTXJson());
+  }
+  js["data"] = jsData;
+  return js;
+}
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {
   vector<shared_ptr<AssetStrip>> vectStrip;
   std::unique_lock<mutex> lk(mtxStrip);

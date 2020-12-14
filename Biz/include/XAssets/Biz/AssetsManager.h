@@ -2,6 +2,7 @@
 
 #include <XAssets/Biz/Transfer/Channel.h>
 
+#include <cinatra/nlohmann_json.hpp>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -11,6 +12,7 @@
 
 using namespace xassets::biz::transfer;
 using namespace std;
+using json = nlohmann::json;
 namespace xassets {
 namespace biz {
 
@@ -45,6 +47,8 @@ class AssetsManager {
   bool DelPairChannel(const string& com1, const string& com2);
 
   int Invalidate(int mod);
+
+  json ToTxJson();
 
  private:
   mutex mtxChannel;

@@ -414,6 +414,22 @@ json AssetStrip::ToJson() {
   return j;
 }
 
+json AssetStrip::ToTXJson() {
+  json j;
+
+  j["u_id"] = rid;
+  j["u_count"] = UNum;
+  j["u_power"] = 0;
+
+  json jtags;
+
+  for (int i = 0; i < UNum; i++) {
+    jtags.push_back(etags[i]->ToTXJson());
+  }
+  j["u_status"] = jtags;
+  return j;
+}
+
 json AssetStrip::JsonDetial() {
   json js;
 

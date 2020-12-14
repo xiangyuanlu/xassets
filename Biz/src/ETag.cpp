@@ -181,9 +181,9 @@ ETag::ETag(string esn, string pid, int idx)
             prevTime[9] = timeInvalid;
           }
           if (tagLen <= 0) {
-              return make_shared<Metric>("");
+            return make_shared<Metric>("");
           } else {
-              return make_shared<Metric>(to_string(tagLen));
+            return make_shared<Metric>(to_string(tagLen));
           }
         }
 
@@ -255,6 +255,15 @@ json ETag::ToJson() {
   std::stringstream ss;
   ss << std::put_time(std::localtime(&updateTime), "%H:%M:%S");
   js["time"] = ss.str();
+  return js;
+}
+
+json ETag::ToTXJson() {
+  json js;
+  js["index"] = index + 1;
+  js["status"] = 0;
+  js["tag"] = "tag1122";
+
   return js;
 }
 

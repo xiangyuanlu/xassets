@@ -45,6 +45,7 @@ class AssetStrip : public Transaction {
 
  public:
   json ToJson();
+  json ToTXJson();
   json JsonDetial();
 
   vector<shared_ptr<ETag>> GetTags();

@@ -11,7 +11,7 @@ const string ETag::UStatus[] = {
 };
 ETag::ETag() { dummy = true; }
 ETag::ETag(string esn, string pid, int idx)
-    : stripESN(esn), parentID(pid), index(idx) {
+    : stripESN(esn), parentID(pid), index(idx), tagLen(-1) {
   cid = pid + "_" + std::to_string(idx + 1);
 
   AddTelemetry(
@@ -249,7 +249,7 @@ json ETag::ToJson() {
   js["id"] = tID;
   js["u_pos"] = uNum < 0 ? 1 : uNum;
   js["bus_status"] =
-      uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "-";
+      uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "--";
   js["red"] = (ledSts >> 4) & 0x0f;
   js["blue"] = (ledSts >> 0) & 0x0f;
   std::stringstream ss;

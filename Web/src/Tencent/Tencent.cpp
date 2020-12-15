@@ -18,10 +18,17 @@ void handleU(request &req, response &res) {
       res.set_status_and_content(status_type::ok, js.dump(),
                                  req_content_type::json);
     } else {
+      int index = 0;
+      if (action == "get_th_ex") index = 1;
+      json jsList;
+      auto strips = AssetsManager::GetInstance().GetStrips(0, "");
+      for (auto s : strips) {
+        jsList.push_back(s->JsonTh(index));
+      }
+      jsResp["data"] = jsList;
       res.set_status_and_content(status_type::ok, jsResp.dump(),
                                  req_content_type::json);
     }
-
   } else if (req.get_method() == method_name(POST)) {
     res.set_status_and_content(status_type::ok, jsResp.dump(),
                                req_content_type::json);

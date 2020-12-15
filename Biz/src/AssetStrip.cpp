@@ -184,7 +184,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     } else if (collection != 0) {
       nValue = 0x801e;  // stop sample
     } else {
-      nValue = addr;
+      nValue = this->addr;
     }
 
     if (std::abs(timeInvalid - prevTime[15]) > ValuePushMax ||

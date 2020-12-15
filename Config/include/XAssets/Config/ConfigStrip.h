@@ -21,7 +21,7 @@ class ConfigStrip : public Config {
   string StringPair(int index);
   int AddStrip(int addr, string name, string ver, string pair);
   int UpdateStrip(int index, string esn, string insMd, string version);
-  int UpdateStrip(int index, string name, int tryCnt);
+  int UpdateStrip(int index, string name, string insMd, int tryCnt);
   int DeleteStrip(int index);
 
  private:

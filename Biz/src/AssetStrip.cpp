@@ -637,9 +637,9 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
   name = nPrefix + to_string(addr);
   if (mpTelemetry[cid] != nullptr) {
     mpTelemetry[cid]->SetName(name);
+    MetricManager::GetInstance().AddTelemetry(mpTelemetry[cid]);
   }
   tryCnt = retry;
-  ConfigStrip::GetInstance().UpdateStrip(addr, name, tryCnt);
 
   char args[4] = {0};
   args[0] = 0x00;
@@ -662,7 +662,7 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
   if (res->OK()) {
     insMod = insMOd ? "L" : "U";
   }
-
+  ConfigStrip::GetInstance().UpdateStrip(index, name, insMod, tryCnt);
   return 0;
 }
 

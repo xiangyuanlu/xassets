@@ -35,7 +35,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   bool regOK = false;
   string token;
 
-  char buffer[256 * 1024];
+  char buffer[512 * 1024];
 
   bool sendAllTele;
 

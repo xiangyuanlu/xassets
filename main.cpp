@@ -11,6 +11,7 @@
 #include <getopt.h>
 #include <gflags/gflags.h>
 #include <linux/input.h>
+#include <linux/watchdog.h>
 #include <spdlog/spdlog.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,6 +51,7 @@ DEFINE_bool(git, false, "show git version");
 DEFINE_bool(sn, false, "show SN info");
 DEFINE_bool(mac, false, "show MAC info");
 DEFINE_int32(wait, 0, "wait for xx millisecond");
+DEFINE_bool(watchdog, false, "wathdog mode");
 
 void recovery() {
   struct input_event ev;
@@ -91,6 +93,142 @@ void recovery() {
   }
 }
 
+int watchdog() {
+  // file lock
+  const char* lockName = "/var/lock/watchdog.lock";
+  lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  if (-1 == lockfd) {
+    fprintf(stderr, "Error opening lock file %s\n", lockName);
+    return EXIT_FAILURE;
+  }
+
+  if (flock(lockfd, LOCK_EX | LOCK_NB) != 0) {
+    fprintf(stderr, "Error locking file %s\n", lockName);
+    ::close(lockfd);
+    return EXIT_FAILURE;
+  }
+
+  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
+
+  auto max_size = confGbl.GetLogSize();
+  auto max_files = confGbl.GetLogFileNum();
+  auto log_level = confGbl.GetLogLevel();
+  auto logger = spdlog::rotating_logger_mt(
+      "watchdog", confGbl.GetLogDir() + "/watchdog.log", max_size, max_files);
+  spdlog::set_default_logger(logger);
+  logger->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
+  spdlog::set_level(static_cast<spdlog::level::level_enum>(1));
+  spdlog::flush_on(static_cast<spdlog::level::level_enum>(1));
+
+  SPDLOG_INFO("watchdog start");
+
+  int wtdMode = confGbl.GetWtdMode();
+
+  int hardMode = wtdMode & 0x01;
+  int softMode = wtdMode & 0x02;
+  int fdWtd = -1;
+  if (hardMode) {
+    ::system("killall watchdog && sleep 1");
+    fdWtd = ::open("/dev/watchdog", O_WRONLY);
+    int timeout = confGbl.GetWtdPeriod();
+    ioctl(fdWtd, WDIOC_SETTIMEOUT, &timeout);
+  }
+
+  pid_t appPid = -1;
+  std::string appName = confGbl.GetWtdApp();
+  std::string procFile;
+  char line[1024 * 10];
+
+  int secNum = 0;
+  const int StatPeriod = 300;
+
+  std::string fdSizeTxt;
+  std::string vmSizeTxt;
+  std::string vmRssSizeTxt;
+  std::string threadsTxt;
+
+  int prevUsage = -1;
+  for (;;) {
+    sleep(1);
+    secNum++;
+    if (fdWtd > 0) {
+      ioctl(fdWtd, WDIOC_KEEPALIVE, 0);
+    }
+    if (appPid <= 0) {
+      appPid = fork();
+      if (appPid == 0) {
+        prevUsage = -1;
+        execlp(appName.c_str(), "xassets", NULL);
+        break;
+      } else {
+        procFile = "/proc/" + std::to_string(appPid) + "/status";
+        SPDLOG_INFO("fork pid:{0}", appPid);
+      }
+    } else {
+      std::ifstream fs(procFile);
+      if (fs.is_open()) {
+        int state = 0;
+        while (fs.getline(line, 256)) {
+          if (!memcmp(line, "State:", 6)) {
+            if (line[7] == 'Z') {
+              state = 1;
+            }
+            if (secNum < StatPeriod) {
+              break;
+            }
+          } else if (!memcmp(line, "FDSize:", 7)) {
+            fdSizeTxt = string(line, strlen(line));
+          } else if (!memcmp(line, "VmSize:", 7)) {
+            vmSizeTxt = string(line, strlen(line));
+          } else if (!memcmp(line, "VmRSS:", 6)) {
+            vmRssSizeTxt = string(line, strlen(line));
+          } else if (!memcmp(line, "Threads:", 8)) {
+            threadsTxt = string(line, strlen(line));
+          }
+        }
+        if (state != 0) {
+          appPid = -1;
+        }
+      } else {
+        appPid = -1;
+      }
+    }
+
+    if (secNum >= StatPeriod) {
+      SPDLOG_INFO("pid:{0} ,{1},{2},{3},{4}", appPid, fdSizeTxt, vmSizeTxt,
+                  vmRssSizeTxt, threadsTxt);
+
+      std::string procStat = "/proc/" + std::to_string(appPid) + "/stat";
+      std::ifstream fsStat(procStat);
+      if (fsStat.is_open()) {
+        if (fsStat.getline(line, 1024 * 2)) {
+          std::istringstream iss(string(line, strlen(line)));
+          std::vector<std::string> results(
+              std::istream_iterator<std::string>{iss},
+              std::istream_iterator<std::string>());
+
+          auto usage =
+              std::atoi(results[13].c_str()) + std::atoi(results[14].c_str());
+          if (prevUsage > 0) {
+            int diff = usage - prevUsage;
+            auto sysTick = sysconf(_SC_CLK_TCK);
+            const int StatPeriod = 30;
+            SPDLOG_INFO("pid:{0} ,cpu:{1}%", appPid,
+                        diff * 100.0f / sysTick / StatPeriod);
+            prevUsage = usage;
+          } else {
+            prevUsage = usage;
+          }
+        }
+      }
+
+      secNum = 0;
+    }
+  }
+
+  return -1;
+}
+
 int main(int argc, char** argv) {
   google::SetUsageMessage("xassets");
   google::SetVersionString(tag_name);
@@ -117,6 +255,10 @@ int main(int argc, char** argv) {
   if (FLAGS_wait > 0) {
     std::this_thread::sleep_for(FLAGS_wait * 1ms);
   }
+  if (FLAGS_watchdog) {
+    return watchdog();
+  }
+
   // file lock
   const char* lockName = "/var/lock/xassets.lock";
   lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
@@ -133,9 +275,11 @@ int main(int argc, char** argv) {
 
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
 
+  std::string dumpDir = confGbl.GetDumpPath();
+  system(("mkdir -p " + dumpDir).c_str());
   // 初始化ExceptionHandler
   google_breakpad::MinidumpDescriptor descriptor(
-      confGbl.GetDumpPath());  // minidump文件写入到的目录
+      dumpDir);  // minidump文件写入到的目录
   google_breakpad::ExceptionHandler eh(descriptor, NULL, dumpCallback, NULL,
                                        true, -1);
 

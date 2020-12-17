@@ -141,5 +141,28 @@ int ConfigGlobal::GetPushAll() {
   return itm.as<int>();
 }
 
+int ConfigGlobal::GetWtdMode() {
+  auto itm = nodeYml["watchdog"]["mode"];
+  if (!itm.IsDefined()) {
+    return 3;
+  }
+  return itm.as<int>();
+}
+
+int ConfigGlobal::GetWtdPeriod() {
+  auto itm = nodeYml["watchdog"]["period"];
+  if (!itm.IsDefined()) {
+    return 5;
+  }
+  return itm.as<int>();
+}
+string ConfigGlobal::GetWtdApp() {
+  auto itm = nodeYml["watchdog"]["app"];
+  if (!itm.IsDefined()) {
+    return "";
+  }
+  return itm.as<string>();
+}
+
 }  // namespace config
 }  // namespace xassets

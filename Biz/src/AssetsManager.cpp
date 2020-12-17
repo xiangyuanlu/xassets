@@ -89,14 +89,21 @@ AssetsManager& AssetsManager::GetInstance() {
   return mng;
 }
 
-shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& esn) {
+shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& idTxt, bool esn) {
   unique_lock<mutex> lk(mtxStrip);
 
   shared_ptr<AssetStrip> strip = nullptr;
   for (auto itm : mapStripID) {
-    if (itm.second->ESN() == esn) {
-      strip = itm.second;
-      break;
+    if (esn) {
+      if (itm.second->ESN() == idTxt) {
+        strip = itm.second;
+        break;
+      }
+    } else {
+      if (itm.second->RID() == idTxt) {
+        strip = itm.second;
+        break;
+      }
     }
   }
   return strip;

@@ -261,8 +261,20 @@ json ETag::ToJson() {
 json ETag::ToTXJson() {
   json js;
   js["index"] = index + 1;
-  js["status"] = 0;
-  js["tag"] = "tag1122";
+  uint8_t red = (ledSts >> 4) & 0x0f;
+  uint8_t blue = (ledSts >> 0) & 0x0f;
+  int sts = -1;
+  if (blue == 1) {
+    sts = 0;
+  } else if (red == 1) {
+    sts = 1;
+  } else if (blue == 2) {
+    sts = 2;
+  } else if (red == 2) {
+    sts = 3;
+  }
+  js["status"] = sts;
+  js["tag"] = allFF ? "0" : tID;
 
   return js;
 }
@@ -312,6 +324,13 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   tID = ss.str();
   uStat = status & 0xff;
   uNum = (status >> 8) & 0xff;
+
+  if ((ida == 0xffff) && (idb == 0xffff) && (idc == 0xffff) &&
+      (idd == 0xffff)) {
+    allFF = true;
+  } else {
+    allFF = false;
+  }
 
   hasEic = 1;
   if (ida == 0xffff && idb == 0xffff && idc == 0xffff && idd == 0xffff) {

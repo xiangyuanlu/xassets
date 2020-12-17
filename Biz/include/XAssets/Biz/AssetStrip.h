@@ -74,6 +74,9 @@ class AssetStrip : public Transaction {
   int Invalidate(int mod);
   int MasterPort();
 
+  int SetLed(int index, int state);
+  bool LedDone();
+
  protected:
   int DO() override;
   int DO(std::shared_ptr<Response> resp) override;
@@ -110,6 +113,9 @@ class AssetStrip : public Transaction {
   int UNum = -1;  // U number
   int timeout = 0;
   shared_ptr<ETag> etags[64] = {nullptr};
+
+  int8_t ledSet[64] = {
+      0};  // >0 ledstate ,<0 result[-1: ok,-2,state not support], 0 dummy
 
   time_t timeUpdate = 0;
   time_t timeInvalid = 0;

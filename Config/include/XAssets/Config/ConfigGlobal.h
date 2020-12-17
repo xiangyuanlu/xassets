@@ -25,6 +25,9 @@ class ConfigGlobal : public Config {
   int GetThresHumi();
   int GetThresTempe();
   int GetPushAll();
+  int GetWtdMode();
+  int GetWtdPeriod();
+  string GetWtdApp();
 
  private:
   ConfigGlobal();

@@ -1,6 +1,7 @@
 
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/Debug/Debug.h>
+#include <spdlog/spdlog.h>
 
 #include <cinatra/nlohmann_json.hpp>
 
@@ -11,12 +12,29 @@ void handleLog(request& req, response& res) {
     nlohmann::json js;
     ConfigGlobal& cfg = ConfigGlobal::GetInstance();
 
-    js["level"] = cfg.GetLogLevel();
+    js["level"] =
+        (int)(spdlog::default_logger_raw()->level());  // cfg.GetLogLevel();
 
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
+    try {
+    } catch (const std::exception& e) {
+    }
+
   } else {
-    res.set_status_and_content(status_type::ok, "hello world");
+    nlohmann::json js = nlohmann::json::parse(req.body());
+    try {
+      int level = js["level"].get<int>();
+      if (level >= 0 && level <= 6) {
+        spdlog::set_level(static_cast<spdlog::level::level_enum>(level));
+        spdlog::flush_on(static_cast<spdlog::level::level_enum>(level));
+        res.set_status_and_content(status_type::ok, "OK");
+        return;
+      }
+
+    } catch (const std::exception& e) {
+    }
+    res.set_status_and_content(status_type::internal_server_error, "Fail");
   }
 }
 

@@ -1,6 +1,7 @@
 
 #include <XAssets/Biz/AssetStrip.h>
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/ETagLedManager.h>
 #include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
@@ -872,6 +873,24 @@ int AssetStrip::Upgrade(int state) {
 
 int AssetStrip::MasterPort() { return masterPort; }
 
+int AssetStrip::SetLed(int index, int state) {
+  if (index >= 0 && index < 64) {
+    ledSet[index] = state;
+  }
+  ledSet[63] = index + 1;
+  return 0;
+}
+
+bool AssetStrip::LedDone() {
+  if (ledSet[63] == 0) return true;
+  for (int i = 0; i < UNum; i++) {
+    if (ledSet[i] > 0) {
+      return false;
+    }
+  }
+  ledSet[63] = 0;
+  return true;
+}
 int AssetStrip::Invalidate(int mod) {
   if (mod == 0) {
     timeInvalid = std::time(nullptr);
@@ -1026,6 +1045,44 @@ int AssetStrip::DoUpgrade() {
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
+  auto& eLedMng = ETagLedManager::GetInstance();
+
+  if (eLedMng.Done(ChannelID()) == false) {
+    if (LedDone() == false) {
+      char args[256];
+      int valMap[] = {0, 0x01, 0x10, 0x02, 0x20};
+      int prevIndex = UNum;
+      int uLen = 0;
+      for (int i = 0; i < UNum; i++) {
+        if (ledSet[i] > 0) {
+          if (ledSet[i] > 4) {
+            ledSet[i] = -112;  // invalid state
+          } else {
+            if (prevIndex != i - 1) {
+              int regStart = 0x0100 + i;
+              args[0] = (regStart >> 8) & 0xff;
+              args[1] = regStart & 0xff;
+
+              uLen = 1;
+              prevIndex = i;
+            } else {
+              if (uLen == 0) {
+                int regStart = 0x0100 + i;
+                args[0] = (regStart >> 8) & 0xff;
+                args[1] = regStart & 0xff;
+              }
+              int lsts = valMap[ledSet[i]];
+              args[2 + uLen * 2] = 0;
+              uLen++;
+              prevIndex = i;
+            }
+          }
+        }
+      }
+      pc->Set(addr, 0x10, args, 10);
+    }
+    return 0;
+  }
   if (upgradeSts > 0) {
     return DoUpgrade();
   }
@@ -1331,6 +1388,12 @@ int AssetStrip::DO() {
                                   resp1->GetUint16(2), resp1->GetUint16(3), 0);
                       SPDLOG_INFO("strip:{0} u:{1} changed to {2}", esn, index,
                                   tag->ID());
+                    }
+
+                    // query lamp state
+                    resp1 = pc->Query(addr, 3, 0x100 + index, 1);
+                    if (resp1 != nullptr) {
+                      tag->Update(resp1->GetUint16(0) & 0xff);
                     }
                   }
                 }

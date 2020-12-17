@@ -23,6 +23,9 @@ void handleU(request &req, response &res) {
     }
 
   } else if (req.get_method() == method_name(POST)) {
+    auto action = req.get_query_value("action");
+    if (action == "set_status") {
+    }
     res.set_status_and_content(status_type::ok, jsResp.dump(),
                                req_content_type::json);
   }

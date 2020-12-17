@@ -6,7 +6,7 @@
 case "$1" in
  start)
 	echo "Starting xassets..."
-	/xbrother/app/xassets > /dev/null &
+	/xbrother/app/xassets --watchdog > /dev/null &
 	;;
   stop)
 	;;

@@ -43,8 +43,9 @@ class ETag {
   int index;
   string stripESN;
   string parentID;
-  string cid;    // cmdb id
-  string tID;    // tag id
+  string cid;  // cmdb id
+  string tID;  // tag id
+  bool allFF = true;
   string tInfo;  // tag info
   int tagLen;    // tag len
 

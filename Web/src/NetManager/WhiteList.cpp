@@ -1,7 +1,6 @@
-
-
 #include <XAssets/Config/ConfigWhiteList.h>
 #include <XAssets/Web/NetManager/WhiteList.h>
+#include <XAssets/Web/UserLog.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <list>
@@ -72,5 +71,5 @@ void handleWhiteList(request& req, response& res) {
 }
 void InitHttpWhiteList(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST, DEL>("/api/v1/network/whitelist",
-                                           handleWhiteList);
+                                           handleWhiteList, check_m{}, log_m{});
 }

@@ -1,5 +1,6 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Web/Tencent/Tencent.h>
+#include <XAssets/Web/UserLog.h>
 
 #include <cinatra/nlohmann_json.hpp>
 
@@ -38,5 +39,5 @@ void handleU(request &req, response &res) {
   }
 }
 void InitTencentSDK(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, POST>("/u", handleU);
+  server->set_http_handler<GET, POST>("/u", handleU, check_m{}, log_m{});
 }

@@ -5,6 +5,7 @@
 #include <XAssets/Util/CRC16.h>
 #include <XAssets/Web/Debug/SerialTest.h>
 #include <spdlog/spdlog.h>
+#include <XAssets/Web/UserLog.h>
 
 #include <array>
 #include <chrono>
@@ -179,5 +180,5 @@ void handleSerial(request& req, response& res) {
 
 void InitHttpCOMTest(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST>("/api/v1/ws/com", handleCOMWS);
-  server->set_http_handler<GET, POST>("/api/v1/test/serial", handleSerial);
+  server->set_http_handler<GET, POST>("/api/v1/test/serial", handleSerial, check_m{}, log_m{});
 }

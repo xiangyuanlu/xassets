@@ -3,6 +3,7 @@
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Util/Time.h>
 #include <XAssets/Web/System/System.h>
+#include <XAssets/Web/UserLog.h>
 #include <XAssets/Util/Network.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Biz/XDUDManager.h>
@@ -106,17 +107,17 @@ void handleUpdate(request &req, response &res) {
             Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xassets_up/");
             if (access("/xbrother/data/xassets_up/xassets", F_OK) == 0) {
                 Exec::Run("rm -rf /xbrother/app/xassets");
-                Exec::Run("cp /xbrother/data/xassets_up/xassets /xbrother/app/");
+                Exec::Run("mv /xbrother/data/xassets_up/xassets /xbrother/app/");
             }
             if (access("/xbrother/data/xassets_up/www", F_OK) == 0) {
                 Exec::Run("rm -rf /xbrother/app/www");
-                Exec::Run("cp -r /xbrother/data/xassets_up/www /xbrother/app/");
+                Exec::Run("mv /xbrother/data/xassets_up/www /xbrother/app/");
             }
             if (access("/xbrother/data/xassets_up/config", F_OK) == 0) {
                 Exec::Run("rm -rf /xbrother/app/config");
             }
 
-            //Exec::Run("chmod 777 /xbrother/app/xassets");
+            Exec::Run("chmod 777 /xbrother/app/xassets");
             Exec::Run("rm -rf /xbrother/data/xassets_up/");
             Exec::Run("rm -rf " + path);
             std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
@@ -184,7 +185,9 @@ void handleSystemTime(request &req, response &res) {
             body.at("time_zone").get_to(time_zone);
         } catch (const std::exception &e) {
         }
-        CTime::SetSysTime(time);
+        if (time.size() > 0) {
+          CTime::SetSysTime(time);
+        }
         CTime::SetTimeZone(tzPath, time_zone);
     }
 
@@ -365,11 +368,12 @@ void handleNorth(request &req, response &res) {
                                req_content_type::json);
 }
 
+
 void InitHttpSystem(std::shared_ptr <cinatra::http_server> server) {
-    server->set_http_handler<GET, POST>("/api/v1/system", handleSystem);
-    server->set_http_handler<POST>("/api/v1/system/update", handleUpdate);
-    server->set_http_handler<GET, PUT>("/api/v1/system/time", handleSystemTime);
-    server->set_http_handler<PUT>("/api/v1/system/ntp", handleTimeNtp);
-    server->set_http_handler<GET, PUT, POST>("/api/v1/product", handleMode);
-    server->set_http_handler<GET, POST>("/api/v1/system/north", handleNorth);
+    server->set_http_handler<GET, POST>("/api/v1/system", handleSystem, check_m{}, log_m{});
+    server->set_http_handler<POST>("/api/v1/system/update", handleUpdate, check_m{}, log_m{});
+    server->set_http_handler<GET, PUT>("/api/v1/system/time", handleSystemTime, check_m{}, log_m{});
+    server->set_http_handler<PUT>("/api/v1/system/ntp", handleTimeNtp, check_m{}, log_m{});
+    server->set_http_handler<GET, PUT, POST>("/api/v1/product", handleMode, check_m{}, log_m{});
+    server->set_http_handler<GET, POST>("/api/v1/system/north", handleNorth, check_m{}, log_m{});
 }

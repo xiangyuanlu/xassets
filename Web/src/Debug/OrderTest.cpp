@@ -6,6 +6,7 @@
 #include <XAssets/Biz/StripTest.h>
 #include <XAssets/Util/UtilString.h>
 #include <cinatra/nlohmann_json.hpp>
+#include <XAssets/Web/UserLog.h>
 
 using namespace xassets::biz;
 using namespace xassets::util;
@@ -620,19 +621,19 @@ void handleOrderDebug(request& req, response& res) {
 }
 
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
-    server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart);
-    server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop);
-    server->set_http_handler<POST>("/api/v1/order/auto_addr", handleOrderAutoAddr);
-    server->set_http_handler<GET, POST>("/api/v1/order/u_len", handleOrderULen);
+    server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart, check_m{}, log_m{});
+    server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop, check_m{}, log_m{});
+    server->set_http_handler<POST>("/api/v1/order/auto_addr", handleOrderAutoAddr, check_m{}, log_m{});
+    server->set_http_handler<GET, POST>("/api/v1/order/u_len", handleOrderULen, check_m{}, log_m{});
     server->set_http_handler<GET>("/api/v1/order/esn", handleOrderESN);
-    server->set_http_handler<GET, POST>("/api/v1/order/install_mode", handleOrderInsMode);
+    server->set_http_handler<GET, POST>("/api/v1/order/install_mode", handleOrderInsMode, check_m{}, log_m{});
     server->set_http_handler<GET>("/api/v1/order/e_tag", handleOrderETag);
-    server->set_http_handler<POST>("/api/v1/order/led", handleOrderLED);
-    server->set_http_handler<POST>("/api/v1/order/top_led", handleOrderTopLED);
+    server->set_http_handler<POST>("/api/v1/order/led", handleOrderLED, check_m{}, log_m{});
+    server->set_http_handler<POST>("/api/v1/order/top_led", handleOrderTopLED, check_m{}, log_m{});
     server->set_http_handler<GET>("/api/v1/order/read", handleOrderReadTH);
-    server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali);
-    server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr);
-    server->set_http_handler<GET, PUT, POST>("/api/v1/order/s_info", handleOrderStripInfo);
-    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo);
-    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderDebug);
+    server->set_http_handler<POST>("/api/v1/order/cali", handleOrderCali, check_m{}, log_m{});
+    server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr, check_m{}, log_m{});
+    server->set_http_handler<GET, PUT, POST>("/api/v1/order/s_info", handleOrderStripInfo, check_m{}, log_m{});
+    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo, check_m{}, log_m{});
+    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderDebug, check_m{}, log_m{});
 }

@@ -3,6 +3,7 @@
 #include <XAssets/Util/UtilString.h>
 #include <XAssets/Web/NetManager/Network.h>
 #include <XAssets/Util/Network.h>
+#include <XAssets/Web/UserLog.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -77,5 +78,5 @@ void handleNetwork(request &req, response &res) {
 
 void InitHttpNetwork(std::shared_ptr <cinatra::http_server> server) {
     server->set_http_handler<GET, PUT, POST>("/api/v1/network/lan",
-                                             handleNetwork);
+                                             handleNetwork, check_m{}, log_m{});
 }

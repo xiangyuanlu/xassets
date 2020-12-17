@@ -1,0 +1,35 @@
+//
+// Created by wuzhixi on 2020/12/17.
+//
+
+#ifndef XBRO_USERLOG_H
+#define XBRO_USERLOG_H
+
+#include <cinatra.hpp>
+#include <spdlog/spdlog.h>
+
+using namespace cinatra;
+
+struct check_m{
+  bool before(request &req, response &res) {
+    return true;
+  }
+  bool after(request &req, response &res) {
+    return true;
+  }
+};
+
+struct log_m{
+  bool before(request &req, response &res) {
+    return true;
+  }
+
+  bool after(request& req, response& res) {
+    if (req.get_method() != "GET") {
+      SPDLOG_LOGGER_INFO(spdlog::get("user_op"), "host:{0} method:{1} url:{2} body:{3} status:{4}",
+                         req.get_conn<cinatra::SSL>()->remote_address(), req.get_method(), req.get_url(), req.body(), res.get_status());
+    }
+    return true;
+  }
+};
+#endif //XBRO_USERLOG_H

@@ -3,6 +3,7 @@
 #include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Web/StripManager/StripManager.h>
+#include <XAssets/Web/UserLog.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <cstdio>
@@ -199,17 +200,17 @@ void handleStripUpgrade(request& req, response& res) {
 }
 
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip);
+  server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip, check_m{}, log_m{});
   server->set_http_handler<PUT>("/api/v1/manage/strip/status",
-                                handleStripStatus);
+                                handleStripStatus, check_m{}, log_m{});
 
   server->set_http_handler<PUT>("/api/v1/manage/strip/replace",
-                                handleStripReplace);
+                                handleStripReplace, check_m{}, log_m{});
   server->set_http_handler<PUT>("/api/v1/manage/strip/update",
-                                handleStripUpdate);
+                                handleStripUpdate, check_m{}, log_m{});
   server->set_http_handler<POST>("/api/v1/manage/strip/firmware",
                                  handleStripFirmware);
 
   server->set_http_handler<GET, POST>("/api/v1/manage/strip/upgrade",
-                                      handleStripUpgrade);
+                                      handleStripUpgrade, check_m{}, log_m{});
 }

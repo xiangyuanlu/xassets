@@ -887,7 +887,7 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
     return -1;
   }
 
-  auto resp = req->Wait(4000);
+  auto resp = req->Wait(1000);
   if (resp == nullptr) {
     return -2;
   }

@@ -52,8 +52,11 @@ KEMQTT::~KEMQTT() {
 }
 
 void KEMQTT::MetricPublish() {
+  int teleCount = 0;
   for (;;) {
+    std::this_thread::sleep_for(5ms);
     if (sendAllTele) {
+      teleCount = 0;
       publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
               nullptr, 0);
 
@@ -67,6 +70,7 @@ void KEMQTT::MetricPublish() {
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
         num++;
+        teleCount++;
         if (num > 1000) {
           auto size = rb.ByteSize();
           if (size >= sizeof(buffer)) {
@@ -94,16 +98,32 @@ void KEMQTT::MetricPublish() {
 
       xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
       xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
+      SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
     }
     auto teles = mq->GetTelemetry();
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
+      int num = 0;
       for (auto t : teles) {
         auto r = rb.add_resources();
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
+        num++;
+        teleCount++;
+        if (num > 1000) {
+          auto size = rb.ByteSize();
+          if (size >= sizeof(buffer)) {
+            SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+          } else {
+            rb.SerializeToArray(buffer, size);
+            publish(NULL, topicResource.c_str(), size, buffer, 1);
+            SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+          }
+          rb.clear_resources();
+          num = 0;
+        }
       }
 
       auto size = rb.ByteSize();
@@ -114,6 +134,7 @@ void KEMQTT::MetricPublish() {
         publish(NULL, topicResource.c_str(), size, buffer, 1);
         SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
       }
+      SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
     }
 
     auto delTeles = mq->GetDelTelemetry();
@@ -121,6 +142,7 @@ void KEMQTT::MetricPublish() {
       xassets::ResourceBundle rb;
 
       for (auto t : delTeles) {
+        teleCount--;
         auto r = rb.add_resources();
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
@@ -136,6 +158,7 @@ void KEMQTT::MetricPublish() {
         publish(NULL, topicResource.c_str(), size, buffer, 1);
         SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
       }
+      SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
     }
     auto metrics = mq->GetMetrics();
 

@@ -112,5 +112,8 @@ int Telemetry::Write(std::string args) {
   }
   return -1;
 }
+void Telemetry::SetName(string tName) {
+  name = tName;
+}
 }  // namespace biz
 }  // namespace xassets

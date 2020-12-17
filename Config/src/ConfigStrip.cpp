@@ -139,7 +139,7 @@ int ConfigStrip::UpdateStrip(int index, string esn, string insMd,
   return 0;
 }
 
-int ConfigStrip::UpdateStrip(int index, string name, int tryCnt) {
+int ConfigStrip::UpdateStrip(int index, string name, string insMd, int tryCnt) {
   if (index <= 0) return 0;
   index--;
   std::unique_lock<mutex> lk(mtxFile);
@@ -156,6 +156,13 @@ int ConfigStrip::UpdateStrip(int index, string name, int tryCnt) {
     pNode[index]["name"] = name;
     fileChanged = true;
   }
+
+  auto insMdO = pNode[index]["inst"].as<string>();
+  if (insMdO != insMd) {
+    pNode[index]["inst"] = insMd;
+    fileChanged = true;
+  }
+
   auto retryO = pNode[index]["tryCnt"].as<int>();
   if (retryO != tryCnt) {
     pNode[index]["tryCnt"] = tryCnt;

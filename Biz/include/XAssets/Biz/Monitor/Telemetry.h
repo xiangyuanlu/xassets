@@ -25,7 +25,7 @@ class Telemetry {
   string Attribute();
 
   int Write(std::string args);
-
+  void SetName(string tName);
  private:
   std::string tid;
   std::string id;

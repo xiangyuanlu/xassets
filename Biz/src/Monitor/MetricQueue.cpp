@@ -1,4 +1,5 @@
 #include <XAssets/Biz/Monitor/MetricQueue.h>
+#include <spdlog/spdlog.h>
 
 #include <iostream>
 #include <thread>
@@ -7,8 +8,9 @@ namespace biz {
 
 int MetricQueue::AddMetric(shared_ptr<Metric> m) {
   std::unique_lock<mutex> lk(mtxMetrics);
-  if (lstMetrics.size() > 10240) {
+  if (lstMetrics.size() > 102400) {
     lstMetrics.pop_front();
+    SPDLOG_ERROR("AddMetric size > 102400");
   }
   lstMetrics.push_back(m);
 
@@ -18,8 +20,9 @@ int MetricQueue::AddMetric(shared_ptr<Metric> m) {
 
 int MetricQueue::AddTelemetry(shared_ptr<Telemetry> t) {
   std::unique_lock<mutex> lk(mtxTelemetry);
-  if (lstTelemetry.size() > 10240) {
+  if (lstTelemetry.size() > 102400) {
     lstTelemetry.pop_front();
+    SPDLOG_ERROR("AddTelemetry size > 102400");
   }
   lstTelemetry.push_back(t);
 

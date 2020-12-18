@@ -550,7 +550,7 @@ vector<shared_ptr<ETag>> AssetStrip::GetTags() {
   vector<shared_ptr<ETag>> vect;
 
   for (int i = 0; i < UNum; i++) {
-    if (etags[i]->IsDummy() == false) {
+    if (etags[i] != nullptr && etags[i]->IsDummy() == false) {
       vect.push_back(etags[i]);
     }
   }

@@ -733,6 +733,7 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   auto resp = req->Wait(500);
   if (resp == nullptr) return -2;
   if (resp->OK() == false) {
+    SPDLOG_INFO("SetCabInfo Fail:{0}", resp->Dump());
     return -3;
   }
 
@@ -759,6 +760,7 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
     auto resp = req->Wait(1000);
     if (resp == nullptr) return -2;
     if (resp->OK() == false) {
+      SPDLOG_INFO("SetCabInfo Fail:{0}", resp->Dump());
       return -3;
     }
     startIndex += bn;
@@ -893,7 +895,30 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
   }
 
   if (resp->OK() == false) {
+    SPDLOG_INFO("SetTagULen Fail:{0}", resp->Dump());
     return -3;
+  }
+
+  while (true) {
+    //查询标签状态是否写入完成
+    auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
+    if (reqStatus == nullptr) {
+      return -4;
+    }
+    auto resStatus = reqStatus->Wait(500);
+    if (resStatus == nullptr) {
+      return -5;
+    }
+    int status = resStatus->GetUint16(0);
+    if (status == 0) {
+      std::this_thread::sleep_for(100ms);
+      continue;
+    }
+
+    if (status == 1) return 0;
+    if (status == 2) return -6;
+    if (status == 3) return -7;
+    break;
   }
   return 0;
 }

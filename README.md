@@ -81,7 +81,7 @@ make DESTDIR=/usr/local/sdk-xbm/arm-xbrother-linux-gnueabi/sysroot/ install
 
 在编译应用的二进制代码时使用 -g 选项
 用 ./configure && make 编译 dump_syms
-用 dump_sys 生成符号文件，如 $ ./dump_syms ./xassets > xassets.sym
+用 dump_sys 生成符号文件，如 $ dump_syms ./xassets > xassets.sym
 在使用 minidump_stackwalk 前，要将符号文件放到文件第一行指定的目录中。 可以参考 Mozilla 仓库里的 symbolstore.py 或下面的示例。
 
 $ head -n1 xassets.sym

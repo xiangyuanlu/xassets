@@ -48,6 +48,9 @@ private:
       0, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
   };  // all_power p1,p2 ,p1_now,p2_now,do1,do2
 
+  shared_ptr<fstream> eth0Status;
+  shared_ptr<fstream> eth1Status;
+
  private:
   void AddTelemetry(string parentId);
   void AddTelemetry(string id, string name, string vtype, string unit,

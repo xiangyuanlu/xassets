@@ -18,6 +18,10 @@ namespace biz {
 XDUDManager::XDUDManager() : syncThread(-1) {
   timeServer = "";
   autoSync = 0;
+  eth0Status = make_shared<fstream>( "/sys/class/net/eth0/carrier",
+          ios::in | ios::out);
+  eth1Status = make_shared<fstream>( "/sys/class/net/eth1/carrier",
+          ios::in | ios::out);
   std::thread trdCheck(&XDUDManager::CheckIO, this);
   trdCheck.detach();
 
@@ -322,8 +326,21 @@ void XDUDManager::CheckIO() {
     ioValue[5] = cfgGpio.IN("DI1");
     ioValue[6] = cfgGpio.IN("DI2");
 
-    ioValue[7] = atoi(util::Exec::Run("cat /sys/class/net/eth0/carrier").c_str());
-    ioValue[8] = atoi(util::Exec::Run("cat /sys/class/net/eth1/carrier").c_str());
+
+    if (eth0Status != nullptr && eth0Status->is_open()) {
+      eth0Status->seekp(0);
+      char buffer[2];
+      eth0Status->read(buffer, 2);
+      ioValue[7] = buffer[0] - '0';
+    }
+
+    if (eth1Status != nullptr && eth1Status->is_open()) {
+      eth1Status->seekp(0);
+      char buffer[2];
+      eth1Status->read(buffer, 2);
+      ioValue[8] = buffer[0] - '0';
+    }
+
     if (sCnt == 10) {
       sCnt = 0;
     }

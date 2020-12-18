@@ -38,8 +38,18 @@ void Config::PeelFile(const string& fileName, const string& prefix,
   } else {
     filePath = path + "/" + fileName;
   }
-
+  bool fileOK = true;
   if (access(filePath.c_str(), F_OK) != 0) {
+    fileOK = fileOK;
+  } else {
+    struct stat statbuf;
+    stat(filePath.c_str(), &statbuf);
+    int size = statbuf.st_size;
+    if (size <= 0) {
+      fileOK = false;
+    }
+  }
+  if (fileOK == false) {
     if (prefix.compare("misc") == 0) {
       auto fs = cmrc::misc::get_filesystem();
       auto cfgMisc = fs.open("misc/" + fileName);
@@ -59,7 +69,18 @@ void Config::PeelFile(const string& fileName) {
     mkdir(fullPath.c_str(), S_IRWXU | S_IRWXG | S_IRWXO);
   }
   fullPath += "/" + fileName;
+  bool fileOK = true;
   if (access(fullPath.c_str(), F_OK) != 0) {
+    fileOK = false;
+  } else {
+    struct stat statbuf;
+    stat(fullPath.c_str(), &statbuf);
+    int size = statbuf.st_size;
+    if (size <= 0) {
+      fileOK = false;
+    }
+  }
+  if (!fileOK) {
     auto fs = cmrc::yaml::get_filesystem();
     auto cfgYaml = fs.open("yaml/" + fileName);
     int fd = open(fullPath.c_str(), O_RDWR | O_CREAT, 0660);

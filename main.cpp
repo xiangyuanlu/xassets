@@ -94,6 +94,7 @@ void recovery() {
 }
 
 int watchdog() {
+  char line[1024 * 10];
   // file lock
   const char* lockName = "/var/lock/watchdog.lock";
   lockfd = open(lockName, O_WRONLY | O_CREAT | O_TRUNC, 0666);
@@ -120,8 +121,15 @@ int watchdog() {
   spdlog::set_level(static_cast<spdlog::level::level_enum>(1));
   spdlog::flush_on(static_cast<spdlog::level::level_enum>(1));
 
-  SPDLOG_INFO("watchdog start");
+  SPDLOG_INFO("---watchdog start---");
+  std::ifstream fsUptime("/proc/uptime");
 
+  if (fsUptime.is_open()) {
+    if (fsUptime.getline(line, 1024 * 2)) {
+      SPDLOG_INFO("uptime:{0}", std::string(line, std::strlen(line)));
+    }
+    fsUptime.close();
+  }
   int wtdMode = confGbl.GetWtdMode();
 
   int hardMode = wtdMode & 0x01;
@@ -137,7 +145,6 @@ int watchdog() {
   pid_t appPid = -1;
   std::string appName = confGbl.GetWtdApp();
   std::string procFile;
-  char line[1024 * 10];
 
   int secNum = 0;
   const int StatPeriod = 300;
@@ -212,8 +219,8 @@ int watchdog() {
           if (prevUsage > 0) {
             int diff = usage - prevUsage;
             auto sysTick = sysconf(_SC_CLK_TCK);
-            const int StatPeriod = 30;
-            SPDLOG_INFO("pid:{0} ,cpu:{1}%", appPid,
+
+            SPDLOG_INFO("pid:{0} ,cpu:{1:.2f}%", appPid,
                         diff * 100.0f / sysTick / StatPeriod);
             prevUsage = usage;
           } else {
@@ -292,9 +299,8 @@ int main(int argc, char** argv) {
   logger->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
 
   auto oplog = spdlog::rotating_logger_mt(
-          "user_op", confGbl.GetLogDir() + "/user_op.log", max_size, 3);
+      "user_op", confGbl.GetLogDir() + "/user_op.log", max_size, 3);
   oplog->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
-
 
   spdlog::set_level(static_cast<spdlog::level::level_enum>(log_level));
   spdlog::flush_on(static_cast<spdlog::level::level_enum>(log_level));

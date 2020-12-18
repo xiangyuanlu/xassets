@@ -53,54 +53,7 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
-  for (;;) {
-    std::this_thread::sleep_for(5ms);
-    if (sendAllTele) {
-      teleCount = 0;
-      publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
-              nullptr, 0);
-
-      auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
-      xassets::ResourceBundle rb;
-      int num = 0;
-
-      for (auto t : teleAll) {
-        auto r = rb.add_resources();
-        r->set_resource_id(t->ID());
-        r->set_parent_id(t->PID());
-        r->set_attributes(t->Attribute());
-        num++;
-        teleCount++;
-        if (num > 1000) {
-          auto size = rb.ByteSize();
-          if (size >= sizeof(buffer)) {
-            SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-          } else {
-            rb.SerializeToArray(buffer, size);
-            publish(NULL, topicResource.c_str(), size, buffer, 1);
-            SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
-          }
-          rb.clear_resources();
-          num = 0;
-        }
-      }
-
-      auto size = rb.ByteSize();
-      if (size >= sizeof(buffer)) {
-        SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-      } else if (size > 0) {
-        rb.SerializeToArray(buffer, size);
-        publish(NULL, topicResource.c_str(), size, buffer, 1);
-        SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
-      }
-      publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
-      sendAllTele = false;
-
-      xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
-      xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
-      SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
-    }
-    auto teles = mq->GetTelemetry();
+  auto sendTeles = [&] (std::vector<shared_ptr<Telemetry>> &teles, bool isDel) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
@@ -110,8 +63,13 @@ void KEMQTT::MetricPublish() {
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
+        if (isDel) {
+          teleCount--;
+          r->set_deleted(1);
+        } else {
+          teleCount++;
+        }
         num++;
-        teleCount++;
         if (num > 1000) {
           auto size = rb.ByteSize();
           if (size >= sizeof(buffer)) {
@@ -125,7 +83,6 @@ void KEMQTT::MetricPublish() {
           num = 0;
         }
       }
-
       auto size = rb.ByteSize();
       if (size >= sizeof(buffer)) {
         SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
@@ -136,47 +93,58 @@ void KEMQTT::MetricPublish() {
       }
       SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
     }
+  };
+
+  for (;;) {
+    std::this_thread::sleep_for(5ms);
+    if (sendAllTele) {
+      teleCount = 0;
+      publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
+              nullptr, 0);
+
+      auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
+      sendTeles(teleAll, false);
+
+      publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
+      sendAllTele = false;
+
+      xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
+      xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
+    }
+    auto teles = mq->GetTelemetry();
+    sendTeles(teles, false);
 
     auto delTeles = mq->GetDelTelemetry();
-    if (delTeles.empty() == false) {
-      xassets::ResourceBundle rb;
+    sendTeles(delTeles, true);
 
-      for (auto t : delTeles) {
-        teleCount--;
-        auto r = rb.add_resources();
-        r->set_resource_id(t->ID());
-        r->set_parent_id(t->PID());
-        r->set_attributes(t->Attribute());
-        r->set_deleted(1);
-      }
-
-      auto size = rb.ByteSize();
-      if (size >= sizeof(buffer)) {
-        SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-      } else {
-        rb.SerializeToArray(buffer, size);
-        publish(NULL, topicResource.c_str(), size, buffer, 1);
-        SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
-      }
-      SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
-    }
     auto metrics = mq->GetMetrics();
-
     if (regOK == false) {
       continue;
     }
     if (metrics.empty()) continue;
 
     xassets::ValpkgBundle vb;
+
+    int num = 0;
     for (auto m : metrics) {
       auto vp = vb.add_valpkgs();
-
-      // std::cout << m->ID() << "," << m->State() << "," << m->ValueTxt()
-      //           << std::endl;
       vp->set_resource_id(m->ID());
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
+      num++;
+      if (num > 1000) {
+        auto size = vb.ByteSize();
+        if (size >= sizeof(buffer)) {
+          SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
+        } else {
+          vb.SerializeToArray(buffer, size);
+          publish(NULL, topicPush.c_str(), size, buffer, 1);
+          SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+        }
+        vb.clear_valpkgs();
+        num = 0;
+      }
     }
 
     auto size = vb.ByteSize();

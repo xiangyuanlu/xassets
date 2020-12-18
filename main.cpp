@@ -290,6 +290,12 @@ int main(int argc, char** argv) {
       "xassets", confGbl.GetLogDir() + "/xassets.log", max_size, max_files);
   spdlog::set_default_logger(logger);
   logger->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
+
+  auto oplog = spdlog::rotating_logger_mt(
+          "user_op", confGbl.GetLogDir() + "/user_op.log", max_size, 3);
+  oplog->set_pattern("[%m-%d %H:%M:%S.%e][%s:%#][%L] : %v");
+
+
   spdlog::set_level(static_cast<spdlog::level::level_enum>(log_level));
   spdlog::flush_on(static_cast<spdlog::level::level_enum>(log_level));
 

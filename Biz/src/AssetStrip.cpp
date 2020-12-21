@@ -425,7 +425,9 @@ json AssetStrip::ToTXJson() {
   json jtags;
 
   for (int i = 0; i < UNum; i++) {
-    jtags.push_back(etags[i]->ToTXJson());
+    if (etags[i] != nullptr && etags[i]->IsDummy() == false) {
+      jtags.push_back(etags[i]->ToTXJson());
+    }
   }
   j["u_status"] = jtags;
   return j;
@@ -730,7 +732,7 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
                                const_cast<char*>(args), 10);
   if (req == nullptr) return -1;
 
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(1000);
   if (resp == nullptr) return -2;
   if (resp->OK() == false) {
     SPDLOG_INFO("SetCabInfo Fail:{0}", resp->Dump());
@@ -962,7 +964,7 @@ int AssetStrip::Invalidate(int mod) {
     }
 
     for (int i = 0; i < UNum; i++) {
-      if (etags[i] != nullptr) {
+        if (etags[i] != nullptr) {
         etags[i]->Invalidate(mod);
       }
     }
@@ -1759,11 +1761,13 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
                            (buffer[i * tagBlk + 5]);
             uint16_t idD = ((uint16_t)buffer[i * tagBlk + 8] << 8) |
                            (buffer[i * tagBlk + 7]);
-            etags[tagIndex]->Update(idA, idB, idC, idD,
-                                    ((uint16_t)buffer[i * tagBlk + 9] << 8) |
-                                        buffer[i * tagBlk + 10]);
+            if (etags[tagIndex] != nullptr) {
+              etags[tagIndex]->Update(idA, idB, idC, idD,
+                                      ((uint16_t)buffer[i * tagBlk + 9] << 8) |
+                                      buffer[i * tagBlk + 10]);
 
-            etags[tagIndex]->Update(buffer[i * tagBlk + 11]);
+              etags[tagIndex]->Update(buffer[i * tagBlk + 11]);
+            }
           }
         }
       }

@@ -901,6 +901,7 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
     return -3;
   }
 
+  int eCount = 0;
   while (true) {
     //查询标签状态是否写入完成
     auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
@@ -909,11 +910,16 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
     }
     auto resStatus = reqStatus->Wait(500);
     if (resStatus == nullptr) {
-      return -5;
+      eCount++;
+      if (eCount > 2) {
+        return -5;
+      }
+      std::this_thread::sleep_for(50ms);
+      continue;
     }
     int status = resStatus->GetUint16(0);
     if (status == 0) {
-      std::this_thread::sleep_for(100ms);
+      std::this_thread::sleep_for(50ms);
       continue;
     }
 

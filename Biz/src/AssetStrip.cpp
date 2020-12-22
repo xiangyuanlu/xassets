@@ -908,21 +908,16 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
     return -3;
   }
 
-  int eCount = 0;
+  std::this_thread::sleep_for(50ms);
   while (true) {
     //查询标签状态是否写入完成
     auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
     if (reqStatus == nullptr) {
       return -4;
     }
-    auto resStatus = reqStatus->Wait(500);
+    auto resStatus = reqStatus->Wait(1000);
     if (resStatus == nullptr) {
-      eCount++;
-      if (eCount > 2) {
-        return -5;
-      }
-      std::this_thread::sleep_for(50ms);
-      continue;
+      return -5;
     }
     int status = resStatus->GetUint16(0);
     if (status == 0) {

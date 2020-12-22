@@ -485,6 +485,13 @@ json AssetStrip::JsonTh(int i) {
   json js;
   js["u_id"] = rid;
 
+  if (timeout > MaxTimeout) {
+    js["error_code"] = -121;
+    return js;
+  } else if (collection != 0) {
+    js["error_code"] = -121;
+    return js;
+  }
   int noCount = 0;
   int errCount = 0;
   for (int j = 0; j < 3; j++) {

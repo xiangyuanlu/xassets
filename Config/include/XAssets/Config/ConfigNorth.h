@@ -25,13 +25,14 @@ class ConfigNorth : public Config {
   bool SetHttp(const string& user, const string& password);
   bool SetSDK(const string& ip, int port);
 
-  bool HttpAuth(const string& user, const string& password);
+  bool HttpAuth(const string& apikey);
 
  private:
   ConfigNorth();
   ~ConfigNorth();
   ConfigNorth(const ConfigNorth&) = delete;
   ConfigNorth& operator=(const ConfigNorth&) = delete;
+  string txApikey;
 };
 }  // namespace config
 }  // namespace xassets

@@ -118,7 +118,9 @@ bool ConfigWhiteList::DelWhiteList(string &start_ip, string &end_ip) {
 
 bool ConfigWhiteList::WhiteListCheck(string &ip) {
   if (auto ndIPlist = nodeYml["whitelist"]) {
+    int count = 0;
     for (auto white : ndIPlist) {
+      count++;
       string start_ip = white["start_ip"].as<string>();
       string end_ip = white["end_ip"].as<string>();
 
@@ -133,6 +135,7 @@ bool ConfigWhiteList::WhiteListCheck(string &ip) {
         return true;
       }
     }
+    if (count == 0) return true;
     return false;
   }
   return true;

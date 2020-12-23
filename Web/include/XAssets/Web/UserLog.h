@@ -7,11 +7,31 @@
 
 #include <cinatra.hpp>
 #include <spdlog/spdlog.h>
+#include <XAssets/Config/ConfigNorth.h>
+#include <XAssets/Config/ConfigWhiteList.h>
 
 using namespace cinatra;
 
 struct check_m{
   bool before(request &req, response &res) {
+    return true;
+  }
+  bool after(request &req, response &res) {
+    return true;
+  }
+};
+
+struct check_tx{
+  bool before(request &req, response &res) {
+    string apikey = string(req.get_query_value("apikey"));
+    string host = req.get_conn<cinatra::SSL>()->remote_address();
+    host = host.substr(0, host.find(":"));
+    if (!xassets::config::ConfigNorth::GetInstance().HttpAuth(apikey)) {
+      return false;
+    }
+    if (!xassets::config::ConfigWhiteList::GetInstance().WhiteListCheck(host)) {
+      return false;
+    }
     return true;
   }
   bool after(request &req, response &res) {

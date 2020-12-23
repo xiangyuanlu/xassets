@@ -1,6 +1,7 @@
 
 #include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/Util/HwAgent.h>
+#include <XAssets/Util/Exec.h>
 
 
 namespace xassets {
@@ -8,6 +9,7 @@ namespace xassets {
 namespace config {
 
 ConfigNorth::ConfigNorth() {
+  txApikey = "";
   PeelFile("north.yaml");
   fullPath = CurrentDir() + "/config/north.yaml";
   nodeYml = YAML::LoadFile(fullPath);
@@ -73,6 +75,7 @@ bool ConfigNorth::SetHttp(const string& user, const string& password) {
   if (pNode.IsDefined()) {
     pNode["user"] = user;
     pNode["psw"] = password;
+    txApikey = "";
     FileChange();
     Save();
     return true;
@@ -92,16 +95,17 @@ bool ConfigNorth::SetSDK(const string& ip, int port) {
   return false;
 }
 
-bool ConfigNorth::ConfigNorth::HttpAuth(const string& user,
-                                        const string& password) {
-  auto pNode = nodeYml["Http"][0];
-  if (pNode) {
-    string t_user = pNode["user"].as<string>();
-    string t_password = pNode["psw"].as<string>();
-
-    if (user == t_user && password == t_password) {
-      return true;
+bool ConfigNorth::ConfigNorth::HttpAuth(const string& apikey) {
+  if (txApikey.size() == 0) {
+    auto pNode = nodeYml["Http"][0];
+    if (pNode) {
+      string t_user = pNode["user"].as<string>();
+      string t_password = pNode["psw"].as<string>();
+      txApikey = xassets::util::Exec::Run("echo -n '" + t_user + t_password + "' | md5sum | cut -d ' ' -f1");
     }
+  }
+
+  if (txApikey.size() != 0 && txApikey.find(txApikey) == string::npos) {
     return false;
   }
   return true;

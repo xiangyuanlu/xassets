@@ -485,13 +485,11 @@ json AssetStrip::JsonTh(int i) {
   json js;
   js["u_id"] = rid;
 
-  if (timeout > MaxTimeout) {
-    js["error_code"] = -121;
-    return js;
-  } else if (collection != 0) {
+  if (timeout > MaxTimeout || collection != 0) {
     js["error_code"] = -121;
     return js;
   }
+
   int noCount = 0;
   int errCount = 0;
   for (int j = 0; j < 3; j++) {
@@ -501,6 +499,9 @@ json AssetStrip::JsonTh(int i) {
       u["error_code"] = -120;//未配置温湿度模块
       noCount++;
     } else if (envVal[index] == 0x7fee){
+      errCount++;
+      u["error_code"] = -121;//温湿度模块异常或掉线
+    } else if (envVal[index] == 0xffff) {
       errCount++;
       u["error_code"] = -121;//温湿度模块异常或掉线
     } else {

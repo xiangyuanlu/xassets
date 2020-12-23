@@ -39,5 +39,5 @@ void handleU(request &req, response &res) {
   }
 }
 void InitTencentSDK(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, POST>("/u", handleU, check_m{}, log_m{});
+  server->set_http_handler<GET, POST>("/u", handleU, check_tx{}, log_m{});
 }

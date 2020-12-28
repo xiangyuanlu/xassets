@@ -87,6 +87,7 @@ void Config::PeelFile(const string& fileName) {
     if (fd >= 0) {
       int r = write(fd, cfgYaml.cbegin(), cfgYaml.size());
       close(fd);
+      system("sync");
     }
   }
 }

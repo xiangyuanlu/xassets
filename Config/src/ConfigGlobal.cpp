@@ -26,6 +26,17 @@ ConfigGlobal::ConfigGlobal() {
     if (fd >= 0) {
       int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
       close(fd);
+      system("sync");
+    }
+  }
+  if (access("/etc/init.d/S05watchdog.sh", F_OK) != 0) {
+    auto fs = cmrc::misc::get_filesystem();
+    auto cfgXassets = fs.open("misc/S05watchdog.sh");
+    int fd = open("/etc/init.d/S05watchdog.sh", O_RDWR | O_CREAT, 0755);
+    if (fd >= 0) {
+      int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
+      close(fd);
+      system("sync");
     }
   }
 #endif

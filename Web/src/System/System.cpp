@@ -371,7 +371,7 @@ void handleNorth(request &req, response &res) {
 
 void InitHttpSystem(std::shared_ptr <cinatra::http_server> server) {
     server->set_http_handler<GET, POST>("/api/v1/system", handleSystem, check_m{}, log_m{});
-    server->set_http_handler<POST>("/api/v1/system/update", handleUpdate, check_m{}, log_m{});
+    server->set_http_handler<POST>("/api/v1/system/update", handleUpdate, check_m{}, log_update{});
     server->set_http_handler<GET, PUT>("/api/v1/system/time", handleSystemTime, check_m{}, log_m{});
     server->set_http_handler<PUT>("/api/v1/system/ntp", handleTimeNtp, check_m{}, log_m{});
     server->set_http_handler<GET, PUT, POST>("/api/v1/product", handleMode, check_m{}, log_m{});

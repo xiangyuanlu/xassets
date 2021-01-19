@@ -1,8 +1,10 @@
 
 #include <XAssets/Config/ConfigNorth.h>
-#include <XAssets/Util/HwAgent.h>
 #include <XAssets/Util/Exec.h>
+#include <XAssets/Util/HwAgent.h>
+#include <openssl/md5.h>
 
+#include <iomanip>
 
 namespace xassets {
 
@@ -13,6 +15,14 @@ ConfigNorth::ConfigNorth() {
   PeelFile("north.yaml");
   fullPath = CurrentDir() + "/config/north.yaml";
   nodeYml = YAML::LoadFile(fullPath);
+
+  auto pNode = nodeYml["Http"];
+  if (pNode.IsDefined()) {
+    txApikey = pNode["apikey"].as<string>();
+    httpLimit = pNode["limit"].as<int>();
+  } else {
+    txApikey = "";
+  }
 }
 ConfigNorth::~ConfigNorth() {}
 
@@ -35,7 +45,7 @@ std::tuple<string, string, string, string> ConfigNorth::GetMqtt(int index) {
 }
 
 void ConfigNorth::GetHttp(string& user, string& password) {
-  auto pNode = nodeYml["Http"][0];
+  auto pNode = nodeYml["Http"];
   if (pNode) {
     user = pNode["user"].as<string>();
     password = pNode["psw"].as<string>();
@@ -70,12 +80,24 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
   return false;
 }
 
+string ConfigNorth::MD5Txt(string txt) {
+  unsigned char result[MD5_DIGEST_LENGTH];
+  MD5((unsigned char*)txt.c_str(), txt.size(), result);
+  std::ostringstream sout;
+  sout << std::hex << std::setfill('0');
+  for (long long c : result) {
+    sout << std::setw(2) << (long long)c;
+  }
+  return sout.str();
+}
 bool ConfigNorth::SetHttp(const string& user, const string& password) {
-  auto pNode = nodeYml["Http"][0];
+  auto pNode = nodeYml["Http"];
   if (pNode.IsDefined()) {
     pNode["user"] = user;
     pNode["psw"] = password;
-    txApikey = "";
+    pNode["apikey"] = MD5Txt(user + password);
+    txApikey = MD5Txt(user + password);
+
     FileChange();
     Save();
     return true;
@@ -96,20 +118,12 @@ bool ConfigNorth::SetSDK(const string& ip, int port) {
 }
 
 bool ConfigNorth::ConfigNorth::HttpAuth(const string& apikey) {
-  if (txApikey.size() == 0) {
-    auto pNode = nodeYml["Http"][0];
-    if (pNode) {
-      string t_user = pNode["user"].as<string>();
-      string t_password = pNode["psw"].as<string>();
-      txApikey = xassets::util::Exec::Run("echo -n '" + t_user + t_password + "' | md5sum | cut -d ' ' -f1");
-    }
-  }
+  if (apikey != txApikey) return false;
 
-  if (txApikey.size() != 0 && txApikey.find(txApikey) == string::npos) {
-    return false;
-  }
   return true;
 }
+
+int ConfigNorth::HttpLimit() { return httpLimit; }
 
 }  // namespace config
 }  // namespace xassets

@@ -40,6 +40,7 @@ ConfigWhiteList &ConfigWhiteList::GetInstance() {
 
 bool ConfigWhiteList::AddWhiteList(string &new_start_ip, string &new_end_ip,
                                    string &old_start_ip, string &old_end_ip) {
+  lastMatchIP = "";
   unsigned long lBegin = getIpInt(new_start_ip);
   unsigned long lEnd = getIpInt(new_end_ip);
   if (new_end_ip.length() > 0) {
@@ -109,6 +110,7 @@ bool ConfigWhiteList::DelWhiteList(string &start_ip, string &end_ip) {
       IPList.push_back(ipNode);
     }
     nodeYml["whitelist"] = IPList;
+    lastMatchIP = "";
     FileChange();
     Save();
     return true;
@@ -117,6 +119,7 @@ bool ConfigWhiteList::DelWhiteList(string &start_ip, string &end_ip) {
 }
 
 bool ConfigWhiteList::WhiteListCheck(string &ip) {
+  if (ip == lastMatchIP) return true;
   if (auto ndIPlist = nodeYml["whitelist"]) {
     int count = 0;
     for (auto white : ndIPlist) {
@@ -132,12 +135,14 @@ bool ConfigWhiteList::WhiteListCheck(string &ip) {
       unsigned long lBegin = getIpInt(start_ip);
       unsigned long lEnd = getIpInt(end_ip);
       if ((lDesIp >= lBegin) && (lDesIp <= lEnd)) {
+        lastMatchIP = ip;
         return true;
       }
     }
     if (count == 0) return true;
     return false;
   }
+  lastMatchIP = ip;
   return true;
 }
 

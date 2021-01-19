@@ -26,6 +26,9 @@ class ConfigNorth : public Config {
   bool SetSDK(const string& ip, int port);
 
   bool HttpAuth(const string& apikey);
+  int HttpLimit();
+
+  string MD5Txt(string txt);
 
  private:
   ConfigNorth();
@@ -33,6 +36,7 @@ class ConfigNorth : public Config {
   ConfigNorth(const ConfigNorth&) = delete;
   ConfigNorth& operator=(const ConfigNorth&) = delete;
   string txApikey;
+  int httpLimit = 0;
 };
 }  // namespace config
 }  // namespace xassets

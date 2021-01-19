@@ -263,7 +263,7 @@ json ETag::ToTXJson() {
   js["index"] = index + 1;
   uint8_t red = (ledSts >> 4) & 0x0f;
   uint8_t blue = (ledSts >> 0) & 0x0f;
-  int sts = -1;
+  int sts = 1;  // default= abnormal
   if (blue == 1) {
     sts = 0;
   } else if (red == 1) {

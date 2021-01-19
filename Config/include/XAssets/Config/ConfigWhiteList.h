@@ -20,6 +20,9 @@ class ConfigWhiteList : public Config {
   bool WhiteListCheck(string &ip);
 
  private:
+  std::string lastMatchIP = "";
+
+ private:
   ConfigWhiteList();
   ~ConfigWhiteList();
   ConfigWhiteList(const ConfigWhiteList &) = delete;

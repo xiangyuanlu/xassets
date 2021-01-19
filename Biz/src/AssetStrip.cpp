@@ -112,7 +112,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return nullptr;
   });
 
-  AddTelemetry("1_14_0", "固件版本号", "string", "",
+  AddTelemetry("1_101_0", "软件版本号", "string", "",
                [&]() -> shared_ptr<Metric> {
                  std::string nValue = "";
 

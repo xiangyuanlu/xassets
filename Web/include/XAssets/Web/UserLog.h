@@ -52,4 +52,19 @@ struct log_m{
     return true;
   }
 };
+
+struct log_update{//针对文件上传接口，不大于body
+  bool before(request &req, response &res) {
+    return true;
+  }
+
+  bool after(request& req, response& res) {
+    if (req.get_method() != "GET") {
+      SPDLOG_LOGGER_INFO(spdlog::get("user_op"), "host:{0} method:{1} url:{2} status:{4}",
+                         req.get_conn<cinatra::SSL>()->remote_address(), req.get_method(), req.get_url(), res.get_status());
+    }
+    return true;
+  }
+};
+
 #endif //XBRO_USERLOG_H

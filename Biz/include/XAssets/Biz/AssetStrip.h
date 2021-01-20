@@ -78,7 +78,10 @@ class AssetStrip : public Transaction {
   int MasterPort();
 
   int SetLed(int index, int state);
+  int ResetLed();
   bool LedDone();
+  int LedResult();
+  json LedJson();
 
  protected:
   int DO() override;
@@ -117,8 +120,7 @@ class AssetStrip : public Transaction {
   int timeout = 0;
   shared_ptr<ETag> etags[64] = {nullptr};
 
-  int8_t ledSet[64] = {
-      0};  // >0 ledstate ,<0 result[-1: ok,-2,state not support], 0 dummy
+  int8_t ledSet[64] = {0};  // >0 ledstate ,<0 result[], 0 ok
 
   time_t timeUpdate = 0;
   time_t timeInvalid = 0;

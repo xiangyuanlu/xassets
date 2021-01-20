@@ -35,6 +35,10 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       version(ver),
       insMod(insModTxt),
       channel(channel) {
+  if (addr < -255) {
+    this->rid = esnTxt;
+    return;
+  }
   this->ValuePushMax = ConfigGlobal::GetInstance().GetPushAll();
   this->TempeDiffMax = ConfigGlobal::GetInstance().GetThresTempe();
   this->HumiDiffMax = ConfigGlobal::GetInstance().GetThresHumi();
@@ -946,10 +950,29 @@ int AssetStrip::MasterPort() { return masterPort; }
 
 int AssetStrip::SetLed(int index, int state) {
   if (index >= 0 && index < 64) {
-    ledSet[index] = state;
+    if (addr < -255) {
+      ledSet[index] = -110;
+    } else {
+      if (index < UNum) {
+        if (state >= 4 || state < 0) {
+          ledSet[index] = -112;  // invalid value
+        } else {
+          ledSet[index] = state + 1;
+          ledSet[63] = index + 1;
+        }
+      } else {
+        ledSet[index] = -111;  // u dosnot exit
+      }
+    }
   }
-  ledSet[63] = index + 1;
+
   return 0;
+}
+
+int AssetStrip::ResetLed() {
+  for (int i = 0; i < 63; i++) {
+    ledSet[i] = 0;
+  }
 }
 
 bool AssetStrip::LedDone() {
@@ -962,6 +985,43 @@ bool AssetStrip::LedDone() {
   ledSet[63] = 0;
   return true;
 }
+
+int AssetStrip::LedResult() {
+  for (int i = 0; i < 63; i++) {
+    if (ledSet[i] != 0) {
+      return ledSet[i];
+    }
+  }
+
+  return 0;
+}
+
+json AssetStrip::LedJson() {
+  json js;
+
+  // "u_id": "PMS0000000000001",
+  // "u_status": [
+  // {
+  // "index": 1,
+  // "err_code": -111
+  // }
+  // ]
+
+  auto uSts = json::array();
+  js["u_id"] = rid;
+  for (int i = 0; i < 63 - 1; i++) {
+    if (ledSet[i] != 0) {
+      json utag;
+      utag["index"] = i + 1;
+      utag["err_code"] = ledSet[i] > 0 ? -5 : ledSet[i];
+      uSts.push_back(utag);
+    }
+  }
+  js["u_status"] = uSts;
+
+  return js;
+}
+
 int AssetStrip::Invalidate(int mod) {
   if (mod == 0) {
     timeInvalid = std::time(nullptr);
@@ -1116,44 +1176,40 @@ int AssetStrip::DoUpgrade() {
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
-  auto& eLedMng = ETagLedManager::GetInstance();
+  // auto& eLedMng = ETagLedManager::GetInstance();
 
-  if (eLedMng.Done(ChannelID()) == false) {
-    if (LedDone() == false) {
-      char args[256];
-      int valMap[] = {0, 0x01, 0x10, 0x02, 0x20};
-      int prevIndex = UNum;
-      int uLen = 0;
-      for (int i = 0; i < UNum; i++) {
-        if (ledSet[i] > 0) {
-          if (ledSet[i] > 4) {
-            ledSet[i] = -112;  // invalid state
-          } else {
-            if (prevIndex != i - 1) {
-              int regStart = 0x0100 + i;
-              args[0] = (regStart >> 8) & 0xff;
-              args[1] = regStart & 0xff;
+  if (LedDone() == false) {
+    char args[256];
+    int valMap[] = {0, 0x01, 0x10, 0x02, 0x20};
 
-              uLen = 1;
-              prevIndex = i;
-            } else {
-              if (uLen == 0) {
-                int regStart = 0x0100 + i;
-                args[0] = (regStart >> 8) & 0xff;
-                args[1] = regStart & 0xff;
-              }
-              int lsts = valMap[ledSet[i]];
-              args[2 + uLen * 2] = 0;
-              uLen++;
-              prevIndex = i;
-            }
-          }
+    int uLen = 0;
+    int uStart = 0;
+    for (int i = 0; i < UNum; i++) {
+      if (ledSet[i] <= 0 || ledSet[i] > 4) {
+        if (uLen > 0) break;
+      } else {
+        if (uLen == 0) {
+          uStart = i;
+          int regStart = 0x0100 + i;
+          args[0] = (regStart >> 8) & 0xff;
+          args[1] = regStart & 0xff;
         }
+        int ledState = valMap[ledSet[i]];
+        args[2 + uLen * 2] = (ledState >> 8) & 0xff;
+        args[3 + uLen * 2] = (ledState)&0xff;
+        uLen++;
       }
-      pc->Set(addr, 0x10, args, 10);
     }
+    if (uLen > 0) {
+      pc->Set(addr, 0x10, args, 2 + uLen * 2);
+      for (int i = 0; i < uLen; i++) {
+        ledSet[i + uStart] = 0;
+      }
+    }
+
     return 0;
   }
+
   if (upgradeSts > 0) {
     return DoUpgrade();
   }

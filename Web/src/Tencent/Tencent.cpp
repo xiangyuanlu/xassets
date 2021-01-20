@@ -1,4 +1,5 @@
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/ETagLedManager.h>
 #include <XAssets/Web/Tencent/Tencent.h>
 #include <XAssets/Web/UserLog.h>
 
@@ -54,9 +55,17 @@ void handleU(request &req, response &res) {
                                  req_content_type::json);
 
     } else {
-      int index = 0;
-      if (action == "get_th_ex") index = 1;
-
+      int index = -1;
+      if (action == "get_th") {
+        index = 0;
+      } else if (action == "get_th_ex") {
+        index = 1;
+      }
+      if (index < 0) {
+        res.set_status_and_content(status_type::bad_request, "bad request",
+                                   req_content_type::string);
+        return;
+      }
       milliseconds now =
           duration_cast<milliseconds>(system_clock::now().time_since_epoch());
       milliseconds limit =
@@ -80,9 +89,22 @@ void handleU(request &req, response &res) {
   } else if (req.get_method() == method_name(POST)) {
     auto action = req.get_query_value("action");
     if (action == "set_status") {
+      ETagLedManager::GetInstance().Reset();
+      ETagLedManager::GetInstance().SetEtagLed(string(req.body()));
+      for (int i = 0; i < 100; i++) {
+        std::this_thread::sleep_for(50ms);
+        if (ETagLedManager::GetInstance().Done()) break;
+      }
+
+      auto resJ = ETagLedManager::GetInstance().Result();
+      res.set_status_and_content(status_type::ok, resJ.dump(),
+                                 req_content_type::json);
+      ETagLedManager::GetInstance().Reset();
+
+    } else {
+      res.set_status_and_content(status_type::ok, jsResp.dump(),
+                                 req_content_type::json);
     }
-    res.set_status_and_content(status_type::ok, jsResp.dump(),
-                               req_content_type::json);
   }
 }
 void InitTencentSDK(std::shared_ptr<cinatra::http_server> server) {

@@ -17,7 +17,7 @@ class ETagLedManager {
   static ETagLedManager& GetInstance();
 
   int SetEtagLed(string);
-  bool Done(const std::string& cID);
+  bool Done();
 
   json Result();
 

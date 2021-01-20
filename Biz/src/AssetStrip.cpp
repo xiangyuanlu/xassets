@@ -19,6 +19,7 @@
 #include "spdlog/fmt/bin_to_hex.h"
 
 using namespace xassets::config;
+
 namespace xassets {
 namespace biz {
 
@@ -481,8 +482,8 @@ json AssetStrip::JsonDetial() {
   return js;
 }
 
-json AssetStrip::JsonTh(int i) {
-  json js;
+jsonF AssetStrip::JsonTh(int i) {
+  jsonF js;
   js["u_id"] = rid;
 
   if (timeout > MaxTimeout || collection != 0) {
@@ -494,16 +495,16 @@ json AssetStrip::JsonTh(int i) {
   int errCount = 0;
   for (int j = 0; j < 3; j++) {
     int index = 3 * i + j;
-    json u;
+    jsonF u;
     if (envVal[index] == 0x7fff) {
-      u["error_code"] = -120;//未配置温湿度模块
+      u["error_code"] = -120;  //未配置温湿度模块
       noCount++;
-    } else if (envVal[index] == 0x7fee){
+    } else if (envVal[index] == 0x7fee) {
       errCount++;
-      u["error_code"] = -121;//温湿度模块异常或掉线
+      u["error_code"] = -121;  //温湿度模块异常或掉线
     } else if (envVal[index] == 0xffff) {
       errCount++;
-      u["error_code"] = -121;//温湿度模块异常或掉线
+      u["error_code"] = -121;  //温湿度模块异常或掉线
     } else {
       u["error_code"] = 0;
       u["t"] = envVal[index] * 0.01f;
@@ -973,7 +974,7 @@ int AssetStrip::Invalidate(int mod) {
     }
 
     for (int i = 0; i < UNum; i++) {
-        if (etags[i] != nullptr) {
+      if (etags[i] != nullptr) {
         etags[i]->Invalidate(mod);
       }
     }
@@ -1773,7 +1774,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
             if (etags[tagIndex] != nullptr) {
               etags[tagIndex]->Update(idA, idB, idC, idD,
                                       ((uint16_t)buffer[i * tagBlk + 9] << 8) |
-                                      buffer[i * tagBlk + 10]);
+                                          buffer[i * tagBlk + 10]);
 
               etags[tagIndex]->Update(buffer[i * tagBlk + 11]);
             }

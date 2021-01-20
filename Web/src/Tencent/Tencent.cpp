@@ -7,15 +7,18 @@
 #include <thread>
 
 using namespace std::chrono;
-using namespace nlohmann;
+// using namespace nlohmann;
+using jsonF = nlohmann::basic_json<std::map, std::vector, std::string, bool,
+                                   std::int64_t, std::uint64_t, float>;
 using namespace xassets::biz;
 
 milliseconds lastGetUSts = 0ms;
+milliseconds lastGetTh = 0ms;
 
 int checkAPIKey(request &req, response &res) {
   string apikey = string(req.get_query_value("apikey"));
   if (!xassets::config::ConfigNorth::GetInstance().HttpAuth(apikey)) {
-    json jsResp;
+    jsonF jsResp;
 
     jsResp["err_code"] = -1;
     res.set_status_and_content(status_type::ok, jsResp.dump(),
@@ -28,7 +31,7 @@ void handleU(request &req, response &res) {
   if (checkAPIKey(req, res) != 0) {
     return;
   }
-  json jsResp;
+  jsonF jsResp;
 
   jsResp["err_code"] = 0;
 
@@ -40,8 +43,8 @@ void handleU(request &req, response &res) {
       milliseconds limit =
           xassets::config::ConfigNorth::GetInstance().HttpLimit() * 1ms;
       if (now - lastGetUSts < limit) {
-        if (now - lastGetUSts > 1ms) {
-          std::this_thread::sleep_for(now - lastGetUSts);
+        if (now - lastGetUSts > 10ms) {
+          std::this_thread::sleep_for(now - lastGetUSts + 100ms);
         }
       }
       lastGetUSts =
@@ -53,7 +56,19 @@ void handleU(request &req, response &res) {
     } else {
       int index = 0;
       if (action == "get_th_ex") index = 1;
-      json jsList;
+
+      milliseconds now =
+          duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+      milliseconds limit =
+          xassets::config::ConfigNorth::GetInstance().HttpLimit() * 1ms;
+      if (now - lastGetTh < limit) {
+        if (now - lastGetTh > 10ms) {
+          std::this_thread::sleep_for(now - lastGetTh + 100ms);
+        }
+      }
+      lastGetTh =
+          duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+      jsonF jsList;
       auto strips = AssetsManager::GetInstance().GetStrips(0, "");
       for (auto s : strips) {
         jsList.push_back(s->JsonTh(index));

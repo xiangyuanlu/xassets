@@ -16,6 +16,8 @@
 using namespace std;
 using namespace xassets::biz::transfer;
 using json = nlohmann::json;
+using jsonF = nlohmann::basic_json<std::map, std::vector, std::string, bool,
+                                   std::int64_t, std::uint64_t, float>;
 namespace xassets {
 namespace biz {
 
@@ -47,7 +49,7 @@ class AssetStrip : public Transaction {
   json ToJson();
   json ToTXJson();
   json JsonDetial();
-  json JsonTh(int i);
+  jsonF JsonTh(int i);
 
   vector<shared_ptr<ETag>> GetTags();
   string ESN();

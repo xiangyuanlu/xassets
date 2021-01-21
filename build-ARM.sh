@@ -6,6 +6,8 @@ MD5=ARM-${VERSION}_XAS.md5
 DIST=dist
 
 mkdir -p ${DIST}
+
+rm -rf build-arm
 mkdir -p build-arm
 cd build-arm
 cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../

@@ -48,13 +48,16 @@ void handleStrip(request& req, response& res) {
     auto addrStart = std::atoi(jsReq["addr_start"].get<string>().c_str());
     auto addrEnd = std::atoi(jsReq["addr_end"].get<string>().c_str());
     auto name = jsReq["name_prefix"].get<std::string>();
+    auto version = jsReq["version"].get<std::string>();
+
     auto& assetsMng = AssetsManager::GetInstance();
 
     int okNUm = 0;
     int failNum = 0;
     for (auto addr = addrStart; addr <= addrEnd; addr++) {
-      auto rc = assetsMng.AddStrip(
-          com1, com2, addr, name + std::to_string(addr), "");// - addrStart + 1
+      auto rc =
+          assetsMng.AddStrip(com1, com2, addr, name + std::to_string(addr),
+                             version);  // - addrStart + 1
       if (rc == 0) {
         okNUm++;
       } else {
@@ -200,7 +203,8 @@ void handleStripUpgrade(request& req, response& res) {
 }
 
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
-  server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip, check_m{}, log_m{});
+  server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip,
+                                           check_m{}, log_m{});
   server->set_http_handler<PUT>("/api/v1/manage/strip/status",
                                 handleStripStatus, check_m{}, log_m{});
 

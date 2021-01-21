@@ -33,12 +33,14 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       esn(esnTxt),
       name(name),
       version(ver),
+      versionWant(ver),
       insMod(insModTxt),
       channel(channel) {
   if (addr < -255) {
     this->rid = esnTxt;
     return;
   }
+
   this->ValuePushMax = ConfigGlobal::GetInstance().GetPushAll();
   this->TempeDiffMax = ConfigGlobal::GetInstance().GetThresTempe();
   this->HumiDiffMax = ConfigGlobal::GetInstance().GetThresHumi();
@@ -1195,13 +1197,16 @@ int AssetStrip::DO() {
           args[1] = regStart & 0xff;
         }
         int ledState = valMap[ledSet[i]];
-        args[2 + uLen * 2] = (ledState >> 8) & 0xff;
-        args[3 + uLen * 2] = (ledState)&0xff;
+        args[5 + uLen * 2] = (ledState >> 8) & 0xff;
+        args[6 + uLen * 2] = (ledState)&0xff;
         uLen++;
       }
     }
     if (uLen > 0) {
-      pc->Set(addr, 0x10, args, 2 + uLen * 2);
+      args[2] = 0;
+      args[3] = uLen;
+      args[4] = uLen * 2;
+      pc->Set(addr, 0x10, args, 5 + uLen * 2);
       for (int i = 0; i < uLen; i++) {
         ledSet[i + uStart] = 0;
       }
@@ -1286,18 +1291,41 @@ int AssetStrip::DO() {
             }
           }
         }
-
+        int versionValue = -1;
         auto verNum = resp->GetUint16(4);
         switch (verNum >> 8) {
           case 0x3c:
             version = "4.6." + to_string(verNum & 0xff);
+            if (versionWant == "V4.8") {
+              versionValue = 0;
+            }
             break;
           case 48:
             version = "4.8." + to_string(verNum & 0xff);
+            if (versionWant == "V4.6") {
+              versionValue = 1;
+            }
             break;
           case 46:
             version = "4.6." + to_string(verNum & 0xff);
+            if (versionWant == "V4.8") {
+              versionValue = 0;
+            }
             break;
+        }
+
+        if (versionValue >= 0 && versionSwitch < 3) {
+          char args[4];
+          args[0] = 0x00;
+          args[1] = 0x06;
+          args[2] = 0;
+          args[3] = versionValue;
+
+          resp = pc->Set(addr, 0x06, args, 4);
+          versionSwitch++;
+          SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ",
+                       channel->ID(), addr, esn, versionWant);
+          return 0;
         }
 
         auto insV = resp->GetUint16(9);

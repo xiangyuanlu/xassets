@@ -101,6 +101,8 @@ class AssetStrip : public Transaction {
   string cid;  // id in cmdb
   string name;
   string version;
+  string versionWant;
+  int versionSwitch = 0;
   string insMod;  // instal mode
   string self_status;
   string led_tac;  // led tactic

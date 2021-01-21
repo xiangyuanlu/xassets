@@ -23,6 +23,8 @@ arm-linux-strip xassets
 cd ../
 cp -rf build-arm/xassets ${DIST}
 cp -rf www ${DIST}
+cp autorun.sh ${DIST}
+cp S10install.sh ${DIST}
 
 cd ${DIST}
 tar -czvf ${PACKAGE} www xassets

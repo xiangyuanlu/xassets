@@ -5,6 +5,7 @@ MD5=ARM-${VERSION}_XAS.md5
 
 DIST=dist
 
+rm -rf  ${DIST}
 mkdir -p ${DIST}
 
 rm -rf build-arm

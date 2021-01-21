@@ -103,8 +103,8 @@ void handleUpdate(request &req, response &res) {
         auto rebootHandler = [&]() {
             string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
             //将升级包解压并将里面的升级脚本覆盖
-            Exec::Run("mkdir -p /xbrother/data/xassets_up");
-            Exec::Run("gunzip -c " + path + "  | tar xvf - -C /xbrother/data/xassets_up/");
+            system("mkdir -p /xbrother/data/xassets_up");
+            system(("tar -xf " + path + " /xbrother/data/xassets_up/").c_str());
             if (access("/xbrother/data/xassets_up/xassets", F_OK) == 0) {
                 Exec::Run("rm -rf /xbrother/app/xassets");
                 Exec::Run("mv /xbrother/data/xassets_up/xassets /xbrother/app/");

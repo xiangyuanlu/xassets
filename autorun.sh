@@ -8,7 +8,7 @@ UDIR=/media/BOOT
 if [ $# -eq 0 ];then
     UPTIME=`cat /proc/uptime | awk -F '.' '{print $1}'`
     if [[ $UPTIME -gt $BOOTTIME ]];then
-         nohup sh $UDIR/autorun.sh start > /dev/null
+         nohup sh $UDIR/autorun.sh start > /dev/null &
     fi
 elif [ $# -eq 1 ] ;then
 

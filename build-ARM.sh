@@ -23,9 +23,9 @@ arm-linux-strip xassets
 cd ../
 cp -rf build-arm/xassets ${DIST}
 cp -rf www ${DIST}
-cp autorun.sh ${DIST}
-cp S10install.sh ${DIST}
-
+cp -rf autorun.sh ${DIST}
+cp -rf S10install.sh ${DIST}
+cp -rf ./Resource/misc/S68xassets ${DIST}
 cd ${DIST}
 tar -czvf ${PACKAGE} www xassets
 md5sum ${PACKAGE}  > ${MD5}

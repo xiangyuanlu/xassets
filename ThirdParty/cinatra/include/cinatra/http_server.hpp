@@ -319,7 +319,12 @@ namespace cinatra {
 					{
 						std::string relative_file_name = req.get_relative_filename();
 						std::string fullpath = static_dir_ + relative_file_name;
+						if(relative_file_name.c_str()[1]=='.'){
+							res.set_status_and_content(status_type::not_found,"");
+							return;
+						}
 
+						
 						auto mime = req.get_mime(relative_file_name);
 						auto in = std::make_shared<std::ifstream>(fullpath, std::ios_base::binary);
 						if (!in->is_open()) {

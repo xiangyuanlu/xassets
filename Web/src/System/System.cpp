@@ -255,15 +255,19 @@ void handleNorth(request &req, response &res) {
 
     if (req.get_method() == "GET") {
         auto pro = req.get_query_value("protocol");
-        string tempStr = string(pro.begin(), pro.end());
-        protocol = atoi(tempStr.c_str());
+        if (pro.empty()) {
+            protocol = north.GetLastSetPro();
+        } else {
+            string tempStr = string(pro.begin(), pro.end());
+            protocol = atoi(tempStr.c_str());
+        }
+
+        data["protocol"] = protocol;
         switch (protocol) {
             case 1://Mqtt
             {
-                //string ip, sys_name, sys_id;
                 int port = 0;
                 auto mqtt = north.GetMqtt(0);
-                //north.GetMqtt(ip, port, sys_name, sys_id);
                 data["ip"] = std::get<0>(mqtt);
                 data["port"] = std::get<1>(mqtt);
                 data["sys_name"] = std::get<2>(mqtt);

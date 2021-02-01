@@ -113,6 +113,7 @@ class AssetStrip : public Transaction {
 
   map<string, shared_ptr<Telemetry>> mpTelemetry;
 
+  bool ledSetFlag;
  private:
   int stripChannelType = 1;  // 1=wire 2=wireless
   StripState state = QueryESN;

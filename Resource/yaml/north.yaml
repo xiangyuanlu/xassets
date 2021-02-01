@@ -1,4 +1,7 @@
 version: 1.0
+
+LastSetPro: 1
+
 Mqtt:
   - { ip: "", port: "", name: "", id: "" }
   - { ip: "", port: "", name: "", id: "" }

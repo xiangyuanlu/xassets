@@ -30,6 +30,7 @@ class ConfigNorth : public Config {
 
   string MD5Txt(string txt);
 
+  int GetLastSetPro();
  private:
   ConfigNorth();
   ~ConfigNorth();

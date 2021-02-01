@@ -46,7 +46,7 @@ std::tuple<string, string, string, string> ConfigNorth::GetMqtt(int index) {
 
 void ConfigNorth::GetHttp(string& user, string& password) {
   auto pNode = nodeYml["Http"];
-  if (pNode) {
+  if (pNode.IsDefined()) {
     user = pNode["user"].as<string>();
     password = pNode["psw"].as<string>();
   }
@@ -64,6 +64,7 @@ void ConfigNorth::ConfigNorth::GetSDK(string& ip, int& port) {
 }
 
 bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
+  nodeYml["LastSetPro"] = 1;
   auto pNode = nodeYml["Mqtt"][0];
   if (pNode) {
     pNode["ip"] = ip;
@@ -91,6 +92,7 @@ string ConfigNorth::MD5Txt(string txt) {
   return sout.str();
 }
 bool ConfigNorth::SetHttp(const string& user, const string& password) {
+  nodeYml["LastSetPro"] = 2;
   auto pNode = nodeYml["Http"];
   if (pNode.IsDefined()) {
     pNode["user"] = user;
@@ -106,6 +108,7 @@ bool ConfigNorth::SetHttp(const string& user, const string& password) {
 }
 
 bool ConfigNorth::SetSDK(const string& ip, int port) {
+  nodeYml["LastSetPro"] = 3;
   auto pNode = nodeYml["SDK"][0];
   if (pNode) {
     pNode["ip"] = ip;
@@ -125,5 +128,12 @@ bool ConfigNorth::ConfigNorth::HttpAuth(const string& apikey) {
 
 int ConfigNorth::HttpLimit() { return httpLimit; }
 
+int ConfigNorth::GetLastSetPro() {
+  auto pNode = nodeYml["LastSetPro"];
+  if (pNode.IsDefined()) {
+    return pNode.as<int>();
+  }
+  return 1;
+}
 }  // namespace config
 }  // namespace xassets

@@ -247,9 +247,15 @@ json ETag::ToJson() {
   js["index"] = index + 1;
   js["has_eic"] = hasEic;
   js["id"] = tID;
-  js["u_pos"] = uNum < 0 ? 1 : uNum;
-  js["bus_status"] =
-      uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "--";
+  if (version48) {
+    js["u_pos"] = uNum < 0 ? 1 : uNum;
+    js["bus_status"] =
+            uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "--";
+  } else {
+    js["u_pos"] = "--";
+    js["bus_status"] = "--";
+  }
+
   js["red"] = (ledSts >> 4) & 0x0f;
   js["blue"] = (ledSts >> 0) & 0x0f;
   std::stringstream ss;
@@ -373,5 +379,13 @@ void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
 }
 string ETag::ID() { return tID; }
 bool ETag::IsDummy() { return dummy; }
+void ETag::SetVersion(string version) {
+  if (version.find("4.6") == 0) {
+    version48 = false;
+  } else {
+    version48 = true;
+  }
+}
+
 }  // namespace biz
 }  // namespace xassets

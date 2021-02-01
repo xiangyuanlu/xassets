@@ -35,7 +35,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       version(ver),
       versionWant(ver),
       insMod(insModTxt),
-      channel(channel) {
+      channel(channel),
+      ledSetFlag(false){
   if (addr < -255) {
     this->rid = esnTxt;
     return;
@@ -1207,6 +1208,7 @@ int AssetStrip::DO() {
       args[3] = uLen;
       args[4] = uLen * 2;
       pc->Set(addr, 0x10, args, 5 + uLen * 2);
+      ledSetFlag = true;
       for (int i = 0; i < uLen; i++) {
         ledSet[i + uStart] = 0;
       }
@@ -1312,6 +1314,12 @@ int AssetStrip::DO() {
               versionValue = 0;
             }
             break;
+        }
+
+        for (int i = 0; i < UNum; i++) {
+          if (etags[i] != nullptr) {
+            etags[i]->SetVersion(version);
+          }
         }
 
         if (versionValue >= 0 && versionSwitch < 3) {
@@ -1517,7 +1525,7 @@ int AssetStrip::DO() {
             state = QueryUStatus;
           } else {
             for (int index = 0; index < UNum; index++) {
-              if (resp->GetBit(index)) {  // etag changed
+              if (resp->GetBit(index) || ledSetFlag) {  // etag changed
                 auto tag = etags[index];
                 if (tag != nullptr) {
                   if (version.find("4.8") == 0) {
@@ -1554,6 +1562,7 @@ int AssetStrip::DO() {
                 }
               }
             }
+            ledSetFlag = false;
           }
 
         } else {

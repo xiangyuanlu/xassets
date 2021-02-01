@@ -37,6 +37,7 @@ class ETag {
   bool IsDummy();
   int Invalidate(int mod);
 
+  void SetVersion(string version);
  private:
   static const string UStatus[];
   time_t updateTime = 0;
@@ -63,6 +64,7 @@ class ETag {
   uint16_t ledSts = 0;
   map<string, shared_ptr<Telemetry>> mpTelemetry;
 
+  bool version48 = true;//version is 4.8 ?
   bool dummy = false;
 
  private:

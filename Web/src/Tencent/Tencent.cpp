@@ -78,9 +78,17 @@ void handleU(request &req, response &res) {
       lastGetTh =
           duration_cast<milliseconds>(system_clock::now().time_since_epoch());
       jsonF jsList;
+      int err = 0;
+      bool bErr = false;
       auto strips = AssetsManager::GetInstance().GetStrips(0, "");
       for (auto s : strips) {
-        jsList.push_back(s->JsonTh(index));
+        jsList.push_back(s->JsonTh(index, err));
+        if (err == 0) {
+          bErr = true;
+        }
+      }
+      if (!bErr) {
+        jsResp["err_code"] = err;
       }
       jsResp["data"] = jsList;
       res.set_status_and_content(status_type::ok, jsResp.dump(),

@@ -49,7 +49,7 @@ class AssetStrip : public Transaction {
   json ToJson();
   json ToTXJson();
   json JsonDetial();
-  jsonF JsonTh(int i);
+  jsonF JsonTh(int i, int &err);
 
   vector<shared_ptr<ETag>> GetTags();
   string ESN();

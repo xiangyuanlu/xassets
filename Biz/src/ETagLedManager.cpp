@@ -41,7 +41,7 @@ int ETagLedManager::SetEtagLed(string args) {
 
     strip->ResetLed();
     auto uSts = jsStrip["u_status"];
-    if (uSts.is_array()) continue;
+    if (!uSts.is_array()) continue;
 
     for (auto sts : uSts) {
       if (!sts.contains("index")) continue;

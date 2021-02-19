@@ -140,7 +140,7 @@ void handleUpdate(request &req, response &res) {
 
         RunCmd("rm -rf v2*");
         RunCmd("mv /xbrother/app/upgrade /xbrother/app/" + version);
-        RunCmd("ln -s /xbrother/app/" + version + "/xassets /xbrother/app/xassets");
+        RunCmd("ln -f /xbrother/app/" + version + "/xassets /xbrother/app/xassets");
         RunCmd("ln -sf /xbrother/app/" + version + "/www /xbrother/app/www");
 
         //等待超时再重启

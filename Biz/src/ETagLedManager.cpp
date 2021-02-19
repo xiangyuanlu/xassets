@@ -44,7 +44,7 @@ int ETagLedManager::SetEtagLed(string args) {
     if (uSts.is_array()) continue;
 
     for (auto sts : uSts) {
-      if (sts.contains("index")) continue;
+      if (!sts.contains("index")) continue;
       if (sts.contains("status")) {
         auto ledIdx = sts["index"].get<int>();
         auto ledSts = sts["status"].get<int>();

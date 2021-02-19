@@ -137,7 +137,7 @@ void handleUpdate(request &req, response &res) {
         }
 
         string curDir = ConfigGlobal::GetInstance().CurrentDir();
-        if (access("/xbrother/app/upgrade/config", F_OK) != 0) {
+        if (access("/xbrother/app/upgrade/config", F_OK) == 0) {
             system("rm -rf /xbrother/app/config");
         }
 

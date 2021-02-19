@@ -100,7 +100,7 @@ void handleUpdate(request &req, response &res) {
         }
 
         auto RunCmd = [&](string cmd) {
-          system(cmd.c_str());
+            system(cmd.c_str());
         };
         bool fileCheck = true;
         string version = "";
@@ -113,8 +113,11 @@ void handleUpdate(request &req, response &res) {
             //运行一次获取版本号，然后将文件夹改为版本名称
             system("chmod 777 /xbrother/app/upgrade/xassets");
             version = Exec::Run("/xbrother/app/upgrade/xassets --version");
-            if (version.find("version") != string::npos) {
-                version = version.substr(version.find("version ") + sizeof("version "));
+            string vStr = "version ";
+            if (version.find(vStr) != string::npos) {
+                int index = version.find(vStr) + vStr.length();
+                int len = version.find('\n') - index;
+                version = version.substr(index, len);
             } else {
                 fileCheck = false;
             }
@@ -138,7 +141,9 @@ void handleUpdate(request &req, response &res) {
             system("rm -rf /xbrother/app/config");
         }
 
-        RunCmd("rm -rf v2*");
+        RunCmd("rm -rf /xbrother/app/V2*");
+        RunCmd("rm -rf /xbrother/app/www");
+        RunCmd("rm -rf /xbrother/app/xassets");
         RunCmd("mv /xbrother/app/upgrade /xbrother/app/" + version);
         RunCmd("ln -f /xbrother/app/" + version + "/xassets /xbrother/app/xassets");
         RunCmd("ln -sf /xbrother/app/" + version + "/www /xbrother/app/www");

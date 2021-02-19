@@ -426,6 +426,10 @@ json AssetStrip::ToJson() {
 json AssetStrip::ToTXJson() {
   json j;
 
+  if (timeout > MaxTimeout) {
+    return j;
+  }
+
   j["u_id"] = rid;
   j["u_count"] = UNum;
   j["u_power"] = 0;
@@ -955,6 +959,10 @@ int AssetStrip::SetLed(int index, int state) {
   if (index >= 0 && index < 64) {
     if (addr < -255) {
       ledSet[index] = -110;
+    } else if (state == -2) {
+      ledSet[index] = -2;
+    } else if (timeout > MaxTimeout) {
+      ledSet[index] = -100;
     } else {
       if (index < UNum) {
         if (state >= 4 || state < 0) {
@@ -1001,15 +1009,6 @@ int AssetStrip::LedResult() {
 
 json AssetStrip::LedJson() {
   json js;
-
-  // "u_id": "PMS0000000000001",
-  // "u_status": [
-  // {
-  // "index": 1,
-  // "err_code": -111
-  // }
-  // ]
-
   auto uSts = json::array();
   js["u_id"] = rid;
   for (int i = 0; i < 63 - 1; i++) {

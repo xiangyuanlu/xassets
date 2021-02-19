@@ -99,27 +99,52 @@ void handleUpdate(request &req, response &res) {
             return;
         }
 
+        auto RunCmd = [&](string cmd) {
+          system(cmd.c_str());
+        };
+        bool fileCheck = true;
+        string version = "";
+        string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
+        //将升级包解压并将里面的升级脚本覆盖
+        system("rm -rf /xbrother/app/upgrade");
+        system("mkdir -p /xbrother/app/upgrade");
+        RunCmd("tar -xf " + path + " -C /xbrother/app/upgrade/");
+        if (access("/xbrother/app/upgrade/xassets", F_OK) == 0) {
+            //运行一次获取版本号，然后将文件夹改为版本名称
+            system("chmod 777 /xbrother/app/upgrade/xassets");
+            version = Exec::Run("/xbrother/app/upgrade/xassets --version");
+            if (version.find("version") != string::npos) {
+                version = version.substr(version.find("version ") + sizeof("version "));
+            } else {
+                fileCheck = false;
+            }
+        }
+        if (access("/xbrother/app/upgrade/www", F_OK) != 0) {
+            fileCheck = false;
+        }
+
+        if (!fileCheck) {
+            //获取不到版本号，或没有www文件夹，升级失败并删除相关文件
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "Failed";
+            system("rm -rf /xbrother/app/upgrade");
+            system(("rm -rf " + path).c_str());
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
+        }
+
+        string curDir = ConfigGlobal::GetInstance().CurrentDir();
+        if (access("/xbrother/app/upgrade/config", F_OK) != 0) {
+            system("rm -rf /xbrother/app/config");
+        }
+
+        RunCmd("rm -rf v2*");
+        RunCmd("mv /xbrother/app/upgrade /xbrother/app/" + version);
+        RunCmd("ln -s /xbrother/app/" + version + "/xassets /xbrother/app/xassets");
+        RunCmd("ln -sf /xbrother/app/" + version + "/www /xbrother/app/www");
+
         //等待超时再重启
         auto rebootHandler = [&]() {
-            string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
-            //将升级包解压并将里面的升级脚本覆盖
-            system("mkdir -p /xbrother/data/xassets_up");
-            system(("tar -xf " + path + " -C /xbrother/data/xassets_up/").c_str());
-            if (access("/xbrother/data/xassets_up/xassets", F_OK) == 0) {
-                Exec::Run("rm -rf /xbrother/app/xassets");
-                Exec::Run("mv /xbrother/data/xassets_up/xassets /xbrother/app/");
-            }
-            if (access("/xbrother/data/xassets_up/www", F_OK) == 0) {
-                Exec::Run("rm -rf /xbrother/app/www");
-                Exec::Run("mv /xbrother/data/xassets_up/www /xbrother/app/");
-            }
-            if (access("/xbrother/data/xassets_up/config", F_OK) == 0) {
-                Exec::Run("rm -rf /xbrother/app/config");
-            }
-
-            Exec::Run("chmod 777 /xbrother/app/xassets");
-            Exec::Run("rm -rf /xbrother/data/xassets_up/");
-            Exec::Run("rm -rf " + path);
             std::chrono::seconds(2);  // 等待2s，足够回复resp给网页的时间
             system("reboot");
         };

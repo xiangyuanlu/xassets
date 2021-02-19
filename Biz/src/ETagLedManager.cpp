@@ -37,19 +37,25 @@ int ETagLedManager::SetEtagLed(string args) {
       strip = make_shared<AssetStrip>(-256, -256, 0, rid, "", "", "", nullptr);
     }
     mpStrip[rid] = strip;
-    if (strip != nullptr) {
-      strip->ResetLed();
-      auto uSts = jsStrip["u_status"];
-      if (uSts.is_array()) {
-        for (auto sts : uSts) {
-          if (!sts.contains("index") || !sts.contains("status")) continue;
-          auto ledIdx = sts["index"].get<int>();
-          auto ledSts = sts["status"].get<int>();
-          strip->SetLed(ledIdx - 1, ledSts);
-        }
+    if (strip == nullptr) continue;
+
+    strip->ResetLed();
+    auto uSts = jsStrip["u_status"];
+    if (uSts.is_array()) continue;
+
+    for (auto sts : uSts) {
+      if (sts.contains("index")) continue;
+      if (sts.contains("status")) {
+        auto ledIdx = sts["index"].get<int>();
+        auto ledSts = sts["status"].get<int>();
+        strip->SetLed(ledIdx - 1, ledSts);
+      } else {
+        auto ledIdx = sts["index"].get<int>();
+        strip->SetLed(ledIdx - 1, -2);
       }
     }
   }
+  return 0;
 }
 
 int ETagLedManager::Reset() {
@@ -76,10 +82,8 @@ json ETagLedManager::Result() {
       auto ledR = strip.second->LedResult();
       if (ledR != 0) {
         jsData.push_back(strip.second->LedJson());
-        eCode = ledR > 0 ? -5 : ledR;
+        eCode = -5;
       }
-    } else {
-      eCode = -110;
     }
   }
   result["err_code"] = eCode < 0 ? -5 : 0;

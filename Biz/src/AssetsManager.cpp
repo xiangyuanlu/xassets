@@ -113,11 +113,22 @@ json AssetsManager::ToTxJson() {
   std::unique_lock<mutex> lk(mtxStrip);
 
   json js;
-  js["err_code"] = 0;
   json jsData;
+  bool errorFlag = true;
   for (auto itm : mapStripID) {
-    jsData.push_back(itm.second->ToTXJson());
+    json tempJ = itm.second->ToTXJson();
+    if (!tempJ.empty() ) {
+      jsData.push_back(tempJ);
+      errorFlag = false;
+    }
   }
+
+  if (errorFlag) {
+    js["err_code"] = -100;
+    js["data"] = nullptr;
+    return js;
+  }
+
   js["data"] = jsData;
   return js;
 }

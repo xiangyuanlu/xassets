@@ -28,7 +28,23 @@ class ConfigZigbee : public Config {
   int GetRemoteTempThres(const string& portName);
   int GetRemoteHumiThres(const string& portName);
   int GetRemoteInsMod(const string& portName);
+  int GetRemoteAutoTime(const string& portName);
 
+  int SetZigbeeChannel(const string& portName, int value);
+  int SetZigbeePanID(const string& portName, int value);
+  int SetZigbeeAddr(const string& portName, int value);
+  int SetPowerLevel(const string& portName, int value);
+  int SetTryNum(const string& portName, int value);
+  int SetTryInterval(const string& portName, int value);
+
+  int SetRemotePower(const string& portName, int value);
+  int SetRemoteHeartbeat(const string& portName, int value);
+  int SetRemoteTryNum(const string& portName, int value);
+  int SetRemoteCollectCycle(const string& portName, int value);
+  int SetRemoteTempThres(const string& portName, int value);
+  int SetRemoteHumiThres(const string& portName, int value);
+  int SetRemoteInsMod(const string& portName, int value);
+  int SetRemoteAutoTime(const string& portName, int value);
  private:
   ConfigZigbee();
   ~ConfigZigbee();

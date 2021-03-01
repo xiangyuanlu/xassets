@@ -187,7 +187,11 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
       }
     }
     if (channel == nullptr) {
-      channel = make_shared<PairChannel>(com1, com2);
+      if (com1 == "COM9" || com1 == "COM10") {
+        channel = make_shared<ZigbeeChannel>(com1);
+      } else {
+        channel = make_shared<PairChannel>(com1, com2);
+      }
       channel->Start();
       std::this_thread::sleep_for(200ms);
     }
@@ -288,6 +292,23 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
     mapChannel.erase(id);
   }
 
+  return 0;
+}
+
+int AssetsManager::DeleteAllStrips() {
+  std::unique_lock<mutex> lk(mtxStrip);
+
+  for (auto itm : mapStripID) {
+    itm.second->Dispose();
+  }
+  mapStripID.clear();
+  ConfigStrip::GetInstance().Save();
+
+  for (auto itm : mapChannel) {
+    ConfigPort::GetInstance().DeletePair(itm.first);
+  }
+  mapChannel.clear();
+  ConfigPort::GetInstance().Save();
   return 0;
 }
 

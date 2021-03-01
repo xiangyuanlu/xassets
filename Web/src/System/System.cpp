@@ -7,6 +7,7 @@
 #include <XAssets/Util/Network.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Biz/XDUDManager.h>
+#include <XAssets/Biz/AssetsManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -269,6 +270,8 @@ void handleMode(request &req, response &res) {
     } else {
         auto type = req.get_query_value("type");
         string tempStr = string(type.begin(), type.end());
+        //清除设备数据
+        xassets::biz::AssetsManager::GetInstance().DeleteAllStrips();
         confGbl.SetMode(atoi(tempStr.c_str()));
     }
     rJs["error_code"] = "00";

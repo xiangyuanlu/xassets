@@ -163,6 +163,20 @@ void KEMQTT::on_connect(int rc) {
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", host, port, regOK);
     if (!regOK) {
       subscribe(&midReg, topicReg.c_str(), 1);
+      auto CheckSub = [&] () {
+        int iCount = 10;
+        while (iCount > 0) {
+          std::this_thread::sleep_for(2000ms);
+          iCount--;
+          if (!regOK) {
+            subscribe(&midReg, topicReg.c_str(), 1);
+          } else {
+            break;
+          }
+        }
+      };
+      thread subThread(CheckSub);
+      subThread.detach();
     } else {
       subscribe(&midSetMetric, (topicSetMetric + "#").c_str(), 0);
       int ts;

@@ -50,6 +50,7 @@ class ZigbeeChannel : public Channel {
 
   int SwitchMode(int mode);
 
+  void SetSearchParam(int addr, string& name) {nextZigbeeAddr = addr;};
  private:
   int running = -1;
   ZigbeeState zigState = IDLE;
@@ -71,7 +72,7 @@ class ZigbeeChannel : public Channel {
   std::mutex mtxResp;
   std::condition_variable cvResp;
   std::list<shared_ptr<Response>> lstResp;
-
+  int nextZigbeeAddr = 1;
  private:
   int AddResp(shared_ptr<Response> r);
   shared_ptr<Response> GetResp();

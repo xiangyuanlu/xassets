@@ -34,6 +34,7 @@ void handleZigbeeInfo(request &req, response &res) {
     jsZigbee["temp_limit"] = cfgZig.GetRemoteTempThres(port);
     jsZigbee["humi_limit"] = cfgZig.GetRemoteHumiThres(port);
     jsZigbee["install_mode"] = cfgZig.GetRemoteInsMod(port);
+    jsZigbee["search_time"] = cfgZig.GetRemoteAutoTime(port);
     // dev_dBm
     // send_retry
     json jsData;
@@ -46,6 +47,38 @@ void handleZigbeeInfo(request &req, response &res) {
     res.set_status_and_content(status_type::ok, jsResp.dump(),
                                req_content_type::json);
   } else if (req.get_method() == method_name(POST)) {
+    string bodyStr = string(req.body().begin(), req.body().end());
+    nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
+    try {
+      string port;
+      int mode;
+      body.at("port").get_to(port);
+      body.at("mode").get_to(mode);
+      if (mode == 0) {
+        json zigbee = body.at("Zigbee").get<nlohmann::json>();
+        cfgZig.SetZigbeePanID(port, zigbee.at("net_id").get<int>());
+        cfgZig.SetZigbeeAddr(port, zigbee.at("local_id").get<int>());
+        cfgZig.SetZigbeeChannel(port, zigbee.at("comm_channel").get<int>());
+        cfgZig.SetPowerLevel(port, zigbee.at("local_dBm").get<int>());
+        cfgZig.SetTryNum(port, zigbee.at("send_retry").get<int>());
+        cfgZig.SetTryInterval(port, zigbee.at("retry_time").get<int>());
+        cfgZig.SetRemotePower(port, zigbee.at("dev_dBm").get<int>());
+        cfgZig.SetRemoteHeartbeat(port, zigbee.at("heart_cycle").get<int>());
+        cfgZig.SetRemoteTryNum(port, zigbee.at("heart_retry").get<int>());
+        cfgZig.SetRemoteCollectCycle(port, zigbee.at("collect_cycle").get<int>());
+        cfgZig.SetRemoteTempThres(port, zigbee.at("temp_limit").get<int>());
+        cfgZig.SetRemoteHumiThres(port, zigbee.at("humi_limit").get<int>());
+        cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
+        cfgZig.SetRemoteAutoTime(port, zigbee.at("search_time").get<int>());
+      } else {
+        body.at("Lore").get<nlohmann::json>();
+      }
+    } catch (const std::exception &e) {
+      jsResp["error_code"] = "99";
+      jsResp["error_msg"] = "param error";
+      res.set_status_and_content(status_type::ok, jsResp.dump(), req_content_type::json);
+      return;
+    }
   }
 }
 void handleAutoSearch(request &req, response &res) {
@@ -57,14 +90,46 @@ void handleAutoSearch(request &req, response &res) {
   if (req.get_method() == method_name(GET)) {
     res.set_status_and_content(status_type::ok, jsResp.dump(),
                                req_content_type::json);
-  } else if (req.get_method() == method_name(POST)) {
-    auto channel = AssetsManager::GetInstance().GetPairChannel("COM10", "");
-    if (channel != nullptr) {
-      auto zc = dynamic_pointer_cast<ZigbeeChannel>(channel);
-      if (zc != nullptr) {
-        zc->SwitchMode(ZigbeeSearch);
+    return;
+  }
+
+  if (req.get_method() == method_name(POST)) {
+    string bodyStr = string(req.body().begin(), req.body().end());
+    nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
+    try {
+      string port;
+      int action;
+      body.at("action").get_to(action);
+      body.at("channel").get_to(port);
+      auto channel = AssetsManager::GetInstance().GetPairChannel(port, "");
+      if (channel != nullptr) {
+        auto zc = dynamic_pointer_cast<ZigbeeChannel>(channel);
+        if (zc != nullptr) {
+          if (action == 1) {
+            int start_addr = 1;
+            int number = 1;
+            string name = "";
+            body.at("start_addr").get_to(start_addr);
+            body.at("name").get_to(name);
+            body.at("number").get_to(number);
+            zc->SetSearchParam(start_addr, name);
+            zc->SwitchMode(ZigbeeSearch);
+          } else {
+            zc->SwitchMode(ZigbeeWork);
+          }
+          res.set_status_and_content(status_type::ok, jsResp.dump(),
+                                     req_content_type::json);
+          return;
+        }
       }
+    } catch (const std::exception &e) {
+      jsResp["error_code"] = "99";
+      jsResp["error_msg"] = "param error";
+      res.set_status_and_content(status_type::ok, jsResp.dump(), req_content_type::json);
+      return;
     }
+    jsResp["error_code"] = "99";
+    jsResp["error_msg"] = "fail";
     res.set_status_and_content(status_type::ok, jsResp.dump(),
                                req_content_type::json);
   }

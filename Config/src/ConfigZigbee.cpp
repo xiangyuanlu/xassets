@@ -145,5 +145,167 @@ int ConfigZigbee::GetRemoteInsMod(const string& portName) {
   }
   return itm.as<int>();
 }
+int ConfigZigbee::GetRemoteAutoTime(const string& portName) {
+  auto itm = nodeYml[portName]["remote"]["auto_time"];
+  if (!itm.IsDefined()) {
+    return 30;
+  }
+  return itm.as<int>();
+}
+
+int ConfigZigbee::SetZigbeeChannel(const string& portName, int value) {
+  auto itm = nodeYml[portName];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["channel"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetZigbeePanID(const string& portName, int value) {
+  auto itm = nodeYml[portName];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["panid"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetZigbeeAddr(const string& portName, int value) {
+  auto itm = nodeYml[portName];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["addr"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetPowerLevel(const string& portName, int value) {
+  auto itm = nodeYml[portName];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["power_level"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetTryNum(const string& portName, int value) {
+  auto itm = nodeYml[portName];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["retry_num"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetTryInterval(const string& portName, int value) {
+  auto itm = nodeYml[portName];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["retry_interval"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemotePower(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["power_level"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteHeartbeat(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["heart_interval"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteTryNum(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["retry_num"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteCollectCycle(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["collect_cycle"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteTempThres(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["temp_threshold"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteHumiThres(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["humi_threshold"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteInsMod(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["install_mode"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigZigbee::SetRemoteAutoTime(const string& portName, int value) {
+  auto itm = nodeYml[portName]["remote"];
+  if (!itm.IsDefined()) {
+    return -1;
+  }
+  itm["auto_time"] = value;
+  FileChange();
+  Save();
+  return 0;
+}
+
 }  // namespace config
 }  // namespace xassets

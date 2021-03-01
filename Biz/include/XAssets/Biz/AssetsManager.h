@@ -37,6 +37,7 @@ class AssetsManager {
   int EnableCollect(const vector<string>& strips, bool enable);
 
   int DeleteStrips(const vector<string>& strips);
+  int DeleteAllStrips();
 
   int UpdateAssetID(const string& rid);
   int UpdateAssetID(const string& esn, const string& rid, int indMOd, int retry,

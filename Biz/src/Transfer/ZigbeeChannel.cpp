@@ -101,11 +101,26 @@ shared_ptr<Response> ZigbeeChannel::Query(int addr, int cmd, int reg, int num) {
 }
 shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, int reg,
                                               int num) {
-  return nullptr;
+
+  auto req = make_shared<Request>(addr, cmd, reg, num, true);
+  serialPort->Write(req->frm, req->frmLen);
+
+  if (addr >= 0 && addr < MaxStripNum) {
+    std::unique_lock<mutex> lk(mtxReq);
+    reqs[addr] = req;
+  }
+
+  return req;
 }
 shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, char* args,
                                               int len) {
-  return nullptr;
+  auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
+  serialPort->Write(req->frm, req->frmLen);
+  if (addr >= 0 && addr < MaxStripNum) {
+    std::unique_lock<mutex> lk(mtxReq);
+    reqs[addr] = req;
+  }
+  return req;
 }
 shared_ptr<Response> ZigbeeChannel::Set(int addr, int cmd, char* args,
                                         int len) {
@@ -366,7 +381,7 @@ void ZigbeeChannel::workLoop() {
         serialPort->SetBaudRate(baudList[baudIndex]);
 
         args[0] = 0xd1;
-        auto resp = Query(2, args, 1);
+        auto resp = Query(2, args, 1);//读取本地配置信息
         if (resp == nullptr) {
           baudIndex++;
           if (baudIndex >= sizeof(baudList) / sizeof(baudList[0])) {
@@ -375,7 +390,7 @@ void ZigbeeChannel::workLoop() {
           continue;
         }
         char argsDev[65];
-        resp->GetBytes(4, argsDev, 65);
+        resp->GetBytes(4, argsDev, 65);//本地配置信息为65 字节组成的DEV_INFO 结构信息，详细参考AW516x_ZigBee_V--低成本.pdf
         memcpy((char*)(args) + 3, argsDev, 65);
 
         string devName = cfgZig.GetDevName(portName);
@@ -387,7 +402,7 @@ void ZigbeeChannel::workLoop() {
           }
         }
 
-        args[3 + 32] = cfgZig.GetZigbeeMode(portName);
+        args[3 + 32] = cfgZig.GetZigbeeMode(portName);//设备类型，默认0：终端设备
         args[3 + 33] = cfgZig.GetZigbeeChannel(portName);
 
         auto panID = cfgZig.GetZigbeePanID(portName);
@@ -396,7 +411,7 @@ void ZigbeeChannel::workLoop() {
         auto addr = cfgZig.GetZigbeeAddr(portName);
         args[3 + 36] = (addr >> 8) & 0xff;
         args[3 + 37] = (addr >> 0) & 0xff;
-        args[3 + 46] = 0x20;  // dst addr
+        args[3 + 46] = 0x20;  // dst addr 目标网络地址 0x2002
         args[3 + 47] = 0x02;
         args[3 + 57] = cfgZig.GetPowerLevel(portName);
         args[3 + 58] = cfgZig.GetTryNum(portName);
@@ -424,7 +439,7 @@ void ZigbeeChannel::workLoop() {
           args[1] = argsDev[36];
           args[2] = argsDev[37];
 
-          resp = Query(2, args, 68);
+          resp = Query(2, args, 68);//将config文件中的配置参数写入zigbee模块
           if (resp != nullptr) {
             args[0] = 0xD9;
             args[1] = argsDev[36];
@@ -436,7 +451,7 @@ void ZigbeeChannel::workLoop() {
             std::this_thread::sleep_for(500ms);
           }
         } else {
-          args[0] = 0xdc;
+          args[0] = 0xdc;//包头显示源地址
           args[1] = (char)((addr >> 8) & 0xff);
           args[2] = (char)((addr >> 0) & 0xff);
           args[3] = 0x01;
@@ -444,7 +459,7 @@ void ZigbeeChannel::workLoop() {
           resp = Query(2, args, 4);
 
           if (resp != nullptr) {
-            args[0] = 0xdd;
+            args[0] = 0xdd;//发送数据头包含目标地址
             args[1] = (char)((addr >> 8) & 0xff);
             args[2] = (char)((addr >> 0) & 0xff);
             args[3] = 0x01;
@@ -490,8 +505,8 @@ void ZigbeeChannel::workLoop() {
       break;
 
       case ZigbeeSearch: {
+        int search_time = cfgZig.GetRemoteAutoTime(portName) * 60;
         time_t tmStart = std::time(nullptr);
-        int nextZigbeeAddr = 1;
         for (;;) {
           SPDLOG_INFO("auto search:{0}-{1}", portName, "change channel to 26");
           args[0] = 0xd1;
@@ -499,9 +514,7 @@ void ZigbeeChannel::workLoop() {
 
           auto resp = Query(1, args, 2);
           time_t tmNow = std::time(nullptr);
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           if (resp == nullptr) {
@@ -511,12 +524,10 @@ void ZigbeeChannel::workLoop() {
           SPDLOG_INFO("auto search:{0}-{1}", portName, "start search...");
           for (;;) {
             tmNow = std::time(nullptr);
-            if (zigState != ZigbeeSearch) {
-              break;
-            } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+            if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
               break;
             }
-            args[0] = 0xd4;
+            args[0] = 0xd4;//search code
             resp = Query(2, args, 1, 1000);
             if (resp == nullptr) {
               continue;
@@ -524,13 +535,11 @@ void ZigbeeChannel::workLoop() {
             break;
           }
           tmNow = std::time(nullptr);
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName, "get remote param");
-          args[0] = 0xd5;
+          args[0] = 0xd5;//获取远程配置信息
           resp->GetBytes(10, &args[0] + 1, 2);
 
           resp = Query(2, args, 3);
@@ -539,9 +548,7 @@ void ZigbeeChannel::workLoop() {
           }
           resp->GetBytes(4, &args[0] + 3, 65);
           tmNow = std::time(nullptr);
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName, "set remote param");
@@ -578,14 +585,12 @@ void ZigbeeChannel::workLoop() {
           args[3 + 63] = 0;
           args[3 + 64] = 0;
 
-          resp = Query(2, args, 68);
+          resp = Query(2, args, 68);//修改配置
           if (resp == nullptr) {
             continue;
           }
           tmNow = std::time(nullptr);
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName, "reset remote");
@@ -595,9 +600,7 @@ void ZigbeeChannel::workLoop() {
           args[4] = 0x03;
 
           Query(2, args, 5);  // reset
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName,
@@ -614,19 +617,20 @@ void ZigbeeChannel::workLoop() {
 
           std::this_thread::sleep_for(2s);
 
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName, "join channel");
           // 09 00 3C 03 05 11 01 00 02 22
           args[0] = 0x09;
-          args[1] = 0x00;
-          args[2] = 0x3c;
-          args[3] = 0x03;
-          args[4] = 0x05;
-          args[5] = 0x11;
+          auto heartbeat = cfgZig.GetRemoteHeartbeat(portName);
+          args[1] = (heartbeat >> 8) & 0xff;
+          args[2] = (heartbeat >> 0) & 0xff;
+          args[3] = cfgZig.GetRemoteTryNum(portName);
+          args[4] = cfgZig.GetRemoteCollectCycle(portName);
+          int temp = cfgZig.GetRemoteTempThres(portName);
+          int humi = cfgZig.GetRemoteHumiThres(portName);
+          args[5] = (temp << 4) ^ humi;
           args[6] = 0x01;
           args[7] = 0x00;
           args[8] = 0x02;
@@ -636,9 +640,7 @@ void ZigbeeChannel::workLoop() {
           if (resp == nullptr) {
             continue;
           }
-          if (zigState != ZigbeeSearch) {
-            break;
-          } else if (std::abs(tmNow - tmStart) > 30 * 60) {
+          if (zigState != ZigbeeSearch || std::abs(tmNow - tmStart) > search_time) {
             break;
           }
           SPDLOG_INFO("auto search:{0}-{1}", portName, "start sample");
@@ -650,7 +652,7 @@ void ZigbeeChannel::workLoop() {
             continue;
           }
           nextZigbeeAddr++;
-        }
+        } //search finish
 
         for (int i = 0; i < 10; i++) {
           SPDLOG_INFO("auto search:{0}-{1}", portName,

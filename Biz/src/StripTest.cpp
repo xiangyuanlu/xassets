@@ -204,6 +204,9 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
       case 46:
         version = "4.6." + to_string(verNum & 0xff);
         break;
+      case 51:
+        version = "5.1." + to_string(verNum & 0xff);
+        break;
       default:
         break;
     }
@@ -211,7 +214,7 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
 
   int idLen = 4;
   uint16_t idArr[idLen];
-  if (version.find("4.8") == 0) {
+  if (version.find("4.8") == 0 || version.find("5.1") == 0) {
     auto req = channel->QueryAsync(addr, 4, 0x2000 + (u_pos - 1) * 5, 5);
     if (req == nullptr) {
       return -3;

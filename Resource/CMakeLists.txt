@@ -19,6 +19,7 @@ cmrc_add_resource_library(
   "yaml/ntp.yaml"
   "yaml/north.yaml"
   "yaml/zigbee.yaml"
+  "yaml/zigbeenode.yaml"
   )
 
   cmrc_add_resource_library(

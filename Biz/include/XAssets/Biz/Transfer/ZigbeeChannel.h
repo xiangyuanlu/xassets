@@ -3,6 +3,7 @@
 #include <XAssets/Biz/ZigbeeNode.h>
 #include <XAssets/Util/SerialPort.h>
 
+#include <cinatra/nlohmann_json.hpp>
 #include <condition_variable>
 #include <functional>
 #include <list>
@@ -14,6 +15,7 @@
 #include "Channel.h"
 
 using namespace xassets::util;
+using json = nlohmann::json;
 namespace xassets {
 
 namespace biz {
@@ -58,9 +60,9 @@ class ZigbeeChannel : public Channel {
   void SetSearchParam(int addr, string& name) { nextZigbeeAddr = addr; };
 
   int AutoSearch(int addr, string& devName, int devId);
+  json JsonZigbee();
 
  private:
-  std::function<void(std::shared_ptr<ZigbeeNode> node, int sts)> nodeCallback;
   int running = -1;
   ZigbeeState zigState = IDLE;
   std::shared_ptr<SerialPort> serialPort;
@@ -84,9 +86,13 @@ class ZigbeeChannel : public Channel {
 
   // auto search
  private:
+  time_t tmStart;
+  std::function<void(std::shared_ptr<ZigbeeNode> node, int sts)> nodeCallback;
   int nextZigbeeAddr = 1;
   std::string nextZigbeeName = "";
   int nextZigbeeId = 1;
+
+  std::mutex mtxNodeList;
   std::list<std::shared_ptr<ZigbeeNode>> nodeList;
 
  private:

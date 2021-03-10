@@ -1,12 +1,14 @@
 
 #include <XAssets/Biz/Transfer/PortManager.h>
 #include <XAssets/Biz/Transfer/ZigbeeChannel.h>
+#include <XAssets/Biz/ZigbeeNode.h>
 #include <XAssets/Config/ConfigGpio.h>
 #include <XAssets/Config/ConfigZigbee.h>
 #include <XAssets/Util/CRC16.h>
 #include <spdlog/spdlog.h>
 
 #include <array>
+#include <memory>
 #include <thread>
 
 #include "spdlog/fmt/bin_to_hex.h"
@@ -512,7 +514,7 @@ void ZigbeeChannel::workLoop() {
 
       case ZigbeeSearch: {
         int search_time = cfgZig.GetRemoteAutoTime(portName) * 60;
-        time_t tmStart = std::time(nullptr);
+        tmStart = std::time(nullptr);
         for (;;) {
           // change panID to 0x01
           SPDLOG_INFO("auto search:{0}-{1}", portName, "change PANID to 01");
@@ -618,12 +620,10 @@ void ZigbeeChannel::workLoop() {
           }
           std::this_thread::sleep_for(1000ms);
           SPDLOG_INFO("auto search:{0}-{1}", portName, "set remote param");
-
+          string devName = nextZigbeeName + std::to_string(nextZigbeeId);
           for (int i = 0; i < 5; i++) {
             args[0] = 0xd6;
-            string devName =
-                nextZigbeeName +
-                std::to_string(nextZigbeeId);  // cfgZig.GetDevName(portName);
+            // cfgZig.GetDevName(portName);
             for (int i = 0; i < 16; i++) {
               if (i < devName.length()) {
                 args[3 + i] = devName[i];
@@ -748,6 +748,17 @@ void ZigbeeChannel::workLoop() {
           }
           auto esn = resp->GetCString();
           SPDLOG_INFO("auto search:{0}-{1}:{2}", portName, "esn", esn);
+          std::shared_ptr<ZigbeeNode> zigNode = std::make_shared<ZigbeeNode>(
+              0, nextZigbeeAddr, esn, devName, portName);
+
+          zigNode->SetLQI(lqi);
+          {
+            std::unique_lock<mutex> lk(mtxNodeList);
+            nodeList.push_back(zigNode);
+          }
+          if (nodeCallback != nullptr) {
+            nodeCallback(zigNode, 1);  // node add
+          }
           // SPDLOG_INFO("auto search:{0}-{1}", portName, "start sample");
           // char settings[] = {0x00, 0x01};
           // auto req = SetAsync(nextZigbeeAddr, 0x10, 0x0010, 1, settings, 2);
@@ -797,15 +808,45 @@ void ZigbeeChannel::workLoop() {
     }
   }
 }
+json ZigbeeChannel::JsonZigbee() {
+  json js;
+  js["error_msg"] = "OK";
+  js["error_code"] = "00";
+  int sMode = (zigState == ZigbeeSearch) ? 1 : 0;
+  js["status"] = sMode;
+  js["port"] = portName;
+  if (sMode) {
+    auto& cfgZig = ConfigZigbee::GetInstance();
+    int search_time = cfgZig.GetRemoteAutoTime(portName) * 60;
+    time_t tmNow = std::time(nullptr);
+    js["left_time"] = search_time - std::abs(tmNow - tmStart);
 
+    auto jsNodes = json::array();
+    {
+      std::unique_lock<mutex> lk(mtxNodeList);
+      for (auto node : nodeList) {
+        jsNodes.push_back(node->ToJson());
+      }
+    }
+
+    js["nodes"] = jsNodes;
+  } else {
+    js["left_time"] = 0;
+  }
+  return js;
+}
 int ZigbeeChannel::AutoSearch(int addr, string& devName, int id) {
   if (addr <= 0) {
     zigState = ZigbeeParam;
   } else {
-    zigState = ZigbeeSearch;
-    nextZigbeeAddr = addr;
-    nextZigbeeName = devName;
-    nextZigbeeId = id;
+    if (zigState != ZigbeeSearch) {
+      std::unique_lock<mutex> lk(mtxNodeList);
+      nodeList.clear();
+      zigState = ZigbeeSearch;
+      nextZigbeeAddr = addr;
+      nextZigbeeName = devName;
+      nextZigbeeId = id;
+    }
   }
 
   return 0;

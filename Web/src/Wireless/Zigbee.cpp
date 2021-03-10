@@ -91,7 +91,11 @@ void handleAutoSearch(request &req, response &res) {
   jsResp["error_msg"] = "Okay";
 
   if (req.get_method() == method_name(GET)) {
-    res.set_status_and_content(status_type::ok, jsResp.dump(),
+    auto port = req.get_query_value("port");
+
+    auto &mngZig = ZigbeeManager::GetInstance();
+    res.set_status_and_content(status_type::ok,
+                               mngZig.SearchResult(string(port)).dump(),
                                req_content_type::json);
     return;
   }

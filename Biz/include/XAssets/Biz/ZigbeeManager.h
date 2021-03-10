@@ -6,9 +6,11 @@
 #include <XAssets/Config/ConfigZigbee.h>
 #include <XAssets/Config/ConfigZigbeeNode.h>
 
+#include <cinatra/nlohmann_json.hpp>
 #include <memory>
 #include <string>
 
+using json = nlohmann::json;
 using namespace xassets::biz::transfer;
 using namespace xassets::config;
 
@@ -23,6 +25,8 @@ class ZigbeeManager {
  public:
   int AutoSearch(std::string& port, int action, std::string& devname, int id,
                  int addr);
+
+  json SearchResult(const std::string& port);
 
  private:
   ZigbeeManager();

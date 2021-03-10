@@ -47,6 +47,18 @@ ZigbeeManager::ZigbeeManager() {
   }
 }
 
+json ZigbeeManager::SearchResult(const std::string& port) {
+  if (port == "COM9") {
+    return zigbees[0]->JsonZigbee();
+  } else if (port == "COM10") {
+    return zigbees[1]->JsonZigbee();
+  }
+
+  json js;
+
+  return js;
+}
+
 int ZigbeeManager::AutoSearch(std::string& port, int action,
                               std::string& devname, int id, int addr) {
   if (port == "COM9") {

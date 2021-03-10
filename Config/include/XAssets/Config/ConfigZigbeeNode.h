@@ -9,20 +9,18 @@ class ConfigZigbeeNode : public Config {
  public:
   static ConfigZigbeeNode& GetInstance();
 
-  int StripNum();
+  int NodeNum();
 
-  int StripID(int index);
-  int StripAddress(int index);
-  int StripTrycnt(int index);
-  string StripESN(int index);
-  string StripName(int index);
-  string StripVersion(int index);
-  string StripInsMod(int index);
-  string StringPair(int index);
-  int AddStrip(int addr, string name, string ver, string pair);
-  int UpdateStrip(int index, string esn, string insMd, string version);
-  int UpdateStrip(int index, string name, string insMd, int tryCnt);
-  int DeleteStrip(int index);
+  int NodeID(int index);
+  int NodeAddress(int index);
+  int NodeTrycnt(int index);
+  string NodeESN(int index);
+  string NodeName(int index);
+  string NodePort(int index);
+
+  int AddNode(int addr, string ens, string name, string port);
+  int UpdateNode(int index, string esn, string name, string port);
+  int DeleteNode(int index);
 
  private:
   ConfigZigbeeNode();

@@ -1,8 +1,10 @@
 #pragma once
 #include <XAssets/Biz/Transfer/Transaction.h>
+#include <XAssets/Biz/ZigbeeNode.h>
 #include <XAssets/Util/SerialPort.h>
 
 #include <condition_variable>
+#include <functional>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -26,7 +28,9 @@ enum ZigbeeState {
 };
 class ZigbeeChannel : public Channel {
  public:
-  ZigbeeChannel(std::string com);
+  ZigbeeChannel(std::string com,
+                std::function<void(std::shared_ptr<ZigbeeNode> node, int sts)>
+                    nodeCallback);
   ~ZigbeeChannel();
 
  public:
@@ -44,14 +48,19 @@ class ZigbeeChannel : public Channel {
                                const char* buffer, int len) override;
 
   int Ack(int addr, int cmd, char* args, int len);
-  shared_ptr<Response> Query(int mod, char* args, int length, int to = 500);
+  shared_ptr<Response> QueryZigbee(int mod, char* args, int length,
+                                   int to = 500);
 
   void AddCallback(int index, weak_ptr<Transaction> tran);
 
   int SwitchMode(int mode);
 
-  void SetSearchParam(int addr, string& name) {nextZigbeeAddr = addr;};
+  void SetSearchParam(int addr, string& name) { nextZigbeeAddr = addr; };
+
+  int AutoSearch(int addr, string& devName, int devId);
+
  private:
+  std::function<void(std::shared_ptr<ZigbeeNode> node, int sts)> nodeCallback;
   int running = -1;
   ZigbeeState zigState = IDLE;
   std::shared_ptr<SerialPort> serialPort;
@@ -72,7 +81,14 @@ class ZigbeeChannel : public Channel {
   std::mutex mtxResp;
   std::condition_variable cvResp;
   std::list<shared_ptr<Response>> lstResp;
+
+  // auto search
+ private:
   int nextZigbeeAddr = 1;
+  std::string nextZigbeeName = "";
+  int nextZigbeeId = 1;
+  std::list<std::shared_ptr<ZigbeeNode>> nodeList;
+
  private:
   int AddResp(shared_ptr<Response> r);
   shared_ptr<Response> GetResp();

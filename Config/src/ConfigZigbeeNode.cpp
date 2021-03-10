@@ -18,75 +18,60 @@ ConfigZigbeeNode& ConfigZigbeeNode::GetInstance() {
   return cfgStrip;
 }
 
-int ConfigZigbeeNode::StripNum() {
-  auto pNode = nodeYml["strips"];
+int ConfigZigbeeNode::NodeNum() {
+  auto pNode = nodeYml["nodes"];
   if (pNode) {
     return pNode.size();
   }
   return 0;
 }
 
-int ConfigZigbeeNode::StripID(int index) {
-  auto pNode = nodeYml["strips"][index];
+int ConfigZigbeeNode::NodeID(int index) {
+  auto pNode = nodeYml["nodes"][index];
   if (pNode) {
     return pNode["id"].as<int>();
   }
   return 0;
 }
-int ConfigZigbeeNode::StripAddress(int index) {
-  auto pNode = nodeYml["strips"][index];
+int ConfigZigbeeNode::NodeAddress(int index) {
+  auto pNode = nodeYml["nodes"][index];
   if (pNode) {
     return pNode["addr"].as<int>();
   }
   return 0;
 }
-int ConfigZigbeeNode::StripTrycnt(int index) {
-  auto pNode = nodeYml["strips"][index];
+int ConfigZigbeeNode::NodeTrycnt(int index) {
+  auto pNode = nodeYml["nodes"][index];
   if (pNode) {
     return pNode["tryCnt"].as<int>();
   }
   return 0;
 }
-string ConfigZigbeeNode::StripESN(int index) {
-  auto pNode = nodeYml["strips"][index];
+string ConfigZigbeeNode::NodeESN(int index) {
+  auto pNode = nodeYml["nodes"][index];
   if (pNode) {
     return pNode["esn"].as<string>();
   }
   return "";
 }
-string ConfigZigbeeNode::StripName(int index) {
-  auto pNode = nodeYml["strips"][index];
+string ConfigZigbeeNode::NodeName(int index) {
+  auto pNode = nodeYml["nodes"][index];
   if (pNode) {
     return pNode["name"].as<string>();
   }
   return "";
 }
-string ConfigZigbeeNode::StripVersion(int index) {
-  auto pNode = nodeYml["strips"][index];
+string ConfigZigbeeNode::NodePort(int index) {
+  auto pNode = nodeYml["nodes"][index];
   if (pNode) {
-    return pNode["ver"].as<string>();
-  }
-  return "";
-}
-string ConfigZigbeeNode::StripInsMod(int index) {
-  // inst
-  auto pNode = nodeYml["strips"][index];
-  if (pNode) {
-    return pNode["inst"].as<string>();
-  }
-  return "";
-}
-string ConfigZigbeeNode::StringPair(int index) {
-  auto pNode = nodeYml["strips"][index];
-  if (pNode) {
-    return pNode["pair"].as<string>();
+    return pNode["port"].as<string>();
   }
   return "";
 }
 
-int ConfigZigbeeNode::AddStrip(int addr, string name, string ver, string pair) {
+int ConfigZigbeeNode::AddNode(int addr, string esn, string name, string port) {
   std::unique_lock<mutex> lk(mtxFile);
-  auto pNode = nodeYml["strips"];
+  auto pNode = nodeYml["nodes"];
 
   for (int i = 0; i < pNode.size(); i++) {
     auto idx = pNode[i]["id"].as<int>();
@@ -94,20 +79,20 @@ int ConfigZigbeeNode::AddStrip(int addr, string name, string ver, string pair) {
       pNode[i]["id"] = i + 1;
       pNode[i]["addr"] = addr;
       pNode[i]["name"] = name;
-      pNode[i]["ver"] = ver;
-      pNode[i]["pair"] = pair;
+      pNode[i]["ens"] = esn;
+      pNode[i]["port"] = port;
       return i + 1;
     }
   }
   return -1;
 }
-int ConfigZigbeeNode::UpdateStrip(int index, string esn, string insMd,
-                                  string version) {
+int ConfigZigbeeNode::UpdateNode(int index, string esn, string name,
+                                 string port) {
   if (index <= 0) return 0;
   index--;
 
   std::unique_lock<mutex> lk(mtxFile);
-  auto pNode = nodeYml["strips"];
+  auto pNode = nodeYml["nodes"];
 
   auto idxO = pNode[index]["id"].as<int>();
   if (idxO <= 0) {
@@ -120,53 +105,14 @@ int ConfigZigbeeNode::UpdateStrip(int index, string esn, string insMd,
     pNode[index]["esn"] = esn;
     fileChanged = true;
   }
-  auto insMdO = pNode[index]["inst"].as<string>();
-  if (insMdO != insMd) {
-    pNode[index]["inst"] = insMd;
-    fileChanged = true;
-  }
-  auto versionO = pNode[index]["ver"].as<string>();
-  if (versionO != version) {
-    pNode[index]["ver"] = version;
-    fileChanged = true;
-  }
-  if (fileChanged) {
-    std::ofstream fout(fullPath);
-
-    fout << nodeYml;
-    fileChanged = false;
-  }
-  return 0;
-}
-
-int ConfigZigbeeNode::UpdateStrip(int index, string name, string insMd,
-                                  int tryCnt) {
-  if (index <= 0) return 0;
-  index--;
-  std::unique_lock<mutex> lk(mtxFile);
-  auto pNode = nodeYml["strips"];
-
-  auto idxO = pNode[index]["id"].as<int>();
-  if (idxO <= 0) {
-    pNode[index]["id"] = index + 1;
-    fileChanged = true;
-  }
-
   auto nameO = pNode[index]["name"].as<string>();
   if (nameO != name) {
     pNode[index]["name"] = name;
     fileChanged = true;
   }
-
-  auto insMdO = pNode[index]["inst"].as<string>();
-  if (insMdO != insMd) {
-    pNode[index]["inst"] = insMd;
-    fileChanged = true;
-  }
-
-  auto retryO = pNode[index]["tryCnt"].as<int>();
-  if (retryO != tryCnt) {
-    pNode[index]["tryCnt"] = tryCnt;
+  auto portO = pNode[index]["port"].as<string>();
+  if (portO != port) {
+    pNode[index]["port"] = port;
     fileChanged = true;
   }
   if (fileChanged) {
@@ -178,19 +124,18 @@ int ConfigZigbeeNode::UpdateStrip(int index, string name, string insMd,
   return 0;
 }
 
-int ConfigZigbeeNode::DeleteStrip(int index) {
+int ConfigZigbeeNode::DeleteNode(int index) {
   if (index <= 0) return 0;
   index--;
 
-  auto pNode = nodeYml["strips"];
+  auto pNode = nodeYml["nodes"];
 
   pNode[index]["id"] = 0;
   pNode[index]["addr"] = -1;
   pNode[index]["esn"] = "";
   pNode[index]["name"] = "";
-  pNode[index]["pair"] = "";
-  pNode[index]["inst"] = "";
-  pNode[index]["ver"] = "";
+  pNode[index]["port"] = "";
+  pNode[index]["mode"] = "";
 
   FileChange();
   // Save();

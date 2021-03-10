@@ -31,4 +31,6 @@ target_sources(
   "src/Transfer/Transaction.cpp" 
   "src/Transfer/PortManager.cpp" 
   "src/ETagLedManager.cpp"
+  "src/ZigbeeManager.cpp"
+  "src/ZigbeeNode.cpp"
   )

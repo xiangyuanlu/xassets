@@ -35,7 +35,7 @@ AssetsManager::AssetsManager() {
     if (master == slave) {
       shared_ptr<Channel> channel;
       if (portName == "COM9" || portName == "COM10") {
-        channel = make_shared<ZigbeeChannel>(portName);
+        channel = make_shared<ZigbeeChannel>(portName, nullptr);
       } else {
         channel = make_shared<PairChannel>(portName, "");
       }
@@ -117,7 +117,7 @@ json AssetsManager::ToTxJson() {
   bool errorFlag = true;
   for (auto itm : mapStripID) {
     json tempJ = itm.second->ToTXJson();
-    if (!tempJ.empty() ) {
+    if (!tempJ.empty()) {
       jsData.push_back(tempJ);
       errorFlag = false;
     }
@@ -188,7 +188,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     }
     if (channel == nullptr) {
       if (com1 == "COM9" || com1 == "COM10") {
-        channel = make_shared<ZigbeeChannel>(com1);
+        channel = make_shared<ZigbeeChannel>(com1, nullptr);
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }
@@ -378,7 +378,7 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
     }
     if (channel == nullptr) {
       if (com1 == "COM9" || com1 == "COM10") {
-        channel = make_shared<ZigbeeChannel>(com1);
+        channel = make_shared<ZigbeeChannel>(com1, nullptr);
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }

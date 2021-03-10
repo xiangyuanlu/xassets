@@ -1,5 +1,6 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/XDUDManager.h>
+#include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/Exec.h>
@@ -309,7 +310,9 @@ int main(int argc, char** argv) {
   SPDLOG_INFO("system start");
 
   auto& web = WebAPI::GetInstance();
+  auto& zigbee = ZigbeeManager::GetInstance();
   auto& assets = AssetsManager::GetInstance();
+
   auto& north = NorthManager::GetInstance();
 
   auto& mach = XDUDManager::GetInstance();

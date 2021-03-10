@@ -1,6 +1,7 @@
 
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Transfer/ZigbeeChannel.h>
+#include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigZigbee.h>
 #include <XAssets/Web/Wireless/Zigbee.h>
 
@@ -65,7 +66,8 @@ void handleZigbeeInfo(request &req, response &res) {
         cfgZig.SetRemotePower(port, zigbee.at("dev_dBm").get<int>());
         cfgZig.SetRemoteHeartbeat(port, zigbee.at("heart_cycle").get<int>());
         cfgZig.SetRemoteTryNum(port, zigbee.at("heart_retry").get<int>());
-        cfgZig.SetRemoteCollectCycle(port, zigbee.at("collect_cycle").get<int>());
+        cfgZig.SetRemoteCollectCycle(port,
+                                     zigbee.at("collect_cycle").get<int>());
         cfgZig.SetRemoteTempThres(port, zigbee.at("temp_limit").get<int>());
         cfgZig.SetRemoteHumiThres(port, zigbee.at("humi_limit").get<int>());
         cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
@@ -76,7 +78,8 @@ void handleZigbeeInfo(request &req, response &res) {
     } catch (const std::exception &e) {
       jsResp["error_code"] = "99";
       jsResp["error_msg"] = "param error";
-      res.set_status_and_content(status_type::ok, jsResp.dump(), req_content_type::json);
+      res.set_status_and_content(status_type::ok, jsResp.dump(),
+                                 req_content_type::json);
       return;
     }
   }
@@ -101,31 +104,26 @@ void handleAutoSearch(request &req, response &res) {
       int action;
       body.at("action").get_to(action);
       body.at("channel").get_to(port);
-      auto channel = AssetsManager::GetInstance().GetPairChannel(port, "");
-      if (channel != nullptr) {
-        auto zc = dynamic_pointer_cast<ZigbeeChannel>(channel);
-        if (zc != nullptr) {
-          if (action == 1) {
-            int start_addr = 1;
-            int number = 1;
-            string name = "";
-            body.at("start_addr").get_to(start_addr);
-            body.at("name").get_to(name);
-            body.at("number").get_to(number);
-            zc->SetSearchParam(start_addr, name);
-            zc->SwitchMode(ZigbeeSearch);
-          } else {
-            zc->SwitchMode(ZigbeeWork);
-          }
-          res.set_status_and_content(status_type::ok, jsResp.dump(),
-                                     req_content_type::json);
-          return;
-        }
-      }
+
+      auto &zigMng = ZigbeeManager::GetInstance();
+
+      int start_addr = 1;
+      int number = 1;
+      string name = "";
+      body.at("start_addr").get_to(start_addr);
+      body.at("name").get_to(name);
+      body.at("number").get_to(number);
+
+      zigMng.AutoSearch(port, action, name, number, start_addr);
+      res.set_status_and_content(status_type::ok, jsResp.dump(),
+                                 req_content_type::json);
+      return;
+
     } catch (const std::exception &e) {
       jsResp["error_code"] = "99";
       jsResp["error_msg"] = "param error";
-      res.set_status_and_content(status_type::ok, jsResp.dump(), req_content_type::json);
+      res.set_status_and_content(status_type::ok, jsResp.dump(),
+                                 req_content_type::json);
       return;
     }
     jsResp["error_code"] = "99";

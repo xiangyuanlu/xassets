@@ -389,7 +389,7 @@ shared_ptr<Response> PairChannel::Set(int addr, int cmd, char *args, int len) {
 shared_ptr<Request> PairChannel::SetAsync(int addr, int cmd, int reg, int num,
                                           const char *buffer, int len) {
   std::unique_lock<mutex> lk(mtxReq);
-  cndReq.wait_for(lk, 1000ms, [this]() { return reqRealtime == nullptr; });
+  cndReq.wait_for(lk, 3000ms, [this]() { return reqRealtime == nullptr; });
   if (reqRealtime == nullptr) {
     auto req = make_shared<Request>(addr, cmd, reg, num, buffer, len);
     reqRealtime = req;

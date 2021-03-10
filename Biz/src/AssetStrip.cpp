@@ -36,7 +36,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       versionWant(ver),
       insMod(insModTxt),
       channel(channel),
-      ledSetFlag(false){
+      ledSetFlag(false) {
   if (addr < -255) {
     this->rid = esnTxt;
     return;
@@ -493,7 +493,7 @@ json AssetStrip::JsonDetial() {
   return js;
 }
 
-jsonF AssetStrip::JsonTh(int i, int &err) {
+jsonF AssetStrip::JsonTh(int i, int& err) {
   jsonF js;
   js["u_id"] = rid;
 
@@ -763,7 +763,7 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
                                const_cast<char*>(args), 10);
   if (req == nullptr) return -1;
 
-  auto resp = req->Wait(1000);
+  auto resp = req->Wait(3000);
   if (resp == nullptr) return -2;
   if (resp->OK() == false) {
     SPDLOG_INFO("SetCabInfo Fail:{0}", resp->Dump());

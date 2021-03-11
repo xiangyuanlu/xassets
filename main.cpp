@@ -308,9 +308,10 @@ int main(int argc, char** argv) {
   oplog->flush_on(static_cast<spdlog::level::level_enum>(2));
 
   SPDLOG_INFO("system start");
+  auto& zigbee = ZigbeeManager::GetInstance();
 
   auto& web = WebAPI::GetInstance();
-  auto& zigbee = ZigbeeManager::GetInstance();
+
   auto& assets = AssetsManager::GetInstance();
 
   auto& north = NorthManager::GetInstance();

@@ -79,6 +79,16 @@ json ZigbeeManager::SearchResult(const std::string& port) {
   return js;
 }
 
+std::shared_ptr<ZigbeeChannel> ZigbeeManager::GetZigbeeChannel(
+    const std::string& port) {
+  if (port == "COM9") {
+    return zigbees[0];
+  } else if (port == "COM10") {
+    return zigbees[1];
+  }
+  return nullptr;
+}
+
 json ZigbeeManager::NodesInfo(const std::string& port) {
   json js;
   js["error_msg"] = "OK";

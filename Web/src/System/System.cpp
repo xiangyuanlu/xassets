@@ -268,11 +268,22 @@ void handleMode(request &req, response &res) {
         rJs["type"] = confGbl.GetMode();
         //rJs["data"] = data;
     } else {
-        auto type = req.get_query_value("type");
-        string tempStr = string(type.begin(), type.end());
+        int type = 0;
+        auto sv = req.body();
+        string bodyStr = string(sv.begin(), sv.end());
+        nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
+        try {
+            body.at("type").get_to(type);
+        } catch (const std::exception &e) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "缺少参数";
+            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+            return;
+        }
+
         //清除设备数据
         xassets::biz::AssetsManager::GetInstance().DeleteAllStrips();
-        confGbl.SetMode(atoi(tempStr.c_str()));
+        confGbl.SetMode(type);
     }
     rJs["error_code"] = "00";
     rJs["error_msg"] = "Okay";

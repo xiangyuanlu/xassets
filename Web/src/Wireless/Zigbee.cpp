@@ -84,6 +84,19 @@ void handleZigbeeInfo(request &req, response &res) {
     }
   }
 }
+
+void handleZigbeeNode(request &req, response &res) {
+  if (req.get_method() == method_name(GET)) {
+    auto port = req.get_query_value("port");
+    auto &mngZig = ZigbeeManager::GetInstance();
+    res.set_status_and_content(status_type::ok,
+                               mngZig.NodesInfo(string(port)).dump(),
+                               req_content_type::json);
+  } else if (req.get_method() == method_name(POST)) {
+  } else if (req.get_method() == method_name(DEL)) {
+  }
+}
+
 void handleAutoSearch(request &req, response &res) {
   json jsResp;
 
@@ -143,4 +156,7 @@ void InitHttpZigbee(std::shared_ptr<cinatra::http_server> server) {
                                       handleZigbeeInfo);
   server->set_http_handler<GET, POST>("/api/v1/wireless/auto_search",
                                       handleAutoSearch);
+
+  server->set_http_handler<GET, POST, DEL>("/api/v1/wireless/node",
+                                           handleZigbeeNode);
 }

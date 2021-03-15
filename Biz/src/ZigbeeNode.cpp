@@ -11,7 +11,6 @@ ZigbeeNode::ZigbeeNode(int id, int addr, const std::string& esn,
 }
 
 void ZigbeeNode::SetLQI(int lqi) { this->lqi = lqi; }
-void ZigbeeNode::SetID(int id) { this->id = id; }
 
 json ZigbeeNode::ToJson() {
   json js;
@@ -20,24 +19,5 @@ json ZigbeeNode::ToJson() {
   js["addr"] = addr;
   return js;
 }
-
-json ZigbeeNode::ToJsonDetail() {
-  json js;
-  js["name"] = name;
-  js["esn"] = esn;
-  js["addr"] = addr;
-  js["signal"] = lqi;
-  js["power_mode"] = 0;
-  js["power_value"] = -1;
-  js["add_status"] = 0;
-  js["comm_status"] = 1;
-  return js;
-}
-
-int ZigbeeNode::GetAddr() { return addr; }
-std::string ZigbeeNode::GetESN() { return esn; }
-std::string ZigbeeNode::GetName() { return name; }
-std::string ZigbeeNode::GetPort() { return port; }
-
 }  // namespace biz
 }  // namespace xassets

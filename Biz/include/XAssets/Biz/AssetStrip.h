@@ -49,7 +49,7 @@ class AssetStrip : public Transaction {
   json ToJson();
   json ToTXJson();
   json JsonDetial();
-  jsonF JsonTh(int i, int& err);
+  jsonF JsonTh(int i, int &err);
 
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
@@ -109,13 +109,11 @@ class AssetStrip : public Transaction {
   shared_ptr<transfer::Channel> channel;
 
   int collection = -1;  // 0 collect 1,stop
-  int realCollec = -1;  // real collection state
   int upgradeSts = -1;  // 1:start upgrade,
 
   map<string, shared_ptr<Telemetry>> mpTelemetry;
 
   bool ledSetFlag;
-
  private:
   int stripChannelType = 1;  // 1=wire 2=wireless
   StripState state = QueryESN;

@@ -8,7 +8,6 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <memory>
-#include <mutex>
 #include <string>
 
 using json = nlohmann::json;
@@ -29,10 +28,6 @@ class ZigbeeManager {
 
   json SearchResult(const std::string& port);
 
-  json NodesInfo(const std::string& port);
-
-  std::shared_ptr<ZigbeeChannel> GetZigbeeChannel(const std::string& port);
-
  private:
   ZigbeeManager();
   ~ZigbeeManager();
@@ -40,15 +35,10 @@ class ZigbeeManager {
   ZigbeeManager& operator=(const ZigbeeManager&) = delete;
 
  private:
-  int SaveNode(std::shared_ptr<ZigbeeNode> node);
-
- private:
   const static int MaxNodeNum = 256;
 
  private:
   std::shared_ptr<ZigbeeChannel> zigbees[2];
-
-  std::mutex mtxNodes;
   std::shared_ptr<ZigbeeNode> nodes[MaxNodeNum];
 };
 }  // namespace biz

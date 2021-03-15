@@ -1622,36 +1622,6 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
     if (upgradeSts > 0) {
       return DoUpgrade();
     }
-    if (collection != realCollec) {
-      // std::this_thread::sleep_for(10ms);
-
-      if (collection == 0) {
-        char settings[] = {0x00, 0x01};
-        auto req = zc->SetAsync(addr, 0x10, 0x0010, 1, settings, 2);
-
-        auto resp = req->Wait(500);
-        if (resp == nullptr) {
-          return 0;
-        }
-        realCollec = 0;  // start sample
-
-      } else {
-        char settings[] = {0x00, 0x00};  // stop
-        auto req = zc->SetAsync(addr, 0x10, 0x0010, 1, settings, 2);
-
-        auto resp = req->Wait(500);
-        if (resp == nullptr) {
-          return 0;
-        }
-        collection = 1;
-        realCollec = 1;
-      }
-      return 0;
-    }
-    if (collection != 0) {
-      std::this_thread::sleep_for(2ms);
-      return 0;
-    }
     switch (state) {
       case QueryESN: {  // query esn
 

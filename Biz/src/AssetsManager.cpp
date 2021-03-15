@@ -2,7 +2,6 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Biz/Transfer/ZigbeeChannel.h>
-#include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <spdlog/spdlog.h>
@@ -36,8 +35,7 @@ AssetsManager::AssetsManager() {
     if (master == slave) {
       shared_ptr<Channel> channel;
       if (portName == "COM9" || portName == "COM10") {
-        auto& zigMng = ZigbeeManager::GetInstance();
-        channel = zigMng.GetZigbeeChannel(portName);
+        channel = make_shared<ZigbeeChannel>(portName, nullptr);
       } else {
         channel = make_shared<PairChannel>(portName, "");
       }
@@ -190,8 +188,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     }
     if (channel == nullptr) {
       if (com1 == "COM9" || com1 == "COM10") {
-        auto& zigMng = ZigbeeManager::GetInstance();
-        channel = zigMng.GetZigbeeChannel(com1);
+        channel = make_shared<ZigbeeChannel>(com1, nullptr);
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }

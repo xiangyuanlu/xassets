@@ -79,9 +79,8 @@ int ConfigZigbeeNode::AddNode(int addr, string esn, string name, string port) {
       pNode[i]["id"] = i + 1;
       pNode[i]["addr"] = addr;
       pNode[i]["name"] = name;
-      pNode[i]["esn"] = esn;
+      pNode[i]["ens"] = esn;
       pNode[i]["port"] = port;
-      fileChanged = true;
       return i + 1;
     }
   }

@@ -18,14 +18,7 @@ class ZigbeeNode {
 
  public:
   void SetLQI(int lqi);
-  void SetID(int id);
   json ToJson();
-  json ToJsonDetail();
-
-  int GetAddr();
-  std::string GetESN();
-  std::string GetName();
-  std::string GetPort();
 
  private:
   time_t tmStart;

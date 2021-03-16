@@ -93,7 +93,50 @@ void handleZigbeeNode(request &req, response &res) {
                                mngZig.NodesInfo(string(port)).dump(),
                                req_content_type::json);
   } else if (req.get_method() == method_name(POST)) {
+    auto jsReq = json::parse(req.body());
+    json js;
+    try {
+      auto &mng = ZigbeeManager::GetInstance();
+      auto jsesns = jsReq["esn"];
+      for (int i = 0; i < jsesns.size(); i++) {
+        auto esn = jsesns[i].get<string>();
+        mng.DeleteNode(esn, false);
+      }
+
+      js["error_code"] = "00";
+      js["error_msg"] = "Okay";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+    } catch (const std::exception &e) {
+      js["error_code"] = "99";
+      js["error_msg"] = "param error";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+      return;
+    }
+
   } else if (req.get_method() == method_name(DEL)) {
+    auto jsReq = json::parse(req.body());
+    json js;
+    try {
+      auto &mng = ZigbeeManager::GetInstance();
+      auto jsesns = jsReq["esn"];
+      for (int i = 0; i < jsesns.size(); i++) {
+        auto esn = jsesns[i].get<string>();
+        mng.DeleteNode(esn, true);
+      }
+
+      js["error_code"] = "00";
+      js["error_msg"] = "Okay";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+    } catch (const std::exception &e) {
+      js["error_code"] = "99";
+      js["error_msg"] = "param error";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+      return;
+    }
   }
 }
 

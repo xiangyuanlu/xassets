@@ -22,6 +22,7 @@ class ZigbeeNode {
   json ToJson();
   json ToJsonDetail();
 
+  int GetID();
   int GetAddr();
   std::string GetESN();
   std::string GetName();

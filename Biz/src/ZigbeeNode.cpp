@@ -35,6 +35,7 @@ json ZigbeeNode::ToJsonDetail() {
 }
 
 int ZigbeeNode::GetAddr() { return addr; }
+int ZigbeeNode::GetID() { return id; }
 std::string ZigbeeNode::GetESN() { return esn; }
 std::string ZigbeeNode::GetName() { return name; }
 std::string ZigbeeNode::GetPort() { return port; }

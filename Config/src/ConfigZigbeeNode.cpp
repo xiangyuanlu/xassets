@@ -143,5 +143,26 @@ int ConfigZigbeeNode::DeleteNode(int index) {
   return 0;
 }
 
+int ConfigZigbeeNode::DeleteNode(int addr, const string& port) {
+  auto pNode = nodeYml["nodes"];
+  for (int i = 0; i < pNode.size(); i++) {
+    auto nAddr = pNode[i]["addr"].as<int>();
+    auto nPort = pNode[i]["port"].as<string>();
+    if ((nAddr == addr) && (nPort == port)) {
+      pNode[i]["id"] = 0;
+      pNode[i]["addr"] = 0;
+      pNode[i]["name"] = "";
+      pNode[i]["esn"] = "";
+      pNode[i]["port"] = "";
+      fileChanged = true;
+      return i + 1;
+    }
+  }
+
+  FileChange();
+  // Save();
+  return 0;
+}
+
 }  // namespace config
 }  // namespace xassets

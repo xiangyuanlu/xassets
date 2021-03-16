@@ -299,6 +299,14 @@ void ZigbeeChannel::recvLoop() {
             std::shared_ptr<Response> resp =
                 std::make_shared<Response>((char*)(frm) + 2, frmLen - 2);
             AddResp(resp);
+          } else if (frm[3] == 0x24) {  // request to disconnect
+            std::shared_ptr<ZigbeeNode> zigNode = std::make_shared<ZigbeeNode>(
+                -1, (frm[0] << 8) | frm[1], "0000000000", "devName",
+                portName);  // delete the node what ever
+
+            if (nodeCallback != nullptr) {
+              nodeCallback(zigNode, 0);  // node delete
+            }
           }
           frmLen = 0;
           frmType = -1;
@@ -567,32 +575,35 @@ void ZigbeeChannel::workLoop() {
           }
           char addrR[2];
           resp->GetBytes(10, addrR, 2);
-          std::this_thread::sleep_for(1000ms);
-          SPDLOG_INFO("auto search:{0}-{1}", portName, "get remote LQI");
+
           int lqi = -1;
-          for (int i = 0; i < 5; i++) {
-            args[0] = 0xda;  //获取远程信号强度
-            args[1] = addrR[0];
-            args[2] = addrR[1];
+          // std::this_thread::sleep_for(1000ms);
+          // SPDLOG_INFO("auto search:{0}-{1}", portName, "get remote LQI");
+          // int lqi = -1;
+          // for (int i = 0; i < 5; i++) {
+          //   args[0] = 0xda;  //获取远程信号强度
+          //   args[1] = addrR[0];
+          //   args[2] = addrR[1];
 
-            resp = QueryZigbee(1, args, 3, 2500);
-            if (resp != nullptr) {
-              break;
-            }
-            tmNow = std::time(nullptr);
-            if (zigState != ZigbeeSearch ||
-                std::abs(tmNow - tmStart) > search_time) {
-              break;
-            }
-          }
-          if (resp == nullptr) {
-            continue;
-          }
-          resp->GetBytes(6, args, 1);
-          lqi = args[0];
-          SPDLOG_INFO("auto search:{0}-{1}:{2}", portName, "LQI", lqi);
+          //   resp = QueryZigbee(1, args, 3, 2500);
+          //   if (resp != nullptr) {
+          //     break;
+          //   }
+          //   tmNow = std::time(nullptr);
+          //   if (zigState != ZigbeeSearch ||
+          //       std::abs(tmNow - tmStart) > search_time) {
+          //     break;
+          //   }
+          // }
+          // if (resp == nullptr) {
+          //   continue;
+          // }
+          // resp->GetBytes(6, args, 1);
+          // lqi = args[0];
+          // SPDLOG_INFO("auto search:{0}-{1}:{2}", portName, "LQI", lqi);
 
-          std::this_thread::sleep_for(1000ms);
+          // std::this_thread::sleep_for(1000ms);
+
           SPDLOG_INFO("auto search:{0}-{1}", portName, "get remote param");
           for (int i = 0; i < 5; i++) {
             args[0] = 0xd5;  //获取远程配置信息
@@ -618,7 +629,7 @@ void ZigbeeChannel::workLoop() {
               std::abs(tmNow - tmStart) > search_time) {
             break;
           }
-          std::this_thread::sleep_for(1000ms);
+          // std::this_thread::sleep_for(1000ms);
           SPDLOG_INFO("auto search:{0}-{1}", portName, "set remote param");
           string devName = nextZigbeeName + std::to_string(nextZigbeeId);
           for (int i = 0; i < 5; i++) {
@@ -710,7 +721,7 @@ void ZigbeeChannel::workLoop() {
             continue;
           }
 
-          std::this_thread::sleep_for(2s);
+          std::this_thread::sleep_for(1500ms);
 
           if (zigState != ZigbeeSearch ||
               std::abs(tmNow - tmStart) > search_time) {

@@ -1,7 +1,9 @@
 
 #include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigZigbeeNode.h>
+#include <spdlog/spdlog.h>
 
+#include <thread>
 namespace xassets {
 
 namespace biz {
@@ -15,18 +17,25 @@ ZigbeeManager& ZigbeeManager::GetInstance() {
   return mng;
 }
 ZigbeeManager::ZigbeeManager() {
+  std::thread trdWork(&ZigbeeManager::workLoop, this);
+  trdWork.detach();
+
   zigbees[0] = std::make_shared<ZigbeeChannel>(
       "COM9", [&](std::shared_ptr<ZigbeeNode> node, int sts) {
         if (sts > 0) {
           SaveNode(node);
-        } else {
+        } else {  // delete node
+          std::unique_lock<mutex> lk(mtxNodesDel);
+          qNodeDel.push(node);
         }
       });
   zigbees[1] = std::make_shared<ZigbeeChannel>(
       "COM10", [&](std::shared_ptr<ZigbeeNode> node, int sts) {
         if (sts > 0) {
           SaveNode(node);
-        } else {
+        } else {  // delete node
+          std::unique_lock<mutex> lk(mtxNodesDel);
+          qNodeDel.push(node);
         }
       });
 
@@ -51,6 +60,82 @@ ZigbeeManager::ZigbeeManager() {
   }
 }
 
+void ZigbeeManager::workLoop() {
+  for (;;) {
+    std::this_thread::sleep_for(10ms);
+
+    std::shared_ptr<ZigbeeNode> node = nullptr;
+    {
+      std::unique_lock<mutex> lk(mtxNodesDel);
+
+      if (qNodeDel.size() > 0) {
+        node = qNodeDel.front();
+        qNodeDel.pop();
+      }
+    }
+
+    if (node != nullptr) {
+      auto ptName = node->GetPort();
+      auto addr = node->GetAddr();
+      auto nId = node->GetID();
+      SPDLOG_INFO("node logout-port:{0}-addr:{1}", ptName, addr);
+
+      auto zChannel = zigbees[1];
+      if (ptName == "COM9") {
+        zChannel = zigbees[0];
+      }
+      char args[4];
+      args[0] = 0;
+      auto resp = zChannel->Set(addr, 0x23, args, 1);
+
+      if (resp != nullptr || (nId <= 0)) {
+        auto& zigCfg = ConfigZigbeeNode::GetInstance();
+
+        DeleteNode(addr, ptName);
+        zigCfg.DeleteNode(addr, ptName);
+
+        zigCfg.Save();
+      }
+    }
+  }
+}
+int ZigbeeManager::DeleteNode(const std::string& esn, bool force) {
+  std::unique_lock<mutex> lk(mtxNodes);
+
+  for (int i = 1; i < MaxNodeNum; i++) {
+    if (nodes[i] != nullptr) {
+      auto nESN = nodes[i]->GetESN();
+      if (nESN == esn) {
+        if (force) {
+          nodes[i]->SetID(-1);
+        }
+        std::unique_lock<mutex> lk(mtxNodesDel);
+        qNodeDel.push(nodes[i]);
+        return i;
+      }
+    }
+  }
+
+  return 0;
+}
+
+int ZigbeeManager::DeleteNode(int addr, const std::string& ptName) {
+  std::unique_lock<mutex> lk(mtxNodes);
+
+  for (int i = 1; i < MaxNodeNum; i++) {
+    if (nodes[i] != nullptr) {
+      auto nAddr = nodes[i]->GetAddr();
+      auto nPort = nodes[i]->GetPort();
+      if ((nAddr == addr) && (nPort == ptName)) {
+        nodes[i] = nullptr;
+
+        return i;
+      }
+    }
+  }
+
+  return 0;
+}
 int ZigbeeManager::SaveNode(std::shared_ptr<ZigbeeNode> node) {
   auto& zigCfg = ConfigZigbeeNode::GetInstance();
 

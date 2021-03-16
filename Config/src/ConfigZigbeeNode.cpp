@@ -75,7 +75,7 @@ int ConfigZigbeeNode::AddNode(int addr, string esn, string name, string port) {
 
   for (int i = 0; i < pNode.size(); i++) {
     auto idx = pNode[i]["id"].as<int>();
-    if (idx == 0) {
+    if (idx <= 0) {
       pNode[i]["id"] = i + 1;
       pNode[i]["addr"] = addr;
       pNode[i]["name"] = name;

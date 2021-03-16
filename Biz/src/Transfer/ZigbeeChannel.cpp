@@ -751,14 +751,25 @@ void ZigbeeChannel::workLoop() {
               std::abs(tmNow - tmStart) > search_time) {
             break;
           }
-          SPDLOG_INFO("auto search:{0}-{1}", portName, "query esn");
+          // SPDLOG_INFO("auto search:{0}-{1}", portName, "query esn");
 
-          resp = Query(nextZigbeeAddr, 0x03, 0x200, 10);
-          if (resp == nullptr) {
-            continue;
+          // resp = Query(nextZigbeeAddr, 0x03, 0x200, 10);
+          // if (resp == nullptr) {
+          //   continue;
+          // }
+          char tmp1[20];
+          resp->GetBytes(15, tmp1, 20);
+          for (int k = 0; k < 20; k++) {
+            if (tmp1[k] < '0' || tmp1[k] > '9') {
+              tmp1[k] = '0';
+            }
           }
-          auto esn = resp->GetCString();
-          SPDLOG_INFO("auto search:{0}-{1}:{2}", portName, "esn", esn);
+          auto esn = string(tmp1);
+
+          char tmp2[20];
+          resp->GetBytes(14, tmp2, 1);
+          lqi = tmp2[0];
+          SPDLOG_INFO("auto search:{0}-esn:{1},lqi:{2}", portName, esn, lqi);
           std::shared_ptr<ZigbeeNode> zigNode = std::make_shared<ZigbeeNode>(
               0, nextZigbeeAddr, esn, devName, portName);
 

@@ -387,9 +387,11 @@ void ZigbeeChannel::workLoop() {
 
     switch (zigState) {
       case IDLE:
+        tmStart = 0;
         zigState = ZigbeeParam;
         break;
       case ZigbeeParam: {
+        tmStart = 0;
         serialPort->SetBaudRate(baudList[baudIndex]);
 
         args[0] = 0xd1;
@@ -496,6 +498,7 @@ void ZigbeeChannel::workLoop() {
         }
       } break;
       case ZigbeeWork: {
+        tmStart = 0;
         auto resp = GetResp();
         if (resp != nullptr) {
           char buffer[2];
@@ -841,7 +844,11 @@ json ZigbeeChannel::JsonZigbee() {
     auto& cfgZig = ConfigZigbee::GetInstance();
     int search_time = cfgZig.GetRemoteAutoTime(portName) * 60;
     time_t tmNow = std::time(nullptr);
-    js["left_time"] = search_time - std::abs(tmNow - tmStart);
+    if (tmStart < 100) {
+      js["left_time"] = search_time;
+    } else {
+      js["left_time"] = search_time - std::abs(tmNow - tmStart);
+    }
 
     auto jsNodes = json::array();
     {
@@ -864,7 +871,9 @@ int ZigbeeChannel::AutoSearch(int addr, string& devName, int id) {
     if (zigState != ZigbeeSearch) {
       std::unique_lock<mutex> lk(mtxNodeList);
       nodeList.clear();
+      tmStart = 0;
       zigState = ZigbeeSearch;
+
       nextZigbeeAddr = addr;
       nextZigbeeName = devName;
       nextZigbeeId = id;

@@ -72,6 +72,8 @@ void handleZigbeeInfo(request &req, response &res) {
         cfgZig.SetRemoteHumiThres(port, zigbee.at("humi_limit").get<int>());
         cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
         cfgZig.SetRemoteAutoTime(port, zigbee.at("search_time").get<int>());
+	res.set_status_and_content(status_type::ok, jsResp.dump(),
+			                                 req_content_type::json);
       } else {
         body.at("Lore").get<nlohmann::json>();
       }

@@ -56,7 +56,7 @@ void handleZigbeeInfo(request &req, response &res) {
       body.at("port").get_to(port);
       body.at("mode").get_to(mode);
       if (mode == 0) {
-        json zigbee = body.at("Zigbee").get<nlohmann::json>();
+        json zigbee = body.at("zigbee").get<nlohmann::json>();
         cfgZig.SetZigbeePanID(port, zigbee.at("net_id").get<int>());
         cfgZig.SetZigbeeAddr(port, zigbee.at("local_id").get<int>());
         cfgZig.SetZigbeeChannel(port, zigbee.at("comm_channel").get<int>());
@@ -72,6 +72,8 @@ void handleZigbeeInfo(request &req, response &res) {
         cfgZig.SetRemoteHumiThres(port, zigbee.at("humi_limit").get<int>());
         cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
         cfgZig.SetRemoteAutoTime(port, zigbee.at("search_time").get<int>());
+	res.set_status_and_content(status_type::ok, jsResp.dump(),
+			                                 req_content_type::json);
       } else {
         body.at("Lore").get<nlohmann::json>();
       }

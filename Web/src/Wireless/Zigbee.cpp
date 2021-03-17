@@ -56,7 +56,7 @@ void handleZigbeeInfo(request &req, response &res) {
       body.at("port").get_to(port);
       body.at("mode").get_to(mode);
       if (mode == 0) {
-        json zigbee = body.at("Zigbee").get<nlohmann::json>();
+        json zigbee = body.at("zigbee").get<nlohmann::json>();
         cfgZig.SetZigbeePanID(port, zigbee.at("net_id").get<int>());
         cfgZig.SetZigbeeAddr(port, zigbee.at("local_id").get<int>());
         cfgZig.SetZigbeeChannel(port, zigbee.at("comm_channel").get<int>());

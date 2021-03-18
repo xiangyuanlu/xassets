@@ -11,6 +11,8 @@ COM9:
   retry_num: 30
   retry_interval: 10
   serial_rate: 115200
+  frame_internal: 2
+  frame_length: 100
 
   remote:
     power_level: 3
@@ -33,6 +35,8 @@ COM10:
   retry_num: 30
   retry_interval: 10
   serial_rate: 115200
+  frame_internal: 2
+  frame_length: 100
 
   remote:
     power_level: 3

@@ -20,6 +20,8 @@ class ConfigZigbee : public Config {
   int GetTryNum(const string& portName);
   int GetTryInterval(const string& portName);
   int GetSerialRate(const string& portName);
+  int GetFrameInternal(const string& portName);
+  int GetFrameLength(const string& portName);
 
   int GetRemotePower(const string& portName);
   int GetRemoteHeartbeat(const string& portName);
@@ -36,6 +38,8 @@ class ConfigZigbee : public Config {
   int SetPowerLevel(const string& portName, int value);
   int SetTryNum(const string& portName, int value);
   int SetTryInterval(const string& portName, int value);
+  int SetFrameInternal(const string& portName, int value);
+  int SetFrameLength(const string& portName, int value);
 
   int SetRemotePower(const string& portName, int value);
   int SetRemoteHeartbeat(const string& portName, int value);
@@ -45,6 +49,7 @@ class ConfigZigbee : public Config {
   int SetRemoteHumiThres(const string& portName, int value);
   int SetRemoteInsMod(const string& portName, int value);
   int SetRemoteAutoTime(const string& portName, int value);
+
  private:
   ConfigZigbee();
   ~ConfigZigbee();

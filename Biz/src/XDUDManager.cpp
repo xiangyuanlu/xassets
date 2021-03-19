@@ -5,6 +5,7 @@
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Util/Time.h>
+#include <XAssets/Util/Network.h>
 
 #include <thread>
 
@@ -237,6 +238,11 @@ XDUDManager::XDUDManager() : syncThread(-1) {
     }
     return nullptr;
   });
+
+  AddTelemetry("2_8_0", "IP Bonding状态", "int", "", [&]() -> shared_ptr<Metric> {
+    return make_shared<Metric>(std::to_string(util::Network::GetBondStatus()));
+  });
+
   SetTimeSync("", false, false);
 }
 

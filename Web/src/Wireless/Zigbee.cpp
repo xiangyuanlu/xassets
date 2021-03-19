@@ -19,7 +19,7 @@ void handleZigbeeInfo(request &req, response &res) {
   jsResp["error_code"] = "00";
   jsResp["error_msg"] = "Okay";
   if (req.get_method() == method_name(GET)) {
-    auto port = string(req.get_query_value("channel"));
+    auto port = string(req.get_query_value("port"));
     json jsZigbee;
 
     jsZigbee["net_id"] = cfgZig.GetZigbeePanID(port);
@@ -36,6 +36,10 @@ void handleZigbeeInfo(request &req, response &res) {
     jsZigbee["humi_limit"] = cfgZig.GetRemoteHumiThres(port);
     jsZigbee["install_mode"] = cfgZig.GetRemoteInsMod(port);
     jsZigbee["search_time"] = cfgZig.GetRemoteAutoTime(port);
+    jsZigbee["framing_time"] = cfgZig.GetFrameInternal(port);
+    jsZigbee["framing_len"] = cfgZig.GetFrameLength(port);
+    auto &mngZig = ZigbeeManager::GetInstance();
+    jsZigbee["module_state"] = mngZig.ModuleState(port);
     // dev_dBm
     // send_retry
     json jsData;
@@ -72,7 +76,14 @@ void handleZigbeeInfo(request &req, response &res) {
         cfgZig.SetRemoteHumiThres(port, zigbee.at("humi_limit").get<int>());
         cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
         cfgZig.SetRemoteAutoTime(port, zigbee.at("search_time").get<int>());
-        res.set_status_and_content(status_type::ok, jsResp.dump(), req_content_type::json);
+        cfgZig.SetFrameInternal(port, zigbee.at("framing_time").get<int>());
+        cfgZig.SetFrameLength(port, zigbee.at("framing_len").get<int>());
+        cfgZig.Save();
+
+        auto &mng = ZigbeeManager::GetInstance();
+        mng.SetModuleParam(port);
+        res.set_status_and_content(status_type::ok, jsResp.dump(),
+                                   req_content_type::json);
       } else {
         body.at("Lore").get<nlohmann::json>();
       }
@@ -94,7 +105,50 @@ void handleZigbeeNode(request &req, response &res) {
                                mngZig.NodesInfo(string(port)).dump(),
                                req_content_type::json);
   } else if (req.get_method() == method_name(POST)) {
+    auto jsReq = json::parse(req.body());
+    json js;
+    try {
+      auto &mng = ZigbeeManager::GetInstance();
+      auto jsesns = jsReq["esn"];
+      for (int i = 0; i < jsesns.size(); i++) {
+        auto esn = jsesns[i].get<string>();
+        mng.DeleteNode(esn, false);
+      }
+
+      js["error_code"] = "00";
+      js["error_msg"] = "Okay";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+    } catch (const std::exception &e) {
+      js["error_code"] = "99";
+      js["error_msg"] = "param error";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+      return;
+    }
+
   } else if (req.get_method() == method_name(DEL)) {
+    auto jsReq = json::parse(req.body());
+    json js;
+    try {
+      auto &mng = ZigbeeManager::GetInstance();
+      auto jsesns = jsReq["esn"];
+      for (int i = 0; i < jsesns.size(); i++) {
+        auto esn = jsesns[i].get<string>();
+        mng.DeleteNode(esn, true);
+      }
+
+      js["error_code"] = "00";
+      js["error_msg"] = "Okay";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+    } catch (const std::exception &e) {
+      js["error_code"] = "99";
+      js["error_msg"] = "param error";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+      return;
+    }
   }
 }
 

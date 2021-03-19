@@ -174,6 +174,23 @@ std::shared_ptr<ZigbeeChannel> ZigbeeManager::GetZigbeeChannel(
   return nullptr;
 }
 
+int ZigbeeManager::SetModuleParam(const std::string& port) {
+  if (port == "COM9") {
+    return zigbees[0]->SwitchMode(1);
+  } else if (port == "COM10") {
+    return zigbees[1]->SwitchMode(1);
+  }
+  return -1;
+}
+
+int ZigbeeManager::ModuleState(const std::string& port) {
+  if (port == "COM9") {
+    return zigbees[0]->ModuleState();
+  } else if (port == "COM10") {
+    return zigbees[1]->ModuleState();
+  }
+  return -1;
+}
 json ZigbeeManager::NodesInfo(const std::string& port) {
   json js;
   js["error_msg"] = "OK";

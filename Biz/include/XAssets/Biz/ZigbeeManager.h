@@ -32,6 +32,9 @@ class ZigbeeManager {
 
   json NodesInfo(const std::string& port);
 
+  int ModuleState(const std::string& port);
+
+  int SetModuleParam(const std::string& port);
   std::shared_ptr<ZigbeeChannel> GetZigbeeChannel(const std::string& port);
 
  private:

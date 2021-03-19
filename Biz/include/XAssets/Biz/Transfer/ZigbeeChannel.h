@@ -62,7 +62,10 @@ class ZigbeeChannel : public Channel {
   int AutoSearch(int addr, string& devName, int devId);
   json JsonZigbee();
 
+  int ModuleState();
+
  private:
+  int moduleState = -1;
   int running = -1;
   ZigbeeState zigState = IDLE;
   std::shared_ptr<SerialPort> serialPort;

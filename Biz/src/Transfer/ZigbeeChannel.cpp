@@ -493,6 +493,7 @@ void ZigbeeChannel::workLoop() {
               QueryZigbee(2, args, 5);  // reset
               std::this_thread::sleep_for(500ms);
               zigState = ZigbeeWork;
+              moduleState = 1;
             }
           }
         }
@@ -833,6 +834,8 @@ void ZigbeeChannel::workLoop() {
     }
   }
 }
+
+int ZigbeeChannel::ModuleState() { return moduleState; }
 json ZigbeeChannel::JsonZigbee() {
   json js;
   js["error_msg"] = "OK";

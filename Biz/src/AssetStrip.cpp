@@ -1704,23 +1704,54 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
               etags[i]->Update(esn);
             }
           }
-
+          int versionValue = -1;
           auto verNum = resp->GetUint16(4);
           switch (verNum >> 8) {
             case 0x3c:
               version = "4.6." + to_string(verNum & 0xff);
+              if (versionWant == "V4.8") {
+                versionValue = 0;
+              }
               break;
             case 48:
               version = "4.8." + to_string(verNum & 0xff);
+              if (versionWant == "V4.6") {
+                versionValue = 1;
+              }
               break;
             case 46:
               version = "4.6." + to_string(verNum & 0xff);
+              if (versionWant == "V4.8") {
+                versionValue = 0;
+              }
+              break;
+            case 50:
+              version = "5.0." + to_string(verNum & 0xff);
+              if (versionWant == "V5.1") {
+                versionValue = 0;
+              }
               break;
             case 51:
               version = "5.1." + to_string(verNum & 0xff);
+              if (versionWant == "V5.0") {
+                versionValue = 1;
+              }
               break;
           }
 
+          if (versionValue >= 0 && versionSwitch < 3) {
+            char args[4];
+            args[0] = 0x00;
+            args[1] = 0x06;
+            args[2] = 0;
+            args[3] = versionValue;
+
+            resp = zc->Set(addr, 0x06, args, 4);
+            versionSwitch++;
+            SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ",
+                         channel->ID(), addr, esn, versionWant);
+            return 0;
+          }
           auto insV = resp->GetUint16(9);
 
           if (insV == 0xeeee) {

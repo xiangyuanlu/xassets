@@ -38,6 +38,8 @@ void handleZigbeeInfo(request &req, response &res) {
     jsZigbee["search_time"] = cfgZig.GetRemoteAutoTime(port);
     jsZigbee["framing_time"] = cfgZig.GetFrameInternal(port);
     jsZigbee["framing_len"] = cfgZig.GetFrameLength(port);
+    auto &mngZig = ZigbeeManager::GetInstance();
+    jsZigbee["module_state"] = mngZig.ModuleState(port);
     // dev_dBm
     // send_retry
     json jsData;
@@ -77,6 +79,9 @@ void handleZigbeeInfo(request &req, response &res) {
         cfgZig.SetFrameInternal(port, zigbee.at("framing_time").get<int>());
         cfgZig.SetFrameLength(port, zigbee.at("framing_len").get<int>());
         cfgZig.Save();
+
+        auto &mng = ZigbeeManager::GetInstance();
+        mng.SetModuleParam(port);
         res.set_status_and_content(status_type::ok, jsResp.dump(),
                                    req_content_type::json);
       } else {

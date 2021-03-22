@@ -6,6 +6,7 @@
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/Transfer/PairChannel.h>
 #include <XAssets/Biz/Transfer/ZigbeeChannel.h>
+#include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Config/ConfigStrip.h>
 #include <XAssets/Util/Base64.h>
@@ -390,6 +391,18 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
 
 void AssetStrip::Dispose() {
   collection = 1;
+
+  // change zigbee node to add status
+  if (channel != nullptr) {
+    auto portInfo = channel->PortInfo();
+    std::string comName = std::get<0>(portInfo);
+    if (comName == "COM9" || comName == "COM10") {
+      auto& zmng = ZigbeeManager::GetInstance();
+
+      zmng.SetAddStatus(comName, addr, 0);
+    }
+  }
+
   for (auto tele : mpTelemetry) {
     MetricManager::GetInstance().DelTelemetry(tele.second);
   }
@@ -1665,6 +1678,11 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
             state = QueryInfo;
           }
 
+          // change zigbee node to add status
+          auto& zmng = ZigbeeManager::GetInstance();
+          auto portInfo = zc->PortInfo();
+
+          zmng.SetAddStatus(std::get<0>(portInfo), addr, 1);
         } else {
           timeout++;
         }

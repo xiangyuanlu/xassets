@@ -13,6 +13,9 @@ ZigbeeNode::ZigbeeNode(int id, int addr, const std::string& esn,
 void ZigbeeNode::SetLQI(int lqi) { this->lqi = lqi; }
 void ZigbeeNode::SetID(int id) { this->id = id; }
 
+void ZigbeeNode::SetStatusAdd(int sts) { this->add_status = sts; }
+void ZigbeeNode::SetStatusComm(int sts) { this->comm_status = sts; }
+
 json ZigbeeNode::ToJson() {
   json js;
   js["time"] = tmStart;
@@ -29,8 +32,8 @@ json ZigbeeNode::ToJsonDetail() {
   js["signal"] = lqi;
   js["power_mode"] = 0;
   js["power_value"] = -1;
-  js["add_status"] = 0;
-  js["comm_status"] = 1;
+  js["add_status"] = add_status;
+  js["comm_status"] = comm_status;
   return js;
 }
 

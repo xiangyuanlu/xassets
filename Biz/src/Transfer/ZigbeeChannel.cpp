@@ -762,7 +762,12 @@ void ZigbeeChannel::workLoop() {
           //   continue;
           // }
           char tmp1[20];
-          resp->GetBytes(15, tmp1, 20);
+          resp->GetBytes(13, tmp1, 20);
+          for (int k = 0; k < 10; k++) {
+            char t = tmp1[k * 2 + 1];
+            tmp1[k * 2 + 1] = tmp1[k * 2];
+            tmp1[k * 2] = t;
+          }
           for (int k = 0; k < 20; k++) {
             if (tmp1[k] < '0' || tmp1[k] > '9') {
               tmp1[k] = '0';
@@ -771,7 +776,7 @@ void ZigbeeChannel::workLoop() {
           auto esn = string(tmp1);
 
           char tmp2[20];
-          resp->GetBytes(14, tmp2, 1);
+          resp->GetBytes(12, tmp2, 1);
           lqi = tmp2[0];
           SPDLOG_INFO("auto search:{0}-esn:{1},lqi:{2}", portName, esn, lqi);
           std::shared_ptr<ZigbeeNode> zigNode = std::make_shared<ZigbeeNode>(

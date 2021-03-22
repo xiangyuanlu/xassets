@@ -19,6 +19,8 @@ class ZigbeeNode {
  public:
   void SetLQI(int lqi);
   void SetID(int id);
+  void SetStatusAdd(int sts);
+  void SetStatusComm(int sts);
   json ToJson();
   json ToJsonDetail();
 
@@ -30,6 +32,8 @@ class ZigbeeNode {
 
  private:
   time_t tmStart;
+  int add_status = 0;   // 0 not added 1:add
+  int comm_status = 0;  // 0 ok,1 error
   int id;
   int addr;
   std::string esn;

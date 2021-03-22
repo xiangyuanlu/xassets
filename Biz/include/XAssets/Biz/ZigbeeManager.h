@@ -35,6 +35,8 @@ class ZigbeeManager {
   int ModuleState(const std::string& port);
 
   int SetModuleParam(const std::string& port);
+  int SetAddStatus(const std::string& port, int addr,
+                   int sts);  // zigbee strip add status
   std::shared_ptr<ZigbeeChannel> GetZigbeeChannel(const std::string& port);
 
  private:

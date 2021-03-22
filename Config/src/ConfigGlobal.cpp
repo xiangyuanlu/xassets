@@ -126,6 +126,7 @@ int ConfigGlobal::GetMode() {
 
 bool ConfigGlobal::SetMode(int mode) {
   nodeYml["mode"] = mode;
+  FileChange();
   Save();
   return true;
 }

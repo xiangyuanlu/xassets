@@ -85,16 +85,22 @@ void ZigbeeManager::workLoop() {
         zChannel = zigbees[0];
       }
       char args[4];
-      args[0] = 0;
-      auto resp = zChannel->Set(addr, 0x23, args, 1);
 
-      if (resp != nullptr || (nId <= 0)) {
-        auto& zigCfg = ConfigZigbeeNode::GetInstance();
+      for (int i = 0; i < 3; i++) {  // try 3 times
+        args[0] = 0;
 
-        DeleteNode(addr, ptName);
-        zigCfg.DeleteNode(addr, ptName);
+        auto resp = zChannel->Set(addr, 0x24, args, 1);
 
-        zigCfg.Save();
+        if (resp != nullptr || (nId <= 0)) {
+          auto& zigCfg = ConfigZigbeeNode::GetInstance();
+
+          DeleteNode(addr, ptName);
+          zigCfg.DeleteNode(addr, ptName);
+
+          zigCfg.Save();
+
+          break;
+        }
       }
     }
   }

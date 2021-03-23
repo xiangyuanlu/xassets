@@ -150,7 +150,7 @@ int ConfigZigbeeNode::DeleteNode(int addr, const string& port) {
     auto nPort = pNode[i]["port"].as<string>();
     if ((nAddr == addr) && (nPort == port)) {
       pNode[i]["id"] = 0;
-      pNode[i]["addr"] = 0;
+      pNode[i]["addr"] = -1;
       pNode[i]["name"] = "";
       pNode[i]["esn"] = "";
       pNode[i]["port"] = "";

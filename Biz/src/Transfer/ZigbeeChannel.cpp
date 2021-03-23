@@ -78,6 +78,8 @@ tuple<string, string, string> ZigbeeChannel::PortInfo() {
 
 int ZigbeeChannel::SwitchMode(int mode) {
   zigState = (ZigbeeState)mode;
+
+  SPDLOG_INFO("channel {0} switch to mode {1}", portName, mode);
   return 0;
 }
 shared_ptr<Response> ZigbeeChannel::Query(int addr, int cmd, int reg, int num) {
@@ -296,6 +298,9 @@ void ZigbeeChannel::recvLoop() {
             }
           }
           if ((frm[3] == 0x20) || (frm[3] == 0x21)) {
+            char ackBuff[1];
+            ackBuff[0] = 0;
+            this->Ack(frm[1], frm[3], ackBuff, 1);
             std::shared_ptr<Response> resp =
                 std::make_shared<Response>((char*)(frm) + 2, frmLen - 2);
             AddResp(resp);
@@ -581,32 +586,6 @@ void ZigbeeChannel::workLoop() {
           resp->GetBytes(10, addrR, 2);
 
           int lqi = -1;
-          // std::this_thread::sleep_for(1000ms);
-          // SPDLOG_INFO("auto search:{0}-{1}", portName, "get remote LQI");
-          // int lqi = -1;
-          // for (int i = 0; i < 5; i++) {
-          //   args[0] = 0xda;  //获取远程信号强度
-          //   args[1] = addrR[0];
-          //   args[2] = addrR[1];
-
-          //   resp = QueryZigbee(1, args, 3, 2500);
-          //   if (resp != nullptr) {
-          //     break;
-          //   }
-          //   tmNow = std::time(nullptr);
-          //   if (zigState != ZigbeeSearch ||
-          //       std::abs(tmNow - tmStart) > search_time) {
-          //     break;
-          //   }
-          // }
-          // if (resp == nullptr) {
-          //   continue;
-          // }
-          // resp->GetBytes(6, args, 1);
-          // lqi = args[0];
-          // SPDLOG_INFO("auto search:{0}-{1}:{2}", portName, "LQI", lqi);
-
-          // std::this_thread::sleep_for(1000ms);
 
           SPDLOG_INFO("auto search:{0}-{1}", portName, "get remote param");
           for (int i = 0; i < 5; i++) {
@@ -800,6 +779,9 @@ void ZigbeeChannel::workLoop() {
           // }
           nextZigbeeAddr++;
           nextZigbeeId++;
+          if (nextZigbeeAddr >= 255) {  // addr >=255 finish search
+            break;
+          }
 
         }  // search finish
 
@@ -880,11 +862,13 @@ int ZigbeeChannel::AutoSearch(int addr, string& devName, int id) {
       std::unique_lock<mutex> lk(mtxNodeList);
       nodeList.clear();
       tmStart = 0;
-      zigState = ZigbeeSearch;
+      if (addr >= 1 & addr < 255) {
+        zigState = ZigbeeSearch;
 
-      nextZigbeeAddr = addr;
-      nextZigbeeName = devName;
-      nextZigbeeId = id;
+        nextZigbeeAddr = addr;
+        nextZigbeeName = devName;
+        nextZigbeeId = id;
+      }
     }
   }
 

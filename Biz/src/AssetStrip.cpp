@@ -1144,6 +1144,15 @@ void AssetStrip::AddTelemetry(string id, string name, string vtype, string unit,
 int AssetStrip::DoUpgrade() {
   auto& fm = FirmwareManager::GetInstance();
 
+  if (masterPort >= 8) {  // zigbee mode ,stop sample(heartbeat)
+    SPDLOG_DEBUG("{0} upgrade: stop sample", esn);
+    char settings[] = {0x00, 0x00};  // stop
+    auto req = channel->SetAsync(addr, 0x10, 0x0010, 1, settings, 2);
+
+    auto resp = req->Wait(500);
+
+    realCollec = 1;
+  }
   SPDLOG_DEBUG("{0} upgrade: begin", esn);
   auto firmFrm = fm.GetBegin(masterPort);
   auto args = std::get<0>(firmFrm);
@@ -1936,12 +1945,13 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
 
     switch (buffer[1]) {
       case 0x20: {
-        buffer[0] = 0;
-        zc->Ack(addr, 0x20, buffer, 1);
+        // buffer[0] = 0;
+        // zc->Ack(addr, 0x20, buffer, 1);
         int dataLen = buffer[2];
         resp->GetBytes(3, buffer, dataLen);
         int tagBlk = 12;
         int tagNum = dataLen / tagBlk;
+        timeUpdate = std::time(nullptr);
         for (int i = 0; i < tagNum; i++) {
           int tagIndex = buffer[i * tagBlk + 0] - 1;
           if (tagIndex >= 0 && tagIndex < 64) {
@@ -1965,10 +1975,24 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       }
 
       break;
-      case 0x21:
-        buffer[0] = 0;
-        zc->Ack(addr, 0x21, buffer, 1);
-        break;
+      case 0x21:  // heartbeat
+      {
+        // buffer[0] = 0;
+        // zc->Ack(addr, 0x21, buffer, 1);
+        timeEnvUpdate = std::time(nullptr);
+        timeUpdate = std::time(nullptr);
+        for (int i = 0; i < 12; i++) {
+          auto env = resp->GetUint16(i);
+
+          envVal[i] = env;
+        }
+        Invalidate(0);
+
+        SPDLOG_DEBUG("strip heartbeat: id:[{0}:{1}] esn:[{2}]", channel->ID(),
+                     addr, esn);
+      }
+
+      break;
     }
   }
 

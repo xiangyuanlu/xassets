@@ -745,7 +745,7 @@ void ZigbeeChannel::workLoop() {
             continue;
           }
 
-          std::this_thread::sleep_for(200ms);
+          std::this_thread::sleep_for(1500ms);
 
           if (zigState != ZigbeeSearch ||
               std::abs(tmNow - tmStart) > search_time) {
@@ -764,8 +764,8 @@ void ZigbeeChannel::workLoop() {
           args[5] = (temp << 4) ^ humi;
           args[6] = 0x01;
           args[7] = 0x00;
-          args[8] = 0x02;
-          args[9] = 0x22;
+          args[8] = 0x00;  // top lamp state :All off
+          args[9] = 0x00;
 
           resp = Set(nextZigbeeAddr, 0x22, args, 10);
           if (resp == nullptr) {

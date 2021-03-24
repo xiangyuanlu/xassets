@@ -381,7 +381,8 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
     }
     if (channel == nullptr) {
       if (com1 == "COM9" || com1 == "COM10") {
-        channel = make_shared<ZigbeeChannel>(com1, nullptr);
+        auto& zigMng = ZigbeeManager::GetInstance();
+        channel = zigMng.GetZigbeeChannel(com1);
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }

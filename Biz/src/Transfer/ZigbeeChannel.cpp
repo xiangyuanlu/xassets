@@ -188,6 +188,7 @@ int ZigbeeChannel::Ack(int addr, int cmd, char* args, int len) {
   }
 
   serialPort->Write(req->frm, req->frmLen);
+  std::this_thread::sleep_for(3ms);
 
   return 0;
 }
@@ -233,7 +234,7 @@ void ZigbeeChannel::recvLoop() {
   char frm[256];
   int frmLen = 0;
   int frmType = -1;
-
+  int exptLen = -1;
   char expect1Len[] = {
       0, 5, 5, 5, 7, 7, 7, 8, 0, 5, 7, 5, 5,
   };  // d0 d1,d2
@@ -263,7 +264,13 @@ void ZigbeeChannel::recvLoop() {
         } else if ((frm[0] == 0xab) && (frm[1] == 0xbc) && (frm[2] == 0xcd)) {
           frmType = 2;
         } else {
-          frmType = 0;
+          if ((frm[0] == 0) && (frm[2] == 0xfe)) {
+            frmType = 0;
+          } else {
+            frm[0] = frm[1];
+            frm[1] = frm[2];
+            frmLen = 2;
+          }
         }
       }
 
@@ -271,106 +278,140 @@ void ZigbeeChannel::recvLoop() {
         frmLen = 0;
         frmType = -1;
       }
-    }
 
-    if (frmLen >= 5) {
       if (frmType == 0) {
-        auto crc =
-            util::CRC16::ComputeCRC((const uint8_t*)(frm) + 2, frmLen - 4);
-
-        if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
-            (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
-          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-            std::array<char, 256> hex;
-
-            std::memcpy(hex.data(), frm, frmLen);
-
-            SPDLOG_TRACE(
-                "{0} {1:n}", portName,
-                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+        if (frmLen == 5) {
+          switch (frm[3]) {
+            case 0x01:  ////
+                        /// 0x01、0x02、0x03、0x04、0x20、0x21、0x22、0x23、0x24、0x41、0x43
+            case 0x02:
+            case 0x03:
+            case 0x04:
+            case 0x20:
+            case 0x21:
+            case 0x22:
+            case 0x23:
+            case 0x24:
+            case 0x41:
+            case 0x43:
+              exptLen = frm[4] + 7;
+              break;
+            // 0x05、0x06、0x10,则数据总长度为10个字节
+            case 0x05:
+            case 0x06:
+            case 0x10:
+              exptLen = 10;
+              break;
           }
-          int zigAddr = ((int)(frm[0]) << 8) | frm[1];
-          frm[2] = frm[1];
-          if (zigAddr >= 0 && zigAddr < MaxStripNum) {
-            std::unique_lock<mutex> lk(mtxReq);
-            if (reqs[zigAddr] != nullptr) {
-              reqs[zigAddr]->Ack((char*)(frm) + 2, frmLen - 2);
+        }
+        if (exptLen == frmLen) {
+          auto crc =
+              util::CRC16::ComputeCRC((const uint8_t*)(frm) + 2, frmLen - 4);
+
+          // SPDLOG_TRACE("{0} length:{1} crc:{2}", portName, frmLen, crc);
+          if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
+              (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
+            if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+              std::array<char, 256> hex;
+
+              std::memcpy(hex.data(), frm, frmLen);
+
+              SPDLOG_TRACE(
+                  "{0} {1:n}", portName,
+                  spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
             }
-          }
-          if ((frm[3] == 0x20) || (frm[3] == 0x21)) {
-            char ackBuff[1];
-            ackBuff[0] = 0;
-            this->Ack(frm[1], frm[3], ackBuff, 1);
-            std::shared_ptr<Response> resp =
-                std::make_shared<Response>((char*)(frm) + 2, frmLen - 2);
-            AddResp(resp);
-          } else if (frm[3] == 0x24) {  // request to disconnect
-            std::shared_ptr<ZigbeeNode> zigNode = std::make_shared<ZigbeeNode>(
-                -1, (frm[0] << 8) | frm[1], "0000000000", "devName",
-                portName);  // delete the node what ever
-
-            if (nodeCallback != nullptr) {
-              nodeCallback(zigNode, 0);  // node delete
+            int zigAddr = ((int)(frm[0]) << 8) | frm[1];
+            frm[2] = frm[1];
+            if (zigAddr >= 0 && zigAddr < MaxStripNum) {
+              std::unique_lock<mutex> lk(mtxReq);
+              if (reqs[zigAddr] != nullptr) {
+                reqs[zigAddr]->Ack((char*)(frm) + 2, frmLen - 2);
+              }
             }
+            if ((frm[3] == 0x20) || (frm[3] == 0x21)) {
+              char ackBuff[1];
+              ackBuff[0] = 0;
+              this->Ack(frm[1], frm[3], ackBuff, 1);
+              std::shared_ptr<Response> resp =
+                  std::make_shared<Response>((char*)(frm) + 2, frmLen - 2);
+              AddResp(resp);
+            } else if (frm[3] == 0x24) {  // request to disconnect
+              std::shared_ptr<ZigbeeNode> zigNode =
+                  std::make_shared<ZigbeeNode>(
+                      -1, (frm[0] << 8) | frm[1], "0000000000", "devName",
+                      portName);  // delete the node what ever
+
+              if (nodeCallback != nullptr) {
+                nodeCallback(zigNode, 0);  // node delete
+              }
+            }
+            frmLen = 0;
+            frmType = -1;
+          } else {
+            frmLen = 0;
+            frmType = -1;
+            exptLen = -1;
           }
-          frmLen = 0;
-          frmType = -1;
         }
       } else if (frmType == 1) {
-        int cmdIdx = frm[3] - 0xd0;
-        int expLen = 0;
-        if (cmdIdx >= 0 &&
-            cmdIdx < sizeof(expect1Len) / sizeof(expect1Len[0])) {
-          expLen = expect1Len[cmdIdx];
-        }
-
-        if (frmLen >= expLen) {
-          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-            std::array<char, 256> hex;
-
-            std::memcpy(hex.data(), frm, frmLen);
-
-            SPDLOG_TRACE(
-                "{0} {1:n}", portName,
-                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
-          }
-          std::unique_lock<mutex> lk(mtxReq);
+        if (frmLen >= 5) {
+          int cmdIdx = frm[3] - 0xd0;
+          int expLen = 0;
           if (cmdIdx >= 0 &&
-              cmdIdx < sizeof(reqsZigbeeTemp) / sizeof(reqsZigbeeTemp[0])) {
-            if (reqsZigbeeTemp[cmdIdx] != nullptr) {
-              reqsZigbeeTemp[cmdIdx]->Ack(frm, frmLen);
-            }
+              cmdIdx < sizeof(expect1Len) / sizeof(expect1Len[0])) {
+            expLen = expect1Len[cmdIdx];
           }
-          frmLen = 0;
-          frmType = -1;
+
+          if (frmLen >= expLen) {
+            if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+              std::array<char, 256> hex;
+
+              std::memcpy(hex.data(), frm, frmLen);
+
+              SPDLOG_TRACE(
+                  "{0} {1:n}", portName,
+                  spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+            }
+            std::unique_lock<mutex> lk(mtxReq);
+            if (cmdIdx >= 0 &&
+                cmdIdx < sizeof(reqsZigbeeTemp) / sizeof(reqsZigbeeTemp[0])) {
+              if (reqsZigbeeTemp[cmdIdx] != nullptr) {
+                reqsZigbeeTemp[cmdIdx]->Ack(frm, frmLen);
+              }
+            }
+            frmLen = 0;
+            frmType = -1;
+          }
         }
       } else if (frmType == 2) {
-        int cmdIdx = frm[3] - 0xd0;
-        int expLen = 0;
-        if (cmdIdx >= 0 &&
-            cmdIdx < sizeof(expect2Len) / sizeof(expect2Len[0])) {
-          expLen = expect2Len[cmdIdx];
-        }
-
-        if (frmLen >= expLen) {
-          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-            std::array<char, 256> hex;
-
-            std::memcpy(hex.data(), frm, frmLen);
-
-            SPDLOG_TRACE(
-                "{0} {1:n}", portName,
-                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
-          }
-          std::unique_lock<mutex> lk(mtxReq);
+        if (frmLen >= 5) {
+          int cmdIdx = frm[3] - 0xd0;
+          int expLen = 0;
           if (cmdIdx >= 0 &&
-              cmdIdx < sizeof(reqsZigbeePerm) / sizeof(reqsZigbeePerm[0])) {
-            if (reqsZigbeePerm[cmdIdx] != nullptr) {
-              reqsZigbeePerm[cmdIdx]->Ack(frm, frmLen);
-            }
+              cmdIdx < sizeof(expect2Len) / sizeof(expect2Len[0])) {
+            expLen = expect2Len[cmdIdx];
           }
-          frmLen = 0;
-          frmType = -1;
+
+          if (frmLen >= expLen) {
+            if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+              std::array<char, 256> hex;
+
+              std::memcpy(hex.data(), frm, frmLen);
+
+              SPDLOG_TRACE(
+                  "{0} {1:n}", portName,
+                  spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+            }
+            std::unique_lock<mutex> lk(mtxReq);
+            if (cmdIdx >= 0 &&
+                cmdIdx < sizeof(reqsZigbeePerm) / sizeof(reqsZigbeePerm[0])) {
+              if (reqsZigbeePerm[cmdIdx] != nullptr) {
+                reqsZigbeePerm[cmdIdx]->Ack(frm, frmLen);
+              }
+            }
+            frmLen = 0;
+            frmType = -1;
+          }
         }
       }
     }

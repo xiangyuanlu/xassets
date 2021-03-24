@@ -653,7 +653,7 @@ void ZigbeeChannel::workLoop() {
               std::abs(tmNow - tmStart) > search_time) {
             break;
           }
-          // std::this_thread::sleep_for(1000ms);
+
           SPDLOG_INFO("auto search:{0}-{1}", portName, "set remote param");
           string devName = nextZigbeeName + std::to_string(nextZigbeeId);
           for (int i = 0; i < 5; i++) {
@@ -710,7 +710,7 @@ void ZigbeeChannel::workLoop() {
           }
 
           SPDLOG_INFO("auto search:{0}-{1}", portName, "reset remote");
-          std::this_thread::sleep_for(500ms);
+          std::this_thread::sleep_for(100ms);
           args[0] = 0xD9;
           args[3] = 0x00;
           args[4] = 0x03;
@@ -745,7 +745,7 @@ void ZigbeeChannel::workLoop() {
             continue;
           }
 
-          std::this_thread::sleep_for(1500ms);
+          std::this_thread::sleep_for(200ms);
 
           if (zigState != ZigbeeSearch ||
               std::abs(tmNow - tmStart) > search_time) {

@@ -795,7 +795,7 @@ void ZigbeeChannel::workLoop() {
             tmpSN[k * 2] = t;
           }
           for (int k = 0; k < 20; k++) {
-            if (tmpSN[k] < '0' || tmpSN[k] > '9') {
+            if (tmpSN[k] < 0x21 || tmpSN[k] > 0x7e) {
               tmpSN[k] = '0';
             }
           }

@@ -787,19 +787,19 @@ void ZigbeeChannel::workLoop() {
           // if (resp == nullptr) {
           //   continue;
           // }
-          char tmp1[20];
-          resp->GetBytes(13, tmp1, 20);
+          char tmpSN[20];
+          resp->GetBytes(13, tmpSN, 20);
           for (int k = 0; k < 10; k++) {
-            char t = tmp1[k * 2 + 1];
-            tmp1[k * 2 + 1] = tmp1[k * 2];
-            tmp1[k * 2] = t;
+            char t = tmpSN[k * 2 + 1];
+            tmpSN[k * 2 + 1] = tmpSN[k * 2];
+            tmpSN[k * 2] = t;
           }
           for (int k = 0; k < 20; k++) {
-            if (tmp1[k] < '0' || tmp1[k] > '9') {
-              tmp1[k] = '0';
+            if (tmpSN[k] < '0' || tmpSN[k] > '9') {
+              tmpSN[k] = '0';
             }
           }
-          auto esn = string(tmp1);
+          auto esn = string(tmpSN, 20);
 
           char tmp2[20];
           resp->GetBytes(12, tmp2, 1);

@@ -280,7 +280,7 @@ void ZigbeeChannel::recvLoop() {
       }
 
       if (frmType == 0) {
-        if (frmLen == 5) {
+        if (frmLen == 6) {
           switch (frm[3]) {
             case 0x01:  ////
                         /// 0x01、0x02、0x03、0x04、0x20、0x21、0x22、0x23、0x24、0x41、0x43
@@ -292,9 +292,15 @@ void ZigbeeChannel::recvLoop() {
             case 0x22:
             case 0x23:
             case 0x24:
-            case 0x41:
             case 0x43:
               exptLen = frm[4] + 7;
+              break;
+            case 0x41:
+              if (frm[5] == 2) {
+                exptLen = 12;
+              } else {
+                exptLen = frm[4] + 7;
+              }
               break;
             // 0x05、0x06、0x10,则数据总长度为10个字节
             case 0x05:

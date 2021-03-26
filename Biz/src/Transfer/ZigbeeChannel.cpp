@@ -109,6 +109,15 @@ shared_ptr<Response> ZigbeeChannel::Query(int addr, int cmd, int reg, int num) {
 shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, int reg,
                                               int num) {
   auto req = make_shared<Request>(addr, cmd, reg, num, true);
+  if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+    std::array<char, 256> hex;
+
+    std::memcpy(hex.data(), req->frm, req->frmLen);
+
+    SPDLOG_TRACE(
+        "{0} {1:n}", portName,
+        spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+  }
   serialPort->Write(req->frm, req->frmLen);
 
   if (addr >= 0 && addr < MaxStripNum) {
@@ -121,6 +130,15 @@ shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, int reg,
 shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, char* args,
                                               int len) {
   auto req = make_shared<Request>(addr, cmd, const_cast<char*>(args), len);
+  if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+    std::array<char, 256> hex;
+
+    std::memcpy(hex.data(), req->frm, req->frmLen);
+
+    SPDLOG_TRACE(
+        "{0} {1:n}", portName,
+        spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+  }
   serialPort->Write(req->frm, req->frmLen);
   if (addr >= 0 && addr < MaxStripNum) {
     std::unique_lock<mutex> lk(mtxReq);

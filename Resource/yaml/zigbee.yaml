@@ -8,7 +8,7 @@ COM9:
   panid: 1 #0x0001
   addr: 65281 #0xff01
   power_level: 3 # 0x00： -32dBm、 0x01： -20.5dBm、 0x02： -9dBm、 0x03： +2.5dBm
-  retry_num: 30
+  retry_num: 3
   retry_interval: 10
   serial_rate: 115200
   frame_internal: 2
@@ -32,7 +32,7 @@ COM10:
   panid: 2 #0x0002
   addr: 65281 #0xff01
   power_level: 3 # 0x00： -32dBm、 0x01： -20.5dBm、 0x02： -9dBm、 0x03： +2.5dBm
-  retry_num: 30
+  retry_num: 3
   retry_interval: 10
   serial_rate: 115200
   frame_internal: 2

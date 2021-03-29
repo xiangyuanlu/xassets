@@ -126,6 +126,18 @@ int ZigbeeManager::DeleteNode(const std::string& esn, bool force) {
   return 0;
 }
 
+int ZigbeeManager::DeleteAllNode() {
+  std::unique_lock<mutex> lk(mtxNodes);
+  for (int i = 1; i < MaxNodeNum; i++) {
+    if (nodes[i] != nullptr) {
+      nodes[i]->SetID(-1);
+      std::unique_lock<mutex> lk(mtxNodesDel);
+      qNodeDel.push(nodes[i]);
+    }
+  }
+  return 0;
+}
+
 int ZigbeeManager::DeleteNode(int addr, const std::string& ptName) {
   std::unique_lock<mutex> lk(mtxNodes);
 

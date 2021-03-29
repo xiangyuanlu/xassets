@@ -635,5 +635,5 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<GET, POST>("/api/v1/order/addr", handleOrderAddr, check_m{}, log_m{});
     server->set_http_handler<GET, PUT, POST>("/api/v1/order/s_info", handleOrderStripInfo, check_m{}, log_m{});
     server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo, check_m{}, log_m{});
-    server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderDebug, check_m{}, log_m{});
+    server->set_http_handler<GET, POST>("/api/v1/order/debug", handleOrderDebug, check_m{}, log_m{});
 }

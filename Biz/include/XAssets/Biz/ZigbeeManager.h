@@ -51,6 +51,7 @@ class ZigbeeManager {
 
  public:
   int DeleteNode(const std::string& esn, bool force);
+  int DeleteAllNode();
 
  private:
   const static int MaxNodeNum = 256;

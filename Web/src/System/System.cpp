@@ -8,6 +8,7 @@
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/Biz/AssetsManager.h>
+#include <XAssets/Biz/ZigbeeManager.h>
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
@@ -280,9 +281,11 @@ void handleMode(request &req, response &res) {
             res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
             return;
         }
-
-        //清除设备数据
-        xassets::biz::AssetsManager::GetInstance().DeleteAllStrips();
+        if (type == 1) {
+            //清除无线设备数据
+            auto &mng = ZigbeeManager::GetInstance();
+            mng.DeleteAllNode();
+        }
         confGbl.SetMode(type);
     }
     rJs["error_code"] = "00";

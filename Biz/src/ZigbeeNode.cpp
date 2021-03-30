@@ -1,6 +1,8 @@
 
 #include <XAssets/Biz/ZigbeeNode.h>
+#include <XAssets/Config/ConfigZigbee.h>
 
+using namespace xassets::config;
 namespace xassets {
 
 namespace biz {
@@ -29,6 +31,7 @@ void ZigbeeNode::SetAddr(int addr) { this->addr = addr; }
 void ZigbeeNode::SetPort(const std::string& port) { this->port = port; }
 void ZigbeeNode::SetESN(const std::string& esn) { this->esn = esn; }
 
+void ZigbeeNode::HeartBeat() { lastBeat = std::time(nullptr); }
 json ZigbeeNode::ToJson() {
   json js;
   js["time"] = tmStart;
@@ -46,6 +49,17 @@ json ZigbeeNode::ToJsonDetail() {
   js["power_mode"] = 0;
   js["power_value"] = -1;
   js["add_status"] = add_status;
+  comm_status = 0;
+  if (lastBeat > 0) {
+    auto& cfgZig = ConfigZigbee::GetInstance();
+    int beatTime = cfgZig.GetRemoteHeartbeat(this->port) * 60;
+
+    time_t tmNow = std::time(nullptr);
+
+    if (tmNow - lastBeat > beatTime) {
+      comm_status = 1;
+    }
+  }
   js["comm_status"] = comm_status;
   return js;
 }

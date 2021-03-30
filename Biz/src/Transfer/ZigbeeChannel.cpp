@@ -129,7 +129,8 @@ shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, int reg,
 }
 shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, char* args,
                                               int len) {
-  auto req = make_shared<Request>(addr, cmd, const_cast<char*>(args), len, true);
+  auto req =
+      make_shared<Request>(addr, cmd, const_cast<char*>(args), len, true);
   if (spdlog::default_logger()->level() <= spdlog::level::trace) {
     std::array<char, 256> hex;
 
@@ -359,6 +360,14 @@ void ZigbeeChannel::recvLoop() {
               std::shared_ptr<Response> resp =
                   std::make_shared<Response>((char*)(frm) + 2, frmLen - 2);
               AddResp(resp);
+              std::shared_ptr<ZigbeeNode> zigNode =
+                  std::make_shared<ZigbeeNode>(-1, (frm[0] << 8) | frm[1],
+                                               "0000000000", "devName",
+                                               portName);
+
+              if (nodeCallback != nullptr) {
+                nodeCallback(zigNode, -1);  // node heatbeat
+              }
             } else if (frm[3] == 0x24) {  // request to disconnect
               std::shared_ptr<ZigbeeNode> zigNode =
                   std::make_shared<ZigbeeNode>(

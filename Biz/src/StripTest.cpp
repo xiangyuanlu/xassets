@@ -508,15 +508,27 @@ int StripTest::SetStripInfo(const string& master, const string& slave, int addr,
     memcpy(buf + len, args, 10);
     len += 10;
 
-    if (len >= 100 || i == 63) {
-      auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
-      if (req == nullptr) return -2;
-      auto res = req->Wait(500);
-      if (res == nullptr) return -3;
-
-      reg += len / 2;
-      len = 0;
-      memset(buf, 0, 255);
+    if (port1 == "COM9" || port1 == "COM10") {
+        if (len >= 50 || i == 63) {
+            auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr) return -3;
+            reg += len / 2;
+            len = 0;
+            memset(buf, 0, 255);
+            std::this_thread::sleep_for(5ms);
+        }
+    } else {
+        if (len >= 100 || i == 63) {
+            auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr) return -3;
+            reg += len / 2;
+            len = 0;
+            memset(buf, 0, 255);
+        }
     }
   }
   return 0;

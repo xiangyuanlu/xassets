@@ -769,6 +769,7 @@ int AssetStrip::SetLedTac(const string& info) {
   return 0;
 }
 
+//设置指定U位机柜信息
 int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   char args[10] = {0};
 
@@ -797,6 +798,7 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   return 0;
 }
 
+//设置起始地址、指定U位数的机柜信息
 int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
   char args[256] = {0};
 
@@ -804,6 +806,9 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
     int bn = BulkNum;
     if (bn > uCnt) {
       bn = uCnt;
+    }
+    if (stripChannelType == 2) {
+      bn = 5;
     }
     for (int i = 0; i < bn; i++) {
       for (int j = 0; j < 10; j++) {
@@ -820,6 +825,9 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
       SPDLOG_INFO("SetCabInfo Fail:{0}", resp->Dump());
       return -3;
     }
+    if (stripChannelType == 2) {
+      std::this_thread::sleep_for(5ms);
+    }
     startIndex += bn;
     uCnt -= bn;
   }
@@ -827,6 +835,7 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
   return 0;
 }
 
+//设置指定U位的标签信息
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
   string base64Raw;
   try {
@@ -856,14 +865,19 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
       continue;
     }
 
+    int maxLen = 240;
+    if (stripChannelType == 2) {
+      maxLen = 80;
+      std::this_thread::sleep_for(5ms);
+    }
     memset(buf, 0, 255);
-    int sendLen = dataLen - index < 240 ? dataLen - index : 240;
+    int sendLen = dataLen - index < maxLen ? dataLen - index : maxLen;
     memcpy(buf + 9, txtBuf + index, sendLen);
 
     buf[0] = sendLen + 8;
     buf[1] = 0x03;
     buf[2] = u_pos;
-    int i = index / 240;
+    int i = index / maxLen;
     int dOffset = i_arr[i];
     if (i_arr[i] != index) {
       dOffset = i_arr[i + 1];
@@ -893,6 +907,9 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
     if (index >= datalimit) {
       break;
     }
+    if (stripChannelType == 2) {
+      std::this_thread::sleep_for(5ms);
+    }
   }
   return 0;
 }
@@ -912,7 +929,7 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
     if (req == nullptr) {
       return -1;
     }
-
+//TODO zigbee len ??
     auto res = req->Wait(4000);
     if (res == nullptr) {
       return -2;

@@ -182,7 +182,7 @@ void handleOrderULen(request& req, response& res) {
         setRetParam(res, 99);
         return;
     }
-    if (pPort != "") {//有线指令测试
+    if (pPort != "") {
         if (req.get_method() == method_name(GET)) {
             int iRet = StripTest::GetInstance().ReadULen(pPort, sPort, addr);
             if (iRet < 0) {
@@ -205,11 +205,12 @@ void handleOrderULen(request& req, response& res) {
                 return;
             }
         }
+        js["error_code"] = "00";
+        js["error_msg"] = "Okay";
     } else {
+        js["error_code"] = "99";
+        js["error_msg"] = "param error";
     }
-
-    js["error_code"] = "00";
-    js["error_msg"] = "Okay";
     res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 

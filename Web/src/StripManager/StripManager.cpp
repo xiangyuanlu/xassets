@@ -21,8 +21,6 @@ void handleStrip(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
-    // primary_port=&standby_port=&collect_status=&device_addr=
-
     auto pPort = string(req.get_query_value("primary_port"));
     auto sPort = string(req.get_query_value("standby_port"));
     auto cSts = string(req.get_query_value("collect_status"));
@@ -49,6 +47,7 @@ void handleStrip(request& req, response& res) {
     auto addrEnd = std::atoi(jsReq["addr_end"].get<string>().c_str());
     auto name = jsReq["name_prefix"].get<std::string>();
     auto version = jsReq["version"].get<std::string>();
+    auto install_mode = jsReq["install_mode"].get<int>();
 
     auto& assetsMng = AssetsManager::GetInstance();
 
@@ -57,7 +56,7 @@ void handleStrip(request& req, response& res) {
     for (auto addr = addrStart; addr <= addrEnd; addr++) {
       auto rc =
           assetsMng.AddStrip(com1, com2, addr, name + std::to_string(addr),
-                             version);  // - addrStart + 1
+                             version, install_mode);  // - addrStart + 1
       if (rc == 0) {
         okNUm++;
       } else {

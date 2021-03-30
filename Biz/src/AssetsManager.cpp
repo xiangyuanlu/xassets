@@ -176,7 +176,7 @@ vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips(const string& pPort,
 }
 
 int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
-                            string name, string version) {
+                            string name, string version, int install_mode) {
   shared_ptr<Channel> channel = nullptr;
   {
     std::unique_lock<mutex> lk(mtxChannel);
@@ -216,9 +216,11 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
       mapChannel[channel->ID()] = channel;  // add channel
     }
 
+    string insMode = "U";
+    if (install_mode == 2) insMode = "L";
     // add strip
     auto strip =
-        make_shared<AssetStrip>(0, addr, 3, "", name, version, "", channel);
+        make_shared<AssetStrip>(0, addr, 3, "", name, version, insMode, channel);
     mapStripID[stripID] = strip;
 
     strip->Collection(true);

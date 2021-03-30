@@ -32,7 +32,7 @@ class AssetsManager {
                                            const string& addr);
 
   int AddStrip(const string& com1, const string& com2, int addr, string name,
-               string version);
+               string version, int install_mode = 1);
 
   int EnableCollect(const vector<string>& strips, bool enable);
 

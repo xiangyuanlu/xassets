@@ -129,7 +129,7 @@ shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, int reg,
 }
 shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, char* args,
                                               int len) {
-  auto req = make_shared<Request>(addr, cmd, const_cast<char*>(args), len);
+  auto req = make_shared<Request>(addr, cmd, const_cast<char*>(args), len, true);
   if (spdlog::default_logger()->level() <= spdlog::level::trace) {
     std::array<char, 256> hex;
 

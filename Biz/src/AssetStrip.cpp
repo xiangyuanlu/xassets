@@ -387,6 +387,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         }
         return rc;
       });
+
+  if (insMod != "") {
+    int tempMod = insMod == "U" ? 0 : 1;
+    if (UpdateAsset(tempMod) == 0) insMod = "";
+  }
 }
 
 void AssetStrip::Dispose() {
@@ -674,6 +679,30 @@ int AssetStrip::UpdateAsset(const string& trid) {
   return 0;
 }
 
+int AssetStrip::UpdateAsset(int insMOd) {
+  char args[4] = {0};
+  args[0] = 0x00;
+  args[1] = 0x09;
+  args[2] = 0xee;
+  args[3] = 0xee;
+  if (insMOd != 0) {
+    args[2] = 0x11;
+    args[3] = 0x11;
+  }
+  auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
+  if (req == nullptr) {
+    return -1;
+  }
+ auto res = req->Wait(500);
+  if (res == nullptr) {
+    return -2;
+  }
+  if (res->OK()) {
+    insMod = insMOd ? "L" : "U";
+  }
+  return 0;
+}
+
 int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
                             const string nPrefix) {
   if (trid != rid) {
@@ -688,27 +717,9 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
   }
   tryCnt = retry;
 
-  char args[4] = {0};
-  args[0] = 0x00;
-  args[1] = 0x09;
-  args[2] = 0xee;
-  args[3] = 0xee;
-  if (insMOd != 0) {
-    args[2] = 0x11;
-    args[3] = 0x11;
-  }
-  auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
-  if (req == nullptr) {
-    return -1;
-  }
+  auto rc = UpdateAsset(insMOd);
+  if (rc != 0) return rc;
 
-  auto res = req->Wait(500);
-  if (res == nullptr) {
-    return -2;
-  }
-  if (res->OK()) {
-    insMod = insMOd ? "L" : "U";
-  }
   ConfigStrip::GetInstance().UpdateStrip(index, name, insMod, tryCnt);
   return 0;
 }
@@ -1369,7 +1380,6 @@ int AssetStrip::DO() {
         }
 
         auto insV = resp->GetUint16(9);
-
         if (insV == 0xeeee) {
           insMod = "U";
         } else if (insV == 0x1111) {
@@ -1377,6 +1387,7 @@ int AssetStrip::DO() {
         } else {
           insMod = "";
         }
+
         SPDLOG_DEBUG(
             "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
             channel->ID(), addr, esn, version, UNum, insMod);

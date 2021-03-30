@@ -17,10 +17,15 @@ class ZigbeeNode {
   ZigbeeNode();
 
  public:
+  int Match(ZigbeeNode* nodeO);
   void SetLQI(int lqi);
   void SetID(int id);
   void SetStatusAdd(int sts);
   void SetStatusComm(int sts);
+  void SetName(const std::string& name);
+  void SetAddr(int addr);
+  void SetPort(const std::string& port);
+  void SetESN(const std::string& esn);
   json ToJson();
   json ToJsonDetail();
 

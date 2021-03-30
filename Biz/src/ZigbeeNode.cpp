@@ -10,11 +10,24 @@ ZigbeeNode::ZigbeeNode(int id, int addr, const std::string& esn,
   tmStart = std::time(nullptr);
 }
 
+int ZigbeeNode::Match(ZigbeeNode* nodeO) {
+  if (nodeO->esn == this->esn) return 0;
+
+  if ((nodeO->port == this->port) && (nodeO->addr == this->addr)) return 0;
+
+  return 1;
+}
 void ZigbeeNode::SetLQI(int lqi) { this->lqi = lqi; }
 void ZigbeeNode::SetID(int id) { this->id = id; }
 
 void ZigbeeNode::SetStatusAdd(int sts) { this->add_status = sts; }
 void ZigbeeNode::SetStatusComm(int sts) { this->comm_status = sts; }
+
+void ZigbeeNode::SetName(const std::string& name) { this->name = name; }
+void ZigbeeNode::SetAddr(int addr) { this->addr = addr; }
+
+void ZigbeeNode::SetPort(const std::string& port) { this->port = port; }
+void ZigbeeNode::SetESN(const std::string& esn) { this->esn = esn; }
 
 json ZigbeeNode::ToJson() {
   json js;

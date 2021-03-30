@@ -158,6 +158,28 @@ int ZigbeeManager::DeleteNode(int addr, const std::string& ptName) {
 int ZigbeeManager::SaveNode(std::shared_ptr<ZigbeeNode> node) {
   auto& zigCfg = ConfigZigbeeNode::GetInstance();
 
+  {
+    std::unique_lock<mutex> lk(mtxNodes);
+
+    for (int i = 1; i < MaxNodeNum; i++) {
+      if (nodes[i] != nullptr) {
+        if (nodes[i]->Match(node.get()) == 0) {
+          nodes[i]->SetAddr(node->GetAddr());
+          nodes[i]->SetName(node->GetName());
+          nodes[i]->SetPort(node->GetPort());
+          nodes[i]->SetESN(node->GetESN());
+          int id = zigCfg.UpdateNode(node->GetESN(), node->GetAddr(),
+                                     node->GetName(), node->GetPort());
+          if (id > 0) {
+            nodes[i]->SetID(id);
+            zigCfg.Save();
+          }
+          return 0;
+        }
+      }
+    }
+  }
+
   int id = zigCfg.AddNode(node->GetAddr(), node->GetESN(), node->GetName(),
                           node->GetPort());
   if (id > 0) {

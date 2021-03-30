@@ -87,6 +87,26 @@ int ConfigZigbeeNode::AddNode(int addr, string esn, string name, string port) {
   }
   return -1;
 }
+
+int ConfigZigbeeNode::UpdateNode(string esn, int addr, string name,
+                                 string port) {
+  std::unique_lock<mutex> lk(mtxFile);
+  auto pNode = nodeYml["nodes"];
+
+  for (int i = 0; i < pNode.size(); i++) {
+    if (pNode[i]["esn"].as<string>() == esn) {
+      pNode[i]["id"] = i + 1;
+      pNode[i]["addr"] = addr;
+      pNode[i]["name"] = name;
+      pNode[i]["esn"] = esn;
+      pNode[i]["port"] = port;
+      fileChanged = true;
+      return i + 1;
+    }
+  }
+  return -1;
+}
+
 int ConfigZigbeeNode::UpdateNode(int index, string esn, string name,
                                  string port) {
   if (index <= 0) return 0;

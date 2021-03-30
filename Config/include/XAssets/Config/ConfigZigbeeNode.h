@@ -19,6 +19,7 @@ class ConfigZigbeeNode : public Config {
   string NodePort(int index);
 
   int AddNode(int addr, string ens, string name, string port);
+  int UpdateNode(string esn, int addr, string name, string port);
   int UpdateNode(int index, string esn, string name, string port);
   int DeleteNode(int index);
   int DeleteNode(int addr, const string& port);

@@ -34,7 +34,7 @@ void handleZigbeeInfo(request &req, response &res) {
     jsZigbee["collect_cycle"] = cfgZig.GetRemoteCollectCycle(port);
     jsZigbee["temp_limit"] = cfgZig.GetRemoteTempThres(port);
     jsZigbee["humi_limit"] = cfgZig.GetRemoteHumiThres(port);
-    jsZigbee["install_mode"] = cfgZig.GetRemoteInsMod(port);
+//    jsZigbee["install_mode"] = cfgZig.GetRemoteInsMod(port);
     jsZigbee["search_time"] = cfgZig.GetRemoteAutoTime(port);
     jsZigbee["framing_time"] = cfgZig.GetFrameInternal(port);
     jsZigbee["framing_len"] = cfgZig.GetFrameLength(port);
@@ -74,7 +74,7 @@ void handleZigbeeInfo(request &req, response &res) {
                                      zigbee.at("collect_cycle").get<int>());
         cfgZig.SetRemoteTempThres(port, zigbee.at("temp_limit").get<int>());
         cfgZig.SetRemoteHumiThres(port, zigbee.at("humi_limit").get<int>());
-        cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
+//        cfgZig.SetRemoteInsMod(port, zigbee.at("install_mode").get<int>());
         cfgZig.SetRemoteAutoTime(port, zigbee.at("search_time").get<int>());
         cfgZig.SetFrameInternal(port, zigbee.at("framing_time").get<int>());
         cfgZig.SetFrameLength(port, zigbee.at("framing_len").get<int>());

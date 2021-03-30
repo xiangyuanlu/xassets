@@ -61,6 +61,7 @@ class AssetStrip : public Transaction {
              const string& addr);
 
   int UpdateAsset(const string& trid);
+  int UpdateAsset(int insMOd);
   int UpdateAsset(const string& trid, int insMOd, int retry,
                   const string nPrefix);
 

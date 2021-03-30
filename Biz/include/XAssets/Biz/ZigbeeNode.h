@@ -26,6 +26,9 @@ class ZigbeeNode {
   void SetAddr(int addr);
   void SetPort(const std::string& port);
   void SetESN(const std::string& esn);
+
+  void HeartBeat();
+
   json ToJson();
   json ToJsonDetail();
 
@@ -37,6 +40,8 @@ class ZigbeeNode {
 
  private:
   time_t tmStart;
+  time_t lastBeat = 0;
+
   int add_status = 0;   // 0 not added 1:add
   int comm_status = 0;  // 0 ok,1 error
   int id;

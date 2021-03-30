@@ -25,18 +25,36 @@ ZigbeeManager::ZigbeeManager() {
       "COM9", [&](std::shared_ptr<ZigbeeNode> node, int sts) {
         if (sts > 0) {
           SaveNode(node);
-        } else {  // delete node
+        } else if (sts == 0) {  // delete node
           std::unique_lock<mutex> lk(mtxNodesDel);
           qNodeDel.push(node);
+        } else if (sts == -1) {  // heart beat
+          for (int i = 1; i < MaxNodeNum; i++) {
+            if (nodes[i] != nullptr) {
+              if (nodes[i]->Match(node.get()) == 0) {
+                nodes[i]->HeartBeat();
+                break;
+              }
+            }
+          }
         }
       });
   zigbees[1] = std::make_shared<ZigbeeChannel>(
       "COM10", [&](std::shared_ptr<ZigbeeNode> node, int sts) {
         if (sts > 0) {
           SaveNode(node);
-        } else {  // delete node
+        } else if (sts == 0) {  // delete node
           std::unique_lock<mutex> lk(mtxNodesDel);
           qNodeDel.push(node);
+        } else if (sts == -1) {
+          for (int i = 1; i < MaxNodeNum; i++) {
+            if (nodes[i] != nullptr) {
+              if (nodes[i]->Match(node.get()) == 0) {
+                nodes[i]->HeartBeat();
+                break;
+              }
+            }
+          }
         }
       });
 

@@ -599,7 +599,7 @@ void handleOrderDebug(request& req, response& res) {
   json js;
   string pPort, sPort, w_channel;
   getPortParam(req, pPort, sPort, w_channel);
-  if (w_channel == "") {
+  if (pPort == "") {
     setRetParam(res, 99);
     return;
   }
@@ -611,7 +611,7 @@ void handleOrderDebug(request& req, response& res) {
     setRetParam(res, 99);
     return;
   }
-  int iRet = StripTest::GetInstance().SetDebug(w_channel, addr, action);
+  int iRet = StripTest::GetInstance().SetDebug(pPort, addr, action);
   if (iRet < 0) {
     setRetParam(res, iRet);
     return;

@@ -387,6 +387,11 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         }
         return rc;
       });
+
+  if (insMod != "") {
+    int tempMod = insMod == "U" ? 0 : 1;
+    if (UpdateAsset(tempMod) == 0) insMod = "";
+  }
 }
 
 void AssetStrip::Dispose() {
@@ -1375,23 +1380,14 @@ int AssetStrip::DO() {
         }
 
         auto insV = resp->GetUint16(9);
-
-        string curMod = "";
         if (insV == 0xeeee) {
-          curMod = "U";
+          insMod = "U";
         } else if (insV == 0x1111) {
-          curMod = "L";
+          insMod = "L";
         } else {
-          curMod = "";
+          insMod = "";
         }
-        if (insMod == "") {
-          insMod = curMod;
-        } else if (insMod != curMod) {
-          int tempMod = insMod == "U" ? 0 : 1;
-          if (UpdateAsset(tempMod) != 0) {
-            insMod = curMod;
-          }
-        }
+
         SPDLOG_DEBUG(
             "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
             channel->ID(), addr, esn, version, UNum, insMod);

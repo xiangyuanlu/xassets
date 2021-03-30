@@ -1,4 +1,5 @@
 
+#include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigZigbeeNode.h>
 #include <spdlog/spdlog.h>
@@ -86,22 +87,32 @@ void ZigbeeManager::workLoop() {
       }
       char args[4];
 
+      shared_ptr<Response> resp = nullptr;
       for (int i = 0; i < 3; i++) {  // try 3 times
         args[0] = 0;
 
         auto resp =
             zChannel->Set(addr, 0x23, args, 1);  // manual log out remote module
 
-        if (resp != nullptr || (nId <= 0)) {
-          auto& zigCfg = ConfigZigbeeNode::GetInstance();
-
-          DeleteNode(addr, ptName);
-          zigCfg.DeleteNode(addr, ptName);
-
-          zigCfg.Save();
-
+        if (resp != nullptr) {
           break;
         }
+      }
+      if (resp != nullptr || (nId <= 0)) {
+        auto& zigCfg = ConfigZigbeeNode::GetInstance();
+
+        DeleteNode(addr, ptName);
+        zigCfg.DeleteNode(addr, ptName);
+
+        zigCfg.Save();
+
+        vector<string> esns;
+        esns.push_back(node->GetESN());
+        auto& mng = AssetsManager::GetInstance();
+
+        mng.DeleteStrips(esns);
+
+        break;
       }
     }
   }

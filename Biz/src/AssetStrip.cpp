@@ -795,6 +795,9 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
     return -3;
   }
 
+  if (stripChannelType == 2) {
+    std::this_thread::sleep_for(5ms);
+  }
   return 0;
 }
 
@@ -837,7 +840,7 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
 
 //设置指定U位的标签信息
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
-  if (stripType == 2) {
+  if (stripChannelType == 2) {
     return -11;
   }
   string base64Raw;
@@ -911,7 +914,7 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
 }
 
 int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
-  if (stripType == 2) {
+  if (stripChannelType == 2) {
     return -1;
   }
   char buf[5] = {0};
@@ -945,7 +948,7 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
 }
 
 int AssetStrip::SetTagULen(int u_pos, int len) {
-  if (stripType == 2) {
+  if (stripChannelType == 2) {
     return -10;
   }
   char args[10] = {0};

@@ -115,7 +115,7 @@ void ZigbeeManager::workLoop() {
           break;
         }
       }
-      if (resp != nullptr || (nId <= 0)) {
+      if (resp != nullptr || nId <= 0) {
         auto& zigCfg = ConfigZigbeeNode::GetInstance();
 
         DeleteNode(addr, ptName);
@@ -128,8 +128,6 @@ void ZigbeeManager::workLoop() {
         auto& mng = AssetsManager::GetInstance();
 
         mng.DeleteStrips(esns);
-
-        break;
       }
     }
   }

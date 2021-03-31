@@ -52,7 +52,7 @@ json ZigbeeNode::ToJsonDetail() {
   comm_status = 0;
   if (lastBeat > 0) {
     auto& cfgZig = ConfigZigbee::GetInstance();
-    int beatTime = cfgZig.GetRemoteHeartbeat(this->port) * 60;
+    int beatTime = cfgZig.GetRemoteHeartbeat(this->port) * 60 * 2;
 
     time_t tmNow = std::time(nullptr);
 

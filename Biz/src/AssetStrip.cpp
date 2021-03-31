@@ -837,6 +837,9 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
 
 //设置指定U位的标签信息
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
+  if (stripType == 2) {
+    return -11;
+  }
   string base64Raw;
   try {
     base64Raw = base64_decode(infoBase64, false);
@@ -866,10 +869,6 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
     }
 
     int maxLen = 240;
-    if (stripChannelType == 2) {
-      maxLen = 80;
-      std::this_thread::sleep_for(5ms);
-    }
     memset(buf, 0, 255);
     int sendLen = dataLen - index < maxLen ? dataLen - index : maxLen;
     memcpy(buf + 9, txtBuf + index, sendLen);
@@ -907,14 +906,14 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
     if (index >= datalimit) {
       break;
     }
-    if (stripChannelType == 2) {
-      std::this_thread::sleep_for(5ms);
-    }
   }
   return 0;
 }
 
 int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
+  if (stripType == 2) {
+    return -1;
+  }
   char buf[5] = {0};
   string info = "";
   buf[0] = 0x04;
@@ -927,12 +926,12 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
     buf[4] = i_arr[i] & 0xff;
     auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
     if (req == nullptr) {
-      return -1;
+      return -2;
     }
-//TODO zigbee len ??
+
     auto res = req->Wait(4000);
     if (res == nullptr) {
-      return -2;
+      return -3;
     }
     int total_len = res->GetUint16(2);
     cur_len += res->GetUint16(3);
@@ -946,6 +945,9 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
 }
 
 int AssetStrip::SetTagULen(int u_pos, int len) {
+  if (stripType == 2) {
+    return -10;
+  }
   char args[10] = {0};
   args[0] = 9;
   args[1] = 3;

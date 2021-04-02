@@ -24,7 +24,18 @@ void ZigbeeNode::SetID(int id) { this->id = id; }
 
 void ZigbeeNode::SetStatusAdd(int sts) { this->add_status = sts; }
 void ZigbeeNode::SetStatusComm(int sts) { this->comm_status = sts; }
-
+int ZigbeeNode::GetStatusComm() {
+  comm_status = 0;
+  if (lastBeat > 0) {
+    auto& cfgZig = ConfigZigbee::GetInstance();
+    int beatTime = cfgZig.GetRemoteHeartbeat(this->port) * 60 * 2;
+    time_t tmNow = std::time(nullptr);
+    if (tmNow - lastBeat > beatTime) {
+      comm_status = 1;
+    }
+  }
+  return comm_status;
+}
 void ZigbeeNode::SetName(const std::string& name) { this->name = name; }
 void ZigbeeNode::SetAddr(int addr) { this->addr = addr; }
 
@@ -49,18 +60,7 @@ json ZigbeeNode::ToJsonDetail() {
   js["power_mode"] = 0;
   js["power_value"] = -1;
   js["add_status"] = add_status;
-  comm_status = 0;
-  if (lastBeat > 0) {
-    auto& cfgZig = ConfigZigbee::GetInstance();
-    int beatTime = cfgZig.GetRemoteHeartbeat(this->port) * 60 * 2;
-
-    time_t tmNow = std::time(nullptr);
-
-    if (tmNow - lastBeat > beatTime) {
-      comm_status = 1;
-    }
-  }
-  js["comm_status"] = comm_status;
+  js["comm_status"] = GetStatusComm();
   return js;
 }
 

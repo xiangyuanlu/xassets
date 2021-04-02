@@ -22,6 +22,7 @@ class ZigbeeNode {
   void SetID(int id);
   void SetStatusAdd(int sts);
   void SetStatusComm(int sts);
+  int GetStatusComm();
   void SetName(const std::string& name);
   void SetAddr(int addr);
   void SetPort(const std::string& port);

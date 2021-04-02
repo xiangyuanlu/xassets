@@ -95,7 +95,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("1_13_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
-    if (timeout > MaxTimeout) {
+    if (!GetStatusComm()) {
       nValue = 0x8000;
     } else if (collection != 0) {
       nValue = 0x801e;  // stop sample
@@ -125,7 +125,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                [&]() -> shared_ptr<Metric> {
                  std::string nValue = "";
 
-                 if (timeout > MaxTimeout) {
+                 if (!GetStatusComm()) {
                    nValue = "T";
                  } else if (collection != 0) {
                    nValue = "S";  // stop sample
@@ -160,7 +160,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("2_2_0", "设备型号", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
-    if (timeout > MaxTimeout) {
+    if (!GetStatusComm()) {
       nValue = 0x8000;
     } else if (collection != 0) {
       nValue = 0x801e;  // stop sample
@@ -189,7 +189,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("2_3_0", "地址码", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
-    if (timeout > MaxTimeout) {
+    if (!GetStatusComm()) {
       nValue = 0x8000;
     } else if (collection != 0) {
       nValue = 0x801e;  // stop sample
@@ -218,7 +218,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("2_4_0", "安装模式", "string", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
-    if (timeout > MaxTimeout) {
+    if (!GetStatusComm()) {
       nValue = 0x8000;
     } else if (collection != 0) {
       nValue = 0x801e;  // stop sample
@@ -247,7 +247,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("2_5_0", "ESN", "string", "", [&]() -> shared_ptr<Metric> {
     string nValue = "";
 
-    if (timeout > MaxTimeout) {
+    if (!GetStatusComm()) {
       nValue = "+";
     } else if (collection != 0) {
       nValue = "-";  // stop sample
@@ -281,7 +281,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("2_10_0", "通讯状态", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
-    if (timeout > MaxTimeout) {
+    if (!GetStatusComm()) {
       nValue = 2;
     } else if (collection != 0) {
       nValue = 1;  // stop sample
@@ -348,7 +348,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       [&]() -> shared_ptr<Metric> {
         string nValue = "";
 
-        if (timeout > MaxTimeout) {
+        if (!GetStatusComm()) {
           nValue = "T";
         } else if (collection != 0) {
           nValue = "S";  // stop sample
@@ -431,7 +431,7 @@ json AssetStrip::ToJson() {
   j["standby_port"] = std::get<1>(portInfo);
   j["w_channel"] = std::get<2>(portInfo);
   j["addr"] = addr;
-  j["comm_status"] = timeout > MaxTimeout ? 1 : 0;
+  j["comm_status"] = GetStatusComm() ? 0 : 1;
   j["collect_status"] = collection;
   j["instal_mode"] =
       (insMod == "") ? "??" : (insMod == "U" ? "上安装" : "下安装");
@@ -444,7 +444,7 @@ json AssetStrip::ToJson() {
 json AssetStrip::ToTXJson() {
   json j;
 
-  if (timeout > MaxTimeout) {
+  if (!GetStatusComm()) {
     return j;
   }
 
@@ -477,7 +477,7 @@ json AssetStrip::JsonDetial() {
   jsBase["u_length"] = UNum;
 
   json jsDevice;
-  jsDevice["comm_status"] = timeout > MaxTimeout ? 1 : 0;
+  jsDevice["comm_status"] = GetStatusComm() ? 0 : 1;
   jsDevice["signal"] = 0;
   jsDevice["power_status"] = 0;
   jsDevice["self_status"] = self_status;
@@ -515,7 +515,7 @@ jsonF AssetStrip::JsonTh(int i, int& err) {
   jsonF js;
   js["u_id"] = rid;
 
-  if (timeout > MaxTimeout || collection != 0) {
+  if (!GetStatusComm() || collection != 0) {
     js["error_code"] = -121;
     err = -121;
     return js;
@@ -1012,13 +1012,26 @@ int AssetStrip::Upgrade(int state) {
 
 int AssetStrip::MasterPort() { return masterPort; }
 
+bool AssetStrip::GetStatusComm() {
+    if (stripChannelType == 2) {
+        auto& zmng = ZigbeeManager::GetInstance();
+        auto portInfo = channel->PortInfo();
+        return zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0);
+    } else {
+        if (timeout > MaxTimeout) {
+            return false;
+        }
+    }
+    return true;
+}
+
 int AssetStrip::SetLed(int index, int state) {
   if (index >= 0 && index < 64) {
     if (addr < -255) {
       ledSet[index] = -110;
     } else if (state == -2) {
       ledSet[index] = -2;
-    } else if (timeout > MaxTimeout) {
+    } else if (!GetStatusComm()) {
       ledSet[index] = -100;
     } else {
       if (index < UNum) {
@@ -1111,7 +1124,7 @@ string AssetStrip::EnvTxt(int val) {
 shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
   int nValue = 0;
 
-  if (timeout > MaxTimeout) {
+  if (!GetStatusComm()) {
     nValue = 0xf000;
   } else if (collection != 0) {
     nValue = 0xf41e;  // stop sample

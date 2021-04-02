@@ -263,6 +263,18 @@ int ZigbeeManager::SetAddStatus(const std::string& port, int addr, int sts) {
   }
   return 0;
 }
+bool ZigbeeManager::GetNodeStatusComm(const std::string& port, int addr, int sts) {
+  std::unique_lock<mutex> lk(mtxNodes);
+
+  for (int i = 0; i < MaxNodeNum; i++) {
+      if (nodes[i] != nullptr) {
+          if ((nodes[i]->GetPort() == port) && (nodes[i]->GetAddr() == addr)) {
+              return nodes[i]->GetStatusComm();
+          }
+      }
+  }
+  return false;
+}
 int ZigbeeManager::ModuleState(const std::string& port) {
   if (port == "COM9") {
     return zigbees[0]->ModuleState();

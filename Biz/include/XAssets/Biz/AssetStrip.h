@@ -84,6 +84,7 @@ class AssetStrip : public Transaction {
   int LedResult();
   json LedJson();
 
+  bool GetStatusComm();
  protected:
   int DO() override;
   int DO(std::shared_ptr<Response> resp) override;

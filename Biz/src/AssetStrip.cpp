@@ -1016,7 +1016,10 @@ bool AssetStrip::GetStatusComm() {
     if (stripChannelType == 2) {
         auto& zmng = ZigbeeManager::GetInstance();
         auto portInfo = channel->PortInfo();
-        return zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0);
+        if (zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0) == 0) {
+            return true;
+        }
+        return false;
     } else {
         if (timeout > MaxTimeout) {
             return false;

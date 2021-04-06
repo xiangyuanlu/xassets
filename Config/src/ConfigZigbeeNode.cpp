@@ -94,7 +94,8 @@ int ConfigZigbeeNode::UpdateNode(string esn, int addr, string name,
   auto pNode = nodeYml["nodes"];
 
   for (int i = 0; i < pNode.size(); i++) {
-    if (pNode[i]["esn"].as<string>() == esn) {
+    if (pNode[i]["esn"].as<string>() == esn ||
+    (addr == pNode[i]["addr"].as<int>() && port == pNode[i]["port"].as<string>())) {
       pNode[i]["id"] = i + 1;
       pNode[i]["addr"] = addr;
       pNode[i]["name"] = name;

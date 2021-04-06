@@ -54,11 +54,17 @@ string Response::GetCString() {
     if (i & 0x01) {
       frame[3 + i] = prev;
     } else {
-      prev = frame[3 + i] & 0x7f;
-      frame[3 + i] = frame[3 + i + 1] & 0x7f;
-    }
-    if (frame[3 + i] == 0) {
-      break;
+      if(frame[3 + i] < 33 || frame[3 + i] > 125){
+        prev='0';
+      }else{
+        prev = frame[3 + i];
+      }
+
+      if(frame[4 + i] < 33 || frame[4 + i] > 125){
+        frame[3 + i]='0';
+      }else{
+        frame[3 + i] = frame[4 + i];
+      }
     }
     num++;
   }

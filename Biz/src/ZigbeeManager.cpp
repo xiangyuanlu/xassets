@@ -32,7 +32,7 @@ ZigbeeManager::ZigbeeManager() {
           for (int i = 1; i < MaxNodeNum; i++) {
             if (nodes[i] != nullptr) {
               if (nodes[i]->Match(node.get()) == 0) {
-                nodes[i]->HeartBeat();
+                nodes[i]->HeartBeat(node.get());
                 break;
               }
             }

@@ -35,7 +35,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       name(name),
       version(ver),
       versionWant(ver),
-      insMod(insModTxt),
+      insModExpt(insModTxt),
       channel(channel),
       ledSetFlag(false) {
   if (addr < -255) {
@@ -387,11 +387,6 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         }
         return rc;
       });
-
-  if (insMod != "") {
-    int tempMod = insMod == "U" ? 0 : 1;
-    if (UpdateAsset(tempMod) == 0) insMod = "";
-  }
 }
 
 void AssetStrip::Dispose() {
@@ -679,7 +674,7 @@ int AssetStrip::UpdateAsset(const string& trid) {
   return 0;
 }
 
-int AssetStrip::UpdateAsset(int insMOd) {
+int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
   char args[4] = {0};
   args[0] = 0x00;
   args[1] = 0x09;
@@ -689,18 +684,33 @@ int AssetStrip::UpdateAsset(int insMOd) {
     args[2] = 0x11;
     args[3] = 0x11;
   }
-  auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
-  if (req == nullptr) {
-    return -1;
+  if (stripChannelType == 2) {
+    std::this_thread::sleep_for(5ms);
   }
- auto res = req->Wait(500);
-  if (res == nullptr) {
-    return -2;
+
+  if (isAsync) {
+      auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
+      if (req == nullptr) {
+          return -1;
+      }
+      auto res = req->Wait(500);
+      if (res == nullptr) {
+          return -2;
+      }
+      if (res->OK()) {
+          insMod = insMOd ? "L" : "U";
+      }
+      return 0;
+  } else {
+      auto  resp = channel->Set(addr, 0x06, const_cast<char*>(args), 4);
+      if (resp == nullptr) {
+          return -2;
+      }
+      if (resp->OK()) {
+          insMod = insMOd ? "L" : "U";
+      }
+      return 0;
   }
-  if (res->OK()) {
-    insMod = insMOd ? "L" : "U";
-  }
-  return 0;
 }
 
 int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
@@ -1426,6 +1436,11 @@ int AssetStrip::DO() {
           insMod = "";
         }
 
+        if (insModExpt != insMod && insModExpt != "") {
+            int tempMod = insModExpt == "U" ? 0 : 1;
+            UpdateAsset(tempMod, false);
+        }
+
         SPDLOG_DEBUG(
             "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
             channel->ID(), addr, esn, version, UNum, insMod);
@@ -1837,6 +1852,12 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           } else {
             insMod = "";
           }
+
+          if (insModExpt != insMod && insModExpt != "") {
+            int tempMod = insModExpt == "U" ? 0 : 1;
+            UpdateAsset(tempMod, false);
+          }
+
           SPDLOG_DEBUG(
               "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
               channel->ID(), addr, esn, version, UNum, insMod);

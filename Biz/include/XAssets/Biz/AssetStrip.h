@@ -61,7 +61,7 @@ class AssetStrip : public Transaction {
              const string& addr);
 
   int UpdateAsset(const string& trid);
-  int UpdateAsset(int insMOd);
+  int UpdateAsset(int insMOd, bool isAsync = true);
   int UpdateAsset(const string& trid, int insMOd, int retry,
                   const string nPrefix);
 
@@ -106,6 +106,7 @@ class AssetStrip : public Transaction {
   string versionWant;
   int versionSwitch = 0;
   string insMod;  // instal mode
+  string insModExpt;
   string self_status;
   string led_tac;  // led tactic
   shared_ptr<transfer::Channel> channel;

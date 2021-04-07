@@ -194,7 +194,7 @@ int ZigbeeManager::SaveNode(std::shared_ptr<ZigbeeNode> node) {
           nodes[i]->SetName(node->GetName());
           nodes[i]->SetPort(node->GetPort());
           nodes[i]->SetESN(node->GetESN());
-          nodes[i]->HeartBeat();
+          nodes[i]->HeartBeat(node.get());
           int id = zigCfg.UpdateNode(node->GetESN(), node->GetAddr(),
                                      node->GetName(), node->GetPort());
           if (id > 0) {

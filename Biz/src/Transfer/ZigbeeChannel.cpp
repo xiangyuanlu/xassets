@@ -364,6 +364,9 @@ void ZigbeeChannel::recvLoop() {
                   std::make_shared<ZigbeeNode>(-1, (frm[0] << 8) | frm[1],
                                                "0000000000", "devName",
                                                portName);
+              if (frm[3] == 0x21) {
+                  zigNode->SetLQI(frm[32]);
+              }
 
               if (nodeCallback != nullptr) {
                 nodeCallback(zigNode, -1);  // node heatbeat

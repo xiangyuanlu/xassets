@@ -42,7 +42,12 @@ void ZigbeeNode::SetAddr(int addr) { this->addr = addr; }
 void ZigbeeNode::SetPort(const std::string& port) { this->port = port; }
 void ZigbeeNode::SetESN(const std::string& esn) { this->esn = esn; }
 
-void ZigbeeNode::HeartBeat() { lastBeat = std::time(nullptr); }
+void ZigbeeNode::HeartBeat(ZigbeeNode* node) {
+    lastBeat = std::time(nullptr);
+    if(node->lqi > 0) {
+        lqi = node->lqi;
+    }
+}
 json ZigbeeNode::ToJson() {
   json js;
   js["time"] = tmStart;

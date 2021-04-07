@@ -28,7 +28,7 @@ class ZigbeeNode {
   void SetPort(const std::string& port);
   void SetESN(const std::string& esn);
 
-  void HeartBeat();
+  void HeartBeat(ZigbeeNode* node);
 
   json ToJson();
   json ToJsonDetail();

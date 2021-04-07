@@ -47,25 +47,21 @@ string Response::GetCString() {
   int cnt = frame[2];
   char prev = 0;
   int num = 0;
+  for(int i=0;i<cnt/2;i++){
+      prev = frame[3 + i*2];
+      frame[3 + i*2]=frame[4 + i*2];
+      frame[4 + i*2]=prev;
+  }
   for (int i = 0; i < cnt; i++) {
     if (3 + i >= length) {
       break;
     }
-    if (i & 0x01) {
-      frame[3 + i] = prev;
-    } else {
-      if(frame[3 + i] < 33 || frame[3 + i] > 125){
-        prev='0';
-      }else{
-        prev = frame[3 + i];
-      }
-
-      if(frame[4 + i] < 33 || frame[4 + i] > 125){
-        frame[3 + i]='0';
-      }else{
-        frame[3 + i] = frame[4 + i];
-      }
+    if (frame[3 + i] == 0) {
+      break;
     }
+      if(frame[3 + i] < 33 || frame[3 + i] > 125){
+          frame[3 + i]='0';
+      }
     num++;
   }
 

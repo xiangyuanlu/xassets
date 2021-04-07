@@ -399,9 +399,9 @@ int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
   if (resp == nullptr) {
     return -2;
   }
-  string str = resp->Dump();
-  str = str.substr(0, 2);
-  addr = atoi(str.c_str());
+  char temp[1];
+  resp->GetBytes(0, temp, 1);
+  addr = temp[0];
   return 0;
 }
 

@@ -39,7 +39,7 @@ class AssetsManager {
   int DeleteStrips(const vector<string>& strips);
   int DeleteAllStrips();
 
-  int UpdateAssetID(const string& rid);
+  int UpdateAssetID(const string& esn);
   int UpdateAssetID(const string& esn, const string& rid, int indMOd, int retry,
                     const string nPrefix);
   bool CheckPairChannel(const string& com1, const string& com2);

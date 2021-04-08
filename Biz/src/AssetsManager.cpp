@@ -317,13 +317,13 @@ int AssetsManager::DeleteAllStrips() {
   return 0;
 }
 
-int AssetsManager::UpdateAssetID(const string& rid) {
+int AssetsManager::UpdateAssetID(const string& esn) {
   shared_ptr<AssetStrip> strip = nullptr;
   {
     std::unique_lock<mutex> lk(mtxStrip);
 
     for (auto itm : mapStripID) {
-      if (itm.second->RID() == rid) {
+      if (itm.second->ESN() == esn) {
         strip = itm.second;
         break;
       }
@@ -331,7 +331,7 @@ int AssetsManager::UpdateAssetID(const string& rid) {
   }
   if (strip == nullptr) return -1;
 
-  return strip->UpdateAsset(rid);
+  return strip->UpdateAsset(strip->RID());
 }
 
 int AssetsManager::UpdateAssetID(const string& esn, const string& rid,

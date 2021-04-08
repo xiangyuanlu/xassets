@@ -119,9 +119,9 @@ void handleStripStatus(request& req, response& res) {
 void handleStripReplace(request& req, response& res) {
   auto jsReq = json::parse(req.body());
 
-  string rid = jsReq["id"].get<string>();
+  string esn = jsReq["id"].get<string>();
   auto& mng = AssetsManager::GetInstance();
-  int rc = mng.UpdateAssetID(rid);
+  int rc = mng.UpdateAssetID(esn);
   json js;
   if (rc == 0) {
     js["error_code"] = "00";

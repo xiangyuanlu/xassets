@@ -350,7 +350,9 @@ void ZigbeeChannel::recvLoop() {
             if (zigAddr >= 0 && zigAddr < MaxStripNum) {
               std::unique_lock<mutex> lk(mtxReq);
               if (reqs[zigAddr] != nullptr) {
-                reqs[zigAddr]->Ack((char*)(frm) + 2, frmLen - 2);
+                if ((frm[3] != 0x20) && (frm[3] != 0x21)) {
+                  reqs[zigAddr]->Ack((char*)(frm) + 2, frmLen - 2);
+                }
               }
             }
             if ((frm[3] == 0x20) || (frm[3] == 0x21)) {

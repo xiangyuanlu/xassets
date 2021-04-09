@@ -7,6 +7,9 @@
 #include <sys/stat.h>
 #include <termios.h>  // Contains POSIX terminal control definitions
 #include <unistd.h>   // write(), read(), close()
+#include <sys/time.h>
+#include <thread>
+
 namespace xassets {
 
 namespace util {
@@ -202,8 +205,17 @@ int SerialPort::Read(char *buffer, int length) {
 }
 
 int SerialPort::Write(const char *buffer, int length) {
-  auto rc = write(fdSp, buffer, length);
   auto evt = pEvent.lock();
+  struct timeval sTime;
+  gettimeofday(&sTime, NULL);
+  long tempL = (sTime.tv_sec*1000000 + sTime.tv_usec) / 1000;
+  if (tempL - lastSendTime < 5) {
+      std::this_thread::sleep_for(5ms);
+      tempL += 5;
+  }
+    lastSendTime = tempL;
+    auto rc = write(fdSp, buffer, length);
+
   if (evt != nullptr) {
     evt->OnSend(const_cast<char *>(buffer), length);
   }

@@ -31,6 +31,7 @@ class SerialPort {
   int fdSp;
   int baudrate;
   int readTimeout;
+  long lastSendTime = 0;
   std::weak_ptr<SerialPortEvent> pEvent;
 };
 }  // namespace util

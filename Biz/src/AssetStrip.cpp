@@ -697,7 +697,7 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
       if (req == nullptr) {
           return -1;
       }
-      auto res = req->Wait(1000);
+      auto res = req->Wait(500);
       if (res == nullptr) {
           return -2;
       }

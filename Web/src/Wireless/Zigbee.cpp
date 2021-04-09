@@ -100,9 +100,16 @@ void handleZigbeeInfo(request &req, response &res) {
 void handleZigbeeNode(request &req, response &res) {
   if (req.get_method() == method_name(GET)) {
     auto port = req.get_query_value("port");
+    int add_status = -1;
+    try {
+      add_status = req.get_query_value("add_status");
+    } catch (const std::exception &e) {
+      add_status = -1;
+    }
+
     auto &mngZig = ZigbeeManager::GetInstance();
     res.set_status_and_content(status_type::ok,
-                               mngZig.NodesInfo(string(port)).dump(),
+                               mngZig.NodesInfo(string(port), add_status).dump(),
                                req_content_type::json);
   } else if (req.get_method() == method_name(POST)) {
     auto jsReq = json::parse(req.body());

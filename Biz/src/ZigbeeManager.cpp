@@ -284,7 +284,7 @@ int ZigbeeManager::ModuleState(const std::string& port) {
   }
   return -1;
 }
-json ZigbeeManager::NodesInfo(const std::string& port) {
+json ZigbeeManager::NodesInfo(const std::string& port, int add_status) {
   json js;
   js["error_msg"] = "OK";
   js["error_code"] = "00";
@@ -296,7 +296,9 @@ json ZigbeeManager::NodesInfo(const std::string& port) {
     for (int i = 0; i < MaxNodeNum; i++) {
       if (nodes[i] != nullptr) {
         if (nodes[i]->GetPort() == port) {
-          jsNodes.push_back(nodes[i]->ToJsonDetail());
+          if (add_status < 0 || add_status == nodes[i]->GetAddStatus()) {
+            jsNodes.push_back(nodes[i]->ToJsonDetail());
+          }
         }
       }
     }

@@ -38,6 +38,7 @@ class ZigbeeNode {
   std::string GetESN();
   std::string GetName();
   std::string GetPort();
+  int GetAddStatus();
 
  private:
   time_t tmStart;

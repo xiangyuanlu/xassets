@@ -30,7 +30,7 @@ class ZigbeeManager {
 
   json SearchResult(const std::string& port);
 
-  json NodesInfo(const std::string& port);
+  json NodesInfo(const std::string& port, int add_status = -1);
 
   int ModuleState(const std::string& port);
 

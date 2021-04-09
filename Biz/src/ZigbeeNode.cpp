@@ -74,6 +74,7 @@ int ZigbeeNode::GetID() { return id; }
 std::string ZigbeeNode::GetESN() { return esn; }
 std::string ZigbeeNode::GetName() { return name; }
 std::string ZigbeeNode::GetPort() { return port; }
+int ZigbeeNode::GetAddStatus() { return add_status; }
 
 }  // namespace biz
 }  // namespace xassets

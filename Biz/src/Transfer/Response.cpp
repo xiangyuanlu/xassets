@@ -59,9 +59,9 @@ string Response::GetCString() {
     if (frame[3 + i] == 0) {
       break;
     }
-      if(frame[3 + i] < 33 || frame[3 + i] > 125){
-          frame[3 + i]='0';
-      }
+    if(frame[3 + i] < 33 || frame[3 + i] > 125){
+      frame[3 + i]='0';
+    }
     num++;
   }
 

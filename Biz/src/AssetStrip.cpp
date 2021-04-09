@@ -675,6 +675,10 @@ int AssetStrip::UpdateAsset(const string& trid) {
 }
 
 int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
+//  string s = insMOd ? "L" : "U";
+//  if (insMod == s) {//当前已处于指定的安装方式，不在下发指令
+//    return 0;
+//  }
   char args[4] = {0};
   args[0] = 0x00;
   args[1] = 0x09;
@@ -685,7 +689,7 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
     args[3] = 0x11;
   }
   if (stripChannelType == 2) {
-    std::this_thread::sleep_for(5ms);
+    std::this_thread::sleep_for(10ms);
   }
 
   if (isAsync) {
@@ -693,7 +697,7 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
       if (req == nullptr) {
           return -1;
       }
-      auto res = req->Wait(500);
+      auto res = req->Wait(1000);
       if (res == nullptr) {
           return -2;
       }
@@ -1742,7 +1746,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       case QueryESN: {  // query esn
 
         auto resp = zc->Query(addr, ModbusReadBytes, 0x200, 10);
-        if (resp != nullptr) {
+        if (resp != nullptr && resp->OK()) {
           timeout = 0;
           esn = resp->GetCString();
           if (resetNum == 0) {
@@ -1762,7 +1766,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       } break;
       case QueryRID: {
         auto resp = zc->Query(addr, ModbusReadBytes, 0x250, 10);
-        if (resp != nullptr) {
+        if (resp != nullptr && resp->OK()) {
           timeout = 0;
           auto trid = resp->GetCString();
 
@@ -1781,7 +1785,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       case QueryInfo: {  // query ,u ,version
 
         auto resp = zc->Query(addr, ModbusReadBytes, 0x00, 10);
-        if (resp != nullptr) {
+        if (resp != nullptr && resp->OK()) {
           timeout = 0;
 
           UNum = resp->GetUint16(3);
@@ -1828,6 +1832,8 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
                 versionValue = 1;
               }
               break;
+            default:
+              return 0;
           }
 
           if (versionValue >= 0 && versionSwitch < 3) {

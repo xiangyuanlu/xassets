@@ -100,9 +100,9 @@ void handleZigbeeInfo(request &req, response &res) {
 void handleZigbeeNode(request &req, response &res) {
   if (req.get_method() == method_name(GET)) {
     auto port = req.get_query_value("port");
-    int add_status = -1;
+    int add_status;
     try {
-      add_status = req.get_query_value("add_status");
+      add_status = std::stoi(string(req.get_query_value("add_status")));
     } catch (const std::exception &e) {
       add_status = -1;
     }

@@ -208,10 +208,10 @@ int SerialPort::Write(const char *buffer, int length) {
   auto evt = pEvent.lock();
   struct timeval sTime;
   gettimeofday(&sTime, NULL);
-  long tempL = (sTime.tv_sec*1000000 + sTime.tv_usec) / 1000;
-  if (tempL - lastSendTime < 5) {
-      std::this_thread::sleep_for(5ms);
-      tempL += 5;
+  long tempL = sTime.tv_sec*1000 + sTime.tv_usec / 1000;
+  if (tempL - lastSendTime < 10) {
+      std::this_thread::sleep_for(10ms);
+      tempL += 10;
   }
     lastSendTime = tempL;
     auto rc = write(fdSp, buffer, length);

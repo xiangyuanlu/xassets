@@ -99,7 +99,14 @@ shared_ptr<Response> ZigbeeChannel::Query(int addr, int cmd, int reg, int num) {
 
   if (addr >= 0 && addr < MaxStripNum) {
     std::unique_lock<mutex> lk(mtxReq);
-    reqs[addr] = req;
+    if(reqsNextIndex[addr]&0x01){
+      reqs2[addr] = req;
+      reqsNextIndex[addr]=0;
+    }else{
+      reqs[addr] = req;
+      reqsNextIndex[addr]=1;
+    }
+
   }
 
   auto resp = req->Wait(500);
@@ -122,7 +129,13 @@ shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, int reg,
 
   if (addr >= 0 && addr < MaxStripNum) {
     std::unique_lock<mutex> lk(mtxReq);
-    reqs[addr] = req;
+    if(reqsNextIndex[addr]&0x01){
+      reqs2[addr] = req;
+      reqsNextIndex[addr]=0;
+    }else{
+      reqs[addr] = req;
+      reqsNextIndex[addr]=1;
+    }
   }
 
   return req;
@@ -143,7 +156,13 @@ shared_ptr<Request> ZigbeeChannel::QueryAsync(int addr, int cmd, char* args,
   serialPort->Write(req->frm, req->frmLen);
   if (addr >= 0 && addr < MaxStripNum) {
     std::unique_lock<mutex> lk(mtxReq);
-    reqs[addr] = req;
+    if(reqsNextIndex[addr]&0x01){
+      reqs2[addr] = req;
+      reqsNextIndex[addr]=0;
+    }else{
+      reqs[addr] = req;
+      reqsNextIndex[addr]=1;
+    }
   }
   return req;
 }
@@ -165,7 +184,13 @@ shared_ptr<Response> ZigbeeChannel::Set(int addr, int cmd, char* args,
   serialPort->Write(req->frm, req->frmLen);
   if (addr >= 0 && addr < MaxStripNum) {
     std::unique_lock<mutex> lk(mtxReq);
-    reqs[addr] = req;
+    if(reqsNextIndex[addr]&0x01){
+      reqs2[addr] = req;
+      reqsNextIndex[addr]=0;
+    }else{
+      reqs[addr] = req;
+      reqsNextIndex[addr]=1;
+    }
   }
 
   auto resp = req->Wait(500);
@@ -187,7 +212,13 @@ shared_ptr<Request> ZigbeeChannel::SetAsync(int addr, int cmd, int reg, int num,
   serialPort->Write(req->frm, req->frmLen);
   if (addr >= 0 && addr < MaxStripNum) {
     std::unique_lock<mutex> lk(mtxReq);
-    reqs[addr] = req;
+    if(reqsNextIndex[addr]&0x01){
+      reqs2[addr] = req;
+      reqsNextIndex[addr]=0;
+    }else{
+      reqs[addr] = req;
+      reqsNextIndex[addr]=1;
+    }
   }
   return req;
 }
@@ -350,8 +381,13 @@ void ZigbeeChannel::recvLoop() {
             if (zigAddr >= 0 && zigAddr < MaxStripNum) {
               std::unique_lock<mutex> lk(mtxReq);
               if (reqs[zigAddr] != nullptr) {
-                if ((frm[3] != 0x20) && (frm[3] != 0x21)) {
+                if ((frm[3] != 0x20) && (frm[3] != 0x21) && (reqs[zigAddr]->FuncCode()==frm[3])) {
                   reqs[zigAddr]->Ack((char*)(frm) + 2, frmLen - 2);
+                }
+              }
+              if (reqs2[zigAddr] != nullptr) {
+                if ((frm[3] != 0x20) && (frm[3] != 0x21) &&(reqs2[zigAddr]->FuncCode()==frm[3])) {
+                  reqs2[zigAddr]->Ack((char*)(frm) + 2, frmLen - 2);
                 }
               }
             }

@@ -80,6 +80,9 @@ class ZigbeeChannel : public Channel {
   shared_ptr<Request> reqsZigbeePerm[16];
   static const int MaxStripNum = 256;
   shared_ptr<Request> reqs[MaxStripNum];
+  shared_ptr<Request> reqs2[MaxStripNum];
+
+  int reqsNextIndex[MaxStripNum];
   weak_ptr<Transaction> trans[MaxStripNum];
 
   int workTranIndex = 0;

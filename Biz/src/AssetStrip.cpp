@@ -703,6 +703,7 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
       }
       if (res->OK()) {
           insMod = insMOd ? "L" : "U";
+          insModExpt = insMod;
       }
       return 0;
   } else {

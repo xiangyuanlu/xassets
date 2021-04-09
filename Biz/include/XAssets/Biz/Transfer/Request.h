@@ -30,6 +30,7 @@ class Request {
   ~Request();
 
   int Address();
+  int FuncCode();
   shared_ptr<Response> Wait(int to);
   string Dump();
 
@@ -40,6 +41,7 @@ class Request {
   char *frm;
   int frmLen;
   int address;
+  int funcCode;
   shared_ptr<Response> resp;
 
   std::mutex mtx;

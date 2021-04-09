@@ -18,7 +18,7 @@ string Request::Dump() {
 }
 
 Request::Request(char addr, char cmd, int reg, int num, bool zigbee)
-    : address(addr) {
+    : address(addr),funcCode(cmd) {
   if (zigbee) {
     frm = new char[8 + 2];
     frmLen = 10;
@@ -54,7 +54,7 @@ Request::Request(char addr, char cmd, int reg, int num, bool zigbee)
 }
 
 Request::Request(char addr, char cmd, const char *args, int length, bool zigbee)
-    : address(addr) {
+    : address(addr),funcCode(cmd) {
   if (zigbee) {
     frm = new char[6 + length];
     frmLen = 6 + length;
@@ -88,7 +88,7 @@ Request::Request(char addr, char cmd, const char *args, int length, bool zigbee)
 
 Request::Request(char addr, char cmd, int reg, int num, const char *args,
                  int len, bool zigbee)
-    : address(addr) {
+    : address(addr),funcCode(cmd) {
   if (zigbee) {
     frmLen = 2 + 9 + len;
     frm = new char[frmLen];
@@ -172,6 +172,10 @@ Request::~Request() {
 
 int Request::Address() { return address; }
 
+
+int Request::FuncCode(){
+    return funcCode;
+}
 void Request::Ack(char *frm, int num) {
   std::lock_guard<std::mutex> lk(mtx);
   resp = make_shared<Response>(frm, num);

@@ -14,6 +14,11 @@ using json = nlohmann::json;
 namespace xassets {
 namespace north {
 
+enum IOTState {
+  IOTInitSDK = 0,
+  IOTAutoRegister,
+  IOTLogIn,
+};
 class CCBIOT {
  public:
   static CCBIOT& GetInstance();
@@ -22,7 +27,7 @@ class CCBIOT {
  private:
   bool isRunning = false;
   std::thread threadSDK;
-
+  IOTState state = IOTInitSDK;
   void SDKLoop();
   void ProcessEvent(struct AsyncEvent* event);
 

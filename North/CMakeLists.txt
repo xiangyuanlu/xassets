@@ -14,6 +14,7 @@ target_include_directories(
   PUBLIC 
   "include"
   "../"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/cinatra/include"
   ${PKG_MOSQUITTO_INCLUDE_DIRS}
   )
 

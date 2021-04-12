@@ -20,7 +20,7 @@ class ConfigNorth : public Config {
                    string& sys_id);
   void GetHttp(string& user, string& password);
   void GetSDK(string& ip, int& port);
-
+  string GetSDK(const string& field);
   bool SetMqtt(const string& ip, int port, const string& sys_name);
   bool SetHttp(const string& user, const string& password);
   bool SetSDK(const string& ip, int port);
@@ -31,6 +31,7 @@ class ConfigNorth : public Config {
   string MD5Txt(string txt);
 
   int GetLastSetPro();
+
  private:
   ConfigNorth();
   ~ConfigNorth();

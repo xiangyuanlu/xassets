@@ -114,13 +114,13 @@ void handleUpdate(request &req, response &res) {
             }
         };
 
-        bool fileCheck = true;
         //将升级包解压并将里面的升级脚本覆盖
         string curDir = ConfigGlobal::GetInstance().CurrentDir();
         string upgradeDir = curDir + "upgrade/";
         system(string("rm -rf " + upgradeDir).c_str());
         system(string("mkdir -p " + upgradeDir).c_str());
         system(string("tar -xf " + filePath + " -C " + upgradeDir).c_str());
+        system(("rm -rf " + filePath).c_str());
 
         if (access(string(upgradeDir + "ccbSdk.sh").c_str(), F_OK) == 0) {
             system(string("chmod 777 " + upgradeDir + "ccbSdk.sh").c_str());
@@ -136,15 +136,10 @@ void handleUpdate(request &req, response &res) {
             GetVersion(upgradeDir + "xassets", versionNew);
 
             if (versionNew == "" || versionOld == "" || access(string(upgradeDir + "www").c_str(), F_OK) != 0) {
-                fileCheck = false;
-            }
-
-            if (!fileCheck) {
                 //获取不到版本号，或没有www文件夹，升级失败并删除相关文件
                 rJs["error_code"] = "99";
                 rJs["error_msg"] = "Failed";
                 system(string("rm -rf " + upgradeDir).c_str());
-                system(("rm -rf " + filePath).c_str());
                 res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
                 return;
             }
@@ -154,7 +149,6 @@ void handleUpdate(request &req, response &res) {
             system(string("ln -sf " + curDir + versionNew + "/www " + curDir + "www").c_str());
 
             system(string("rm -rf " + curDir + versionOld).c_str());
-//          RunCmd("rm -rf /xbrother/app/xassets");
         }
 
         //等待超时再重启

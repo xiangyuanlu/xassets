@@ -232,7 +232,7 @@ namespace xassets {
                 content += "iface lo inet loopback\n\nauto bond0\niface bond0 inet static\n";
                 content += "address " + ip + "\n";
                 content += "netmask " + mask + "\n";
-                if (gateway.find(".") != string::npos) {
+                if (gateway.size() >= 7) {
                     content += "gateway " + gateway + "\n";
                 }
                 content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
@@ -299,7 +299,7 @@ namespace xassets {
                     } else {
                         content += "#netmask " + t_maks + "\n";
                     }
-                    if (t_gateway.size() > 0) {
+                    if (t_gateway.size() >= 7) {
                         content += "gateway " + t_gateway + "\n\n";
                     } else {
                         content += "#gateway " + t_gateway + "\n\n";

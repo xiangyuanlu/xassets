@@ -64,12 +64,13 @@ void NorthManager::UpdateNorth(const string& key, int inedx) {
   auto name = std::get<2>(cfgMqtt);
   if (name.empty()) return;
 
-  auto id = std::get<3>(cfgMqtt);
-  if (id.empty()) return;
+  string sn;
+  auto& hw = xassets::util::HwAgent::GetInstance();
+  hw.GetSN(sn);
 
   string newKey = ip + ":" + port;
   if (mpKEMqtt.count(newKey) <= 0) {
-    auto kemqtt = make_shared<KEMQTT>(id, ip, std::stoi(port), name);
+    auto kemqtt = make_shared<KEMQTT>(sn, ip, std::stoi(port), name);
     mpKEMqtt[newKey] = kemqtt;
   }
 }

@@ -1,6 +1,6 @@
 
 #include <XAssets/Config/ConfigNorth.h>
-#include <XAssets/North/CCB/CCBIOT.h>
+//#include <XAssets/North/CCB/CCBIOT.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/HwAgent.h>
 using namespace xassets::config;
@@ -28,12 +28,12 @@ NorthManager::NorthManager() {
       if (sn.empty()) {
         sn = "88888888";
       }
-      auto kemqtt = make_shared<KEMQTT>(sn, ip, std::stoi(port), name);
+      auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
       mpKEMqtt[key] = kemqtt;
     }
   }
 
-  auto& ccbIOT = CCBIOT::GetInstance();
+//  auto& ccbIOT = CCBIOT::GetInstance();
 }
 
 NorthManager::~NorthManager() {}
@@ -70,7 +70,7 @@ void NorthManager::UpdateNorth(const string& key, int inedx) {
 
   string newKey = ip + ":" + port;
   if (mpKEMqtt.count(newKey) <= 0) {
-    auto kemqtt = make_shared<KEMQTT>(sn, ip, std::stoi(port), name);
+    auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
     mpKEMqtt[newKey] = kemqtt;
   }
 }

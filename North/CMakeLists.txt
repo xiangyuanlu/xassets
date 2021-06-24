@@ -31,7 +31,7 @@ target_link_libraries(
   util
   biz
   spdlog
-  iotmqttsdk
+#  iotmqttsdk
   ${PKG_MOSQUITTO_LIBRARIES}
   ${Protobuf_LIBRARIES}
          pthread
@@ -39,7 +39,7 @@ target_link_libraries(
          -lstdc++fs
          -latomic)
 target_sources(${TARGET_NAME} PRIVATE 
-"src/CCB/CCBIOT.cpp"
+#"src/CCB/CCBIOT.cpp"
 "src/XBRO/KEMQTT.cpp"
 "src/NorthManager.cpp"
 "src/Protobuf/XLink.pb.cc"

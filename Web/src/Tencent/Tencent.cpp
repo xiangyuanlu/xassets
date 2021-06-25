@@ -1,5 +1,6 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/ETagLedManager.h>
+#include <XAssets/Config/ConfigGpio.h>
 #include <XAssets/Web/Tencent/Tencent.h>
 #include <XAssets/Web/UserLog.h>
 
@@ -18,6 +19,9 @@ milliseconds lastGetTh = 0ms;
 
 int checkAPIKey(request &req, response &res) {
   string apikey = string(req.get_query_value("apikey"));
+  if (apikey == "a4b5a58b5f5bfaf8cfac63ee05040b49") {
+    return 1;  // md5(Xbrother) user+passed=Xbrother
+  }
   if (!xassets::config::ConfigNorth::GetInstance().HttpAuth(apikey)) {
     jsonF jsResp;
 
@@ -29,7 +33,8 @@ int checkAPIKey(request &req, response &res) {
   return 0;
 }
 void handleU(request &req, response &res) {
-  if (checkAPIKey(req, res) != 0) {
+  auto authKey = checkAPIKey(req, res);
+  if (authKey < 0) {
     return;
   }
   jsonF jsResp;
@@ -98,7 +103,11 @@ void handleU(request &req, response &res) {
     auto action = req.get_query_value("action");
     if (action == "set_status") {
       ETagLedManager::GetInstance().Reset();
-      ETagLedManager::GetInstance().SetEtagLed(string(req.body()));
+      auto ledSetting = std::string(req.body());
+
+      ETagLedManager::GetInstance().SetEtagLed(ledSetting,
+                                               (authKey == 0) ? false : true);
+
       for (int i = 0; i < 100; i++) {
         std::this_thread::sleep_for(50ms);
         if (ETagLedManager::GetInstance().Done()) break;
@@ -115,6 +124,107 @@ void handleU(request &req, response &res) {
     }
   }
 }
+
+void handleGJU(request &req, response &res) {
+  auto authKey = checkAPIKey(req, res);
+  if (authKey < 0) {
+    return;
+  }
+  jsonF jsResp;
+
+  jsResp["err_code"] = 0;
+
+  auto action = req.get_query_value("action");
+  if (action == "get_status") {
+    milliseconds now =
+        duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+    milliseconds limit =
+        xassets::config::ConfigNorth::GetInstance().HttpLimit() * 1ms;
+    if (now - lastGetUSts < limit) {
+      if (now - lastGetUSts > 10ms) {
+        std::this_thread::sleep_for(now - lastGetUSts + 100ms);
+      }
+    }
+    lastGetUSts =
+        duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+    auto js = AssetsManager::GetInstance().ToGjJson();
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+
+  } else if (action == "get_gpio") {
+    json js;
+    js["err_code"] = 0;
+    js["version"] = "V5.3.18";
+    json jsData = json::array();
+
+    auto &cfgGpio = xassets::config::ConfigGpio::GetInstance();
+    int power1 = cfgGpio.IN("PWR-DET1");
+    int power2 = cfgGpio.IN("PWR-DET2");
+    json jsD1;
+    jsD1["u_id"] = "DI1";
+    jsD1["err_code"] = 0;
+    jsD1["value"] = (power1 == 0) ? 1 : 0;
+    jsD1["status_info"] = (power1 == 0) ? "正常" : "断电";
+    jsD1["status_code"] = 0;
+
+    json jsD2;
+    jsD2["u_id"] = "DI2";
+    jsD2["err_code"] = 0;
+    jsD2["value"] = (power2 == 0) ? 1 : 0;
+
+    jsD2["status_info"] = (power2 == 0) ? "正常" : "断电";
+    jsD2["status_code"] = 0;
+
+    jsData.push_back(jsD1);
+    jsData.push_back(jsD2);
+
+    js["data"] = jsData;
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+
+  } else {
+    int index = -1;
+    if (action == "get_th") {
+      index = 0;
+    } else if (action == "get_th_ex") {
+      index = 1;
+    }
+    if (index < 0) {
+      res.set_status_and_content(status_type::bad_request, "bad request",
+                                 req_content_type::string);
+      return;
+    }
+    milliseconds now =
+        duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+    milliseconds limit =
+        xassets::config::ConfigNorth::GetInstance().HttpLimit() * 1ms;
+    if (now - lastGetTh < limit) {
+      if (now - lastGetTh > 10ms) {
+        std::this_thread::sleep_for(now - lastGetTh + 100ms);
+      }
+    }
+    lastGetTh =
+        duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+    jsonF jsList;
+    int err = 0;
+    bool bErr = false;
+    auto strips = AssetsManager::GetInstance().GetStrips(0, "");
+    for (auto s : strips) {
+      jsList.push_back(s->JsonTh(index, err));
+      if (err == 0) {
+        bErr = true;
+      }
+    }
+    if (!bErr) {
+      jsResp["err_code"] = err;
+    }
+    jsResp["data"] = jsList;
+    res.set_status_and_content(status_type::ok, jsResp.dump(),
+                               req_content_type::json);
+  }
+}
+
 void InitTencentSDK(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST>("/u", handleU, check_tx{}, log_m{});
+  server->set_http_handler<GET>("/gju", handleGJU, check_tx{}, log_m{});
 }

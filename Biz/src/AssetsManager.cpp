@@ -111,6 +111,29 @@ shared_ptr<AssetStrip> AssetsManager::GetStrip(const string& idTxt, bool esn) {
   return strip;
 }
 
+json AssetsManager::ToGjJson() {
+  std::unique_lock<mutex> lk(mtxStrip);
+
+  json js;
+  json jsData;
+  bool errorFlag = true;
+  for (auto itm : mapStripID) {
+    json tempJ = itm.second->ToGjJson();
+    if (!tempJ.empty()) {
+      jsData.push_back(tempJ);
+      errorFlag = false;
+    }
+  }
+
+  if (errorFlag) {
+    js["err_code"] = -100;
+    js["data"] = nullptr;
+    return js;
+  }
+
+  js["data"] = jsData;
+  return js;
+}
 json AssetsManager::ToTxJson() {
   std::unique_lock<mutex> lk(mtxStrip);
 
@@ -219,8 +242,8 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     string insMode = "U";
     if (install_mode == 2) insMode = "L";
     // add strip
-    auto strip =
-        make_shared<AssetStrip>(0, addr, 3, "", name, version, insMode, channel);
+    auto strip = make_shared<AssetStrip>(0, addr, 3, "", name, version, insMode,
+                                         channel);
     mapStripID[stripID] = strip;
 
     strip->Collection(true);

@@ -48,6 +48,7 @@ class AssetStrip : public Transaction {
  public:
   json ToJson();
   json ToTXJson();
+  json ToGjJson();
   json JsonDetial();
   jsonF JsonTh(int i, int& err);
 
@@ -85,6 +86,7 @@ class AssetStrip : public Transaction {
   json LedJson();
 
   bool GetStatusComm();
+
  protected:
   int DO() override;
   int DO(std::shared_ptr<Response> resp) override;

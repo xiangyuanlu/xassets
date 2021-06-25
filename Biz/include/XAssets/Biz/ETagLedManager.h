@@ -16,7 +16,8 @@ class ETagLedManager {
  public:
   static ETagLedManager& GetInstance();
 
-  int SetEtagLed(string);
+  int SetEtagLed(string&, bool gjMode = false);
+
   bool Done();
 
   json Result();

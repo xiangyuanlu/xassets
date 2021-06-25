@@ -50,6 +50,7 @@ class AssetsManager {
   int Invalidate(int mod);
 
   json ToTxJson();
+  json ToGjJson();
 
  private:
   mutex mtxChannel;

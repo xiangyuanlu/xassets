@@ -22,7 +22,7 @@ bool ETagLedManager::Done() {
   return true;
 }
 
-int ETagLedManager::SetEtagLed(string args) {
+int ETagLedManager::SetEtagLed(string& args, bool gjMode) {
   json js = json::parse(args);
   if (js.is_null()) {
     return -1;
@@ -48,7 +48,12 @@ int ETagLedManager::SetEtagLed(string args) {
       if (sts.contains("status")) {
         auto ledIdx = sts["index"].get<int>();
         auto ledSts = sts["status"].get<int>();
-        strip->SetLed(ledIdx - 1, ledSts);
+        if (gjMode) {
+          strip->SetLed(ledIdx - 1, ledSts + 4);
+        } else {
+          strip->SetLed(ledIdx - 1, ledSts);
+        }
+
       } else {
         auto ledIdx = sts["index"].get<int>();
         strip->SetLed(ledIdx - 1, -2);

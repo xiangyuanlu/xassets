@@ -1812,7 +1812,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       }
       case QueryInfo: {  // query ,u ,version
 
-        auto resp = zc->Query(addr, ModbusReadBytes, 0x00, 10);
+        auto resp = zc->Query(addr, ModbusReadBytes, 0x00, 17);//将后面的间隔时间、使能开关等读取回来
         if (resp != nullptr && resp->OK()) {
           timeout = 0;
 
@@ -1892,6 +1892,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
             UpdateAsset(tempMod, false);
           }
 
+          realCollec = resp->GetUint16(16);
           SPDLOG_DEBUG(
               "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
               channel->ID(), addr, esn, version, UNum, insMod);

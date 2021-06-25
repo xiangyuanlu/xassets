@@ -232,7 +232,9 @@ namespace xassets {
                 content += "iface lo inet loopback\n\nauto bond0\niface bond0 inet static\n";
                 content += "address " + ip + "\n";
                 content += "netmask " + mask + "\n";
-                content += "gateway " + gateway + "\n";
+                if (gateway.size() >= 7) {
+                    content += "gateway " + gateway + "\n";
+                }
                 content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
 
                 Exec::Run("echo \"" + content + "\" > /etc/network/interfaces_bond");
@@ -297,7 +299,7 @@ namespace xassets {
                     } else {
                         content += "#netmask " + t_maks + "\n";
                     }
-                    if (t_gateway.size() > 0) {
+                    if (t_gateway.size() >= 7) {
                         content += "gateway " + t_gateway + "\n\n";
                     } else {
                         content += "#gateway " + t_gateway + "\n\n";

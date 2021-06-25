@@ -93,62 +93,63 @@ void handleUpdate(request &req, response &res) {
             rename( file.get_file_path().c_str(), filePath.c_str());
         }
 
-        //解压数据
-        if (access("/xbrother/data/upload/upgrade.tgz", F_OK) != 0) {
+        if (access(filePath.c_str(), F_OK) != 0) {
             rJs["error_code"] = "99";
             rJs["error_msg"] = "Failed";
             res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
             return;
         }
 
-        auto RunCmd = [&](string cmd) {
-            system(cmd.c_str());
-        };
-        bool fileCheck = true;
-        string version = "";
-        string path = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
-        //将升级包解压并将里面的升级脚本覆盖
-        system("rm -rf /xbrother/app/upgrade");
-        system("mkdir -p /xbrother/app/upgrade");
-        RunCmd("tar -xf " + path + " -C /xbrother/app/upgrade/");
-        if (access("/xbrother/app/upgrade/xassets", F_OK) == 0) {
-            //运行一次获取版本号，然后将文件夹改为版本名称
-            system("chmod 777 /xbrother/app/upgrade/xassets");
-            version = Exec::Run("/xbrother/app/upgrade/xassets --version");
-            string vStr = "version ";
-            if (version.find(vStr) != string::npos) {
-                int index = version.find(vStr) + vStr.length();
-                int len = version.find('\n') - index;
-                version = version.substr(index, len);
-            } else {
-                fileCheck = false;
+        auto GetVersion = [&](string path, string& version) {
+            if (access(path.c_str(), F_OK) != 0) {
+                return;
             }
-        }
-        if (access("/xbrother/app/upgrade/www", F_OK) != 0) {
-            fileCheck = false;
-        }
+            Exec::Run("chmod 777 " + path);
+            version = Exec::Run(path + " --version");
+            auto index = version.find("V");
+            if (index != string::npos) {
+                version = version.substr(index);
+            } else {
+                version = "";
+            }
+        };
 
-        if (!fileCheck) {
-            //获取不到版本号，或没有www文件夹，升级失败并删除相关文件
-            rJs["error_code"] = "99";
-            rJs["error_msg"] = "Failed";
-            system("rm -rf /xbrother/app/upgrade");
-            system(("rm -rf " + path).c_str());
-            res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
-            return;
-        }
-
+        //将升级包解压并将里面的升级脚本覆盖
         string curDir = ConfigGlobal::GetInstance().CurrentDir();
-        if (access("/xbrother/app/upgrade/config", F_OK) == 0) {
-            system("rm -rf /xbrother/app/config");
-        }
+        string upgradeDir = curDir + "upgrade/";
+        system(string("rm -rf " + upgradeDir).c_str());
+        system(string("mkdir -p " + upgradeDir).c_str());
+        system(string("tar -xf " + filePath + " -C " + upgradeDir).c_str());
+        system(("rm -rf " + filePath).c_str());
 
-        RunCmd("rm -rf /xbrother/app/V2*");
-        RunCmd("rm -rf /xbrother/app/www");
-        RunCmd("rm -rf /xbrother/app/xassets");
-        RunCmd("mv /xbrother/app/upgrade /xbrother/app/" + version);
-        RunCmd("ln -f /xbrother/app/" + version + "/xassets /xbrother/app/xassets");
-        RunCmd("ln -sf /xbrother/app/" + version + "/www /xbrother/app/www");
+        if (access(string(upgradeDir + "ccbSdk.sh").c_str(), F_OK) == 0) {
+            system(string("chmod 777 " + upgradeDir + "ccbSdk.sh").c_str());
+            system(string(upgradeDir + "ccbSdk.sh").c_str());
+            system(string("rm -rf " + upgradeDir).c_str());
+        } else {
+            //获取旧版本号
+            string versionOld = "";
+            GetVersion(curDir + "xassets", versionOld);
+
+            //运行一次获取版本号，然后将文件夹改为版本名称
+            string versionNew = "";
+            GetVersion(upgradeDir + "xassets", versionNew);
+
+            if (versionNew == "" || versionOld == "" || access(string(upgradeDir + "www").c_str(), F_OK) != 0) {
+                //获取不到版本号，或没有www文件夹，升级失败并删除相关文件
+                rJs["error_code"] = "99";
+                rJs["error_msg"] = "Failed";
+                system(string("rm -rf " + upgradeDir).c_str());
+                res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+                return;
+            }
+
+            system(string("mv " + upgradeDir + " " + curDir + versionNew).c_str());
+            system(string("ln -f " + curDir + versionNew + "/xassets " + curDir + "xassets").c_str());
+            system(string("ln -sf " + curDir + versionNew + "/www " + curDir + "www").c_str());
+
+            system(string("rm -rf " + curDir + versionOld).c_str());
+        }
 
         //等待超时再重启
         auto rebootHandler = [&]() {

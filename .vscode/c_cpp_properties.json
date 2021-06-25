@@ -13,8 +13,8 @@
             "defines": [
                 "ASIO_STANDALONE=1"
             ],
-            "compilerPath": "/bin/gcc",
-            "intelliSenseMode": "gcc-x64",
+            "compilerPath": "/usr/local/sdk-xbm/bin/arm-linux-gcc",
+            "intelliSenseMode": "gcc-arm",
             "configurationProvider": "ms-vscode.cmake-tools"
         }
     ],

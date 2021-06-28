@@ -144,11 +144,11 @@ void handleUpdate(request &req, response &res) {
                 return;
             }
 
+            system(string("rm -rf " + curDir + "V2.*").c_str());//先删除旧版本路径，预防同一版本多次升级导致文件路径被删除
+            system(string("rm -rf " + curDir + "www").c_str());//需先删除www，否则软连接创建可能失败
             system(string("mv " + upgradeDir + " " + curDir + versionNew).c_str());
             system(string("ln -f " + curDir + versionNew + "/xassets " + curDir + "xassets").c_str());
             system(string("ln -sf " + curDir + versionNew + "/www " + curDir + "www").c_str());
-
-            system(string("rm -rf " + curDir + versionOld).c_str());
         }
 
         //等待超时再重启

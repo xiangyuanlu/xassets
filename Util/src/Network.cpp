@@ -329,9 +329,9 @@ namespace xassets {
                     Exec::Run(cmd);
 
                     if (cur_gw.compare(t_gw.c_str()) != 0) {
-                        cmd = "/sbin/route add default gw " + t_gw + " dev " + t_name;
-                        Exec::Run(cmd);
                         cmd = "/sbin/route del default gw " + cur_gw;
+                        Exec::Run(cmd);
+                        cmd = "/sbin/route add default gw " + t_gw + " dev " + t_name;
                         Exec::Run(cmd);
                     } else {
                         cmd = "[ x`/sbin/route -n | grep " + t_gw + " | awk '{print $1}'` != x ] || /sbin/route add default gw " + t_gw + " dev " + t_name;

@@ -232,7 +232,9 @@ namespace xassets {
                 content += "iface lo inet loopback\n\nauto bond0\niface bond0 inet static\n";
                 content += "address " + ip + "\n";
                 content += "netmask " + mask + "\n";
-                content += "gateway " + gateway + "\n";
+                if (gateway.size() >= 7) {
+                    content += "gateway " + gateway + "\n";
+                }
                 content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
 
                 Exec::Run("echo \"" + content + "\" > /etc/network/interfaces_bond");
@@ -297,7 +299,7 @@ namespace xassets {
                     } else {
                         content += "#netmask " + t_maks + "\n";
                     }
-                    if (t_gateway.size() > 0) {
+                    if (t_gateway.size() >= 7) {
                         content += "gateway " + t_gateway + "\n\n";
                     } else {
                         content += "#gateway " + t_gateway + "\n\n";
@@ -327,9 +329,9 @@ namespace xassets {
                     Exec::Run(cmd);
 
                     if (cur_gw.compare(t_gw.c_str()) != 0) {
-                        cmd = "/sbin/route add default gw " + t_gw + " dev " + t_name;
-                        Exec::Run(cmd);
                         cmd = "/sbin/route del default gw " + cur_gw;
+                        Exec::Run(cmd);
+                        cmd = "/sbin/route add default gw " + t_gw + " dev " + t_name;
                         Exec::Run(cmd);
                     } else {
                         cmd = "[ x`/sbin/route -n | grep " + t_gw + " | awk '{print $1}'` != x ] || /sbin/route add default gw " + t_gw + " dev " + t_name;

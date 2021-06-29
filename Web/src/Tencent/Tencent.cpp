@@ -188,6 +188,8 @@ void handleGJU(request &req, response &res) {
       index = 0;
     } else if (action == "get_th_ex") {
       index = 1;
+    } else if (action == "get_t_bak") {
+      index = 1;
     }
     if (index < 0) {
       res.set_status_and_content(status_type::bad_request, "bad request",

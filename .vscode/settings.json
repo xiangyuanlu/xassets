@@ -81,5 +81,6 @@
             "--cpp_out=${workspaceRoot}"
         ]
     },
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    "cmake.configureOnOpen": false
 }

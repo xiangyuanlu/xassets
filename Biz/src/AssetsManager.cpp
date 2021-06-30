@@ -132,6 +132,7 @@ json AssetsManager::ToGjJson() {
   }
 
   js["data"] = jsData;
+  js["err_code"] = 0;
   return js;
 }
 json AssetsManager::ToTxJson() {
@@ -155,6 +156,7 @@ json AssetsManager::ToTxJson() {
   }
 
   js["data"] = jsData;
+  js["err_code"] = 0;
   return js;
 }
 vector<shared_ptr<AssetStrip>> AssetsManager::GetStrips() {

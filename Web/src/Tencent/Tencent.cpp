@@ -84,7 +84,7 @@ void handleU(request &req, response &res) {
       }
       lastGetTh =
           duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-      jsonF jsList;
+      jsonF jsList = jsonF::array();
       int err = 0;
       bool bErr = false;
       auto strips = AssetsManager::GetInstance().GetStrips(0, "");
@@ -94,12 +94,18 @@ void handleU(request &req, response &res) {
           bErr = true;
         }
       }
+
+      jsonF js;
       if (!bErr) {
-        jsResp["err_code"] = err;
+        js["err_code"] = err;
+      } else {
+        js["err_code"] = 0;
       }
-      jsResp["data"] = jsList;
-      res.set_status_and_content(status_type::ok, jsResp.dump(),
+      js["data"] = jsList;
+      res.set_status_and_content(status_type::ok, js.dump(),
                                  req_content_type::json);
+
+      return;
     }
   } else if (req.get_method() == method_name(POST)) {
     auto action = req.get_query_value("action");
@@ -209,7 +215,7 @@ void handleGJU(request &req, response &res) {
     }
     lastGetTh =
         duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-    jsonF jsList;
+    jsonF jsList = jsonF::array();
     int err = 0;
     bool bErr = false;
     auto strips = AssetsManager::GetInstance().GetStrips(0, "");
@@ -219,11 +225,14 @@ void handleGJU(request &req, response &res) {
         bErr = true;
       }
     }
+    jsonF js;
     if (!bErr) {
-      jsResp["err_code"] = err;
+      js["err_code"] = err;
+    } else {
+      js["err_code"] = 0;
     }
-    jsResp["data"] = jsList;
-    res.set_status_and_content(status_type::ok, jsResp.dump(),
+    js["data"] = jsList;
+    res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
   }
 }

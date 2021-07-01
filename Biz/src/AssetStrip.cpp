@@ -1074,7 +1074,7 @@ int AssetStrip::SetLed(int index, int state) {
       ledSet[index] = -100;
     } else {
       if (index < UNum) {
-        if (state >= 4 || state < 0) {
+        if (state > 12 || state < 0) {
           ledSet[index] = -112;  // invalid value
         } else {
           ledSet[index] = state + 1;
@@ -1330,10 +1330,22 @@ int AssetStrip::DO() {
       args[2] = 0;
       args[3] = uLen;
       args[4] = uLen * 2;
-      pc->Set(addr, 0x10, args, 5 + uLen * 2);
-      ledSetFlag = true;
-      for (int i = 0; i < uLen; i++) {
-        ledSet[i + uStart] = 0;
+      auto ledResp = pc->Set(addr, 0x10, args, 5 + uLen * 2);
+      if (ledResp != nullptr && ledResp->OK()) {
+        for (int i = 0; i < uLen; i++) {
+          auto tag = etags[i + uStart];
+          if (tag != nullptr) {
+            tag->Update(valMap[ledSet[i + uStart]]);
+          }
+          ledSet[i + uStart] = 0;
+        }
+      } else {
+        for (int i = 0; i < uLen; i++) {
+          ledSet[i + uStart] = -5;
+        }
+      }
+      if (version.find("4.6") != 0) {
+        ledSetFlag = true;
       }
     }
 
@@ -1812,7 +1824,8 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       }
       case QueryInfo: {  // query ,u ,version
 
-        auto resp = zc->Query(addr, ModbusReadBytes, 0x00, 17);//将后面的间隔时间、使能开关等读取回来
+        auto resp = zc->Query(addr, ModbusReadBytes, 0x00,
+                              17);  //将后面的间隔时间、使能开关等读取回来
         if (resp != nullptr && resp->OK()) {
           timeout = 0;
 

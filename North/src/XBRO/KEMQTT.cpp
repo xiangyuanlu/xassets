@@ -1,7 +1,7 @@
 #include <North/src/Protobuf/XLink.pb.h>
 #include <XAssets/Biz/AssetsManager.h>
-#include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
+#include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
 #include <XAssets/Util/Network.h>
@@ -38,7 +38,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   username_pw_set("register", password.c_str());
   loop_start();
 
-  connect_async(host.c_str(), port, 60);
+  connect_async(host.c_str(), port, 10);
 
   tHandle = 0;
 }
@@ -53,7 +53,7 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
-  auto sendTeles = [&] (std::vector<shared_ptr<Telemetry>> &teles, bool isDel) {
+  auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles, bool isDel) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
@@ -109,7 +109,7 @@ void KEMQTT::MetricPublish() {
       sendAllTele = false;
 
       xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
-      xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
+      xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
     }
     auto teles = mq->GetTelemetry();
     sendTeles(teles, false);
@@ -163,7 +163,7 @@ void KEMQTT::on_connect(int rc) {
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", host, port, regOK);
     if (!regOK) {
       subscribe(&midReg, topicReg.c_str(), 1);
-      auto CheckSub = [&] () {
+      auto CheckSub = [&]() {
         int iCount = 10;
         while (iCount > 0) {
           std::this_thread::sleep_for(2000ms);

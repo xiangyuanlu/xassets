@@ -51,6 +51,9 @@ int ETagLedManager::SetEtagLed(string& args, bool gjMode) {
         if (gjMode) {
           strip->SetLed(ledIdx - 1, ledSts + 4);
         } else {
+          if (ledSts >= 4) {
+            ledSts = -1;
+          }
           strip->SetLed(ledIdx - 1, ledSts);
         }
 
@@ -85,8 +88,8 @@ json ETagLedManager::Result() {
   for (auto strip : mpStrip) {
     if (strip.second != nullptr) {
       auto ledR = strip.second->LedResult();
+      jsData.push_back(strip.second->LedJson());
       if (ledR != 0) {
-        jsData.push_back(strip.second->LedJson());
         eCode = -5;
       }
     }

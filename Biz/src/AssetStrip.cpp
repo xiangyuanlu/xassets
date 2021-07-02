@@ -1098,7 +1098,7 @@ int AssetStrip::ResetLed() {
 bool AssetStrip::LedDone() {
   if (ledSet[63] == 0) return true;
   for (int i = 0; i < UNum; i++) {
-    if (ledSet[i] > 0) {
+    if (ledSet[i] > 0 && ledSet[i] < 100) {
       return false;
     }
   }
@@ -1108,7 +1108,7 @@ bool AssetStrip::LedDone() {
 
 int AssetStrip::LedResult() {
   for (int i = 0; i < 63; i++) {
-    if (ledSet[i] != 0) {
+    if ((ledSet[i] != 0) && (ledSet[i] != 0x7f)) {
       return ledSet[i];
     }
   }
@@ -1124,7 +1124,8 @@ json AssetStrip::LedJson() {
     if (ledSet[i] != 0) {
       json utag;
       utag["index"] = i + 1;
-      utag["err_code"] = ledSet[i] > 0 ? -5 : ledSet[i];
+      utag["err_code"] =
+          (ledSet[i] == 0x7f) ? 0 : (ledSet[i] > 0 ? -5 : ledSet[i]);
       uSts.push_back(utag);
     }
   }
@@ -1310,8 +1311,12 @@ int AssetStrip::DO() {
     };
     int uLen = 0;
     int uStart = 0;
+    int8_t ledSetLocal[64];
+    for (int i = 0; i < 64; i++) {
+      ledSetLocal[i] = ledSet[i];
+    }
     for (int i = 0; i < UNum; i++) {
-      if (ledSet[i] <= 0 || ledSet[i] > 13) {
+      if (ledSetLocal[i] <= 0 || ledSetLocal[i] > 13) {
         if (uLen > 0) break;
       } else {
         if (uLen == 0) {
@@ -1320,7 +1325,7 @@ int AssetStrip::DO() {
           args[0] = (regStart >> 8) & 0xff;
           args[1] = regStart & 0xff;
         }
-        int ledState = valMap[ledSet[i]];
+        int ledState = valMap[ledSetLocal[i]];
         args[5 + uLen * 2] = (ledState >> 8) & 0xff;
         args[6 + uLen * 2] = (ledState)&0xff;
         uLen++;
@@ -1335,13 +1340,15 @@ int AssetStrip::DO() {
         for (int i = 0; i < uLen; i++) {
           auto tag = etags[i + uStart];
           if (tag != nullptr) {
-            tag->Update(valMap[ledSet[i + uStart]]);
+            tag->Update(valMap[ledSetLocal[i + uStart]]);
           }
-          ledSet[i + uStart] = 0;
+          ledSet[i + uStart] = 0x7f;
+          ledSetLocal[i + uStart] = 0;
         }
       } else {
         for (int i = 0; i < uLen; i++) {
           ledSet[i + uStart] = -5;
+          ledSetLocal[i + uStart] = -5;
         }
       }
       if (version.find("4.6") != 0) {

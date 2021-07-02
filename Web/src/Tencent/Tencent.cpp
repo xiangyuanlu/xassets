@@ -127,7 +127,7 @@ void handleU(request &req, response &res) {
       ETagLedManager::GetInstance().Reset();
 
     } else {
-      res.set_status_and_content(status_type::ok, jsResp.dump(),
+      res.set_status_and_content(status_type::bad_request, jsResp.dump(),
                                  req_content_type::json);
     }
   }

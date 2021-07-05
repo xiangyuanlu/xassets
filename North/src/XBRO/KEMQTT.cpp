@@ -5,13 +5,32 @@
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
 #include <XAssets/Util/Network.h>
+#include <XAssets/Util/UtilString.h>
 #include <spdlog/spdlog.h>
+
 namespace xassets {
 
 namespace north {
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name)
-    : mosqpp::mosquittopp(cid.c_str()), host(h), port(p), name(name) {
+    : mosqpp::mosquittopp(cid.c_str()), port(p), name(name) {
+  xassets::util::UtilString utilStr;
+
+  auto hts = utilStr.splitString(h, ",");
+
+  if (hts.size() <= 1) {
+    hts = utilStr.splitString(h, ";");
+    if (hts.size() <= 1) {
+      hts = utilStr.splitString(h, ":");
+    }
+  }
+
+  for (auto&& ip : hts) {
+    if (!ip.empty()) {
+      hosts.push_back(ip);
+    }
+  }
+
   sendAllTele = true;
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
@@ -38,7 +57,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   username_pw_set("register", password.c_str());
   loop_start();
 
-  connect_async(host.c_str(), port, 10);
+  connect_async(hosts[hostIndex].c_str(), port, 10);
 
   tHandle = 0;
 }
@@ -160,7 +179,8 @@ void KEMQTT::MetricPublish() {
 
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
-    SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", host, port, regOK);
+    SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", hosts[hostIndex], port,
+                regOK);
     if (!regOK) {
       subscribe(&midReg, topicReg.c_str(), 1);
       auto CheckSub = [&]() {
@@ -193,7 +213,8 @@ void KEMQTT::on_connect(int rc) {
       }
     }
   } else {
-    SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", host, port, rc);
+    SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", hosts[hostIndex],
+                 port, rc);
     if (rc == 4) {  // usr password wrong
       regOK = false;
       username_pw_set("register", password.c_str());
@@ -201,7 +222,16 @@ void KEMQTT::on_connect(int rc) {
   }
 }
 void KEMQTT::on_disconnect(int rc) {
-  SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", host, port, rc);
+  SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
+               rc);
+  if (hosts.size() > 1) {
+    std::this_thread::sleep_for(1s);
+    hostIndex++;
+    if (hostIndex >= hosts.size()) {
+      hostIndex = 0;
+    }
+    connect_async(hosts[hostIndex].c_str(), port, 10);
+  }
 }
 void KEMQTT::on_publish(int mid) {
   // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "

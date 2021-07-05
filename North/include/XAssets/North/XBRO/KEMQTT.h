@@ -7,6 +7,8 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <vector>
+
 using namespace std;
 using namespace xassets::biz;
 namespace xassets {
@@ -15,7 +17,10 @@ namespace north {
 class KEMQTT : public mosqpp::mosquittopp {
  private:
   /* data */
-  string host;
+
+  // support multi IP in a north
+  int hostIndex = 0;  //
+  std::vector<std::string> hosts;
   int port;
   string name;
   string SN;

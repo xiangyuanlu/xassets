@@ -31,6 +31,9 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
       hosts.push_back(ip);
     }
   }
+  if (hts.size() == 0) {
+    hosts.push_back(h);
+  }
 
   sendAllTele = true;
   SN = cid;

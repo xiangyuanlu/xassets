@@ -14,6 +14,7 @@ namespace north {
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name)
     : mosqpp::mosquittopp(cid.c_str()), port(p), name(name) {
+  trdMonitor = std::thread(&KEMQTT::Monitor, this);
   xassets::util::UtilString utilStr;
 
   auto hts = utilStr.splitString(h, ",");
@@ -63,6 +64,8 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
 }
 
 KEMQTT::~KEMQTT() {
+  running = false;
+  trdMonitor.join();
   if (tHandle != 0) {
     pthread_cancel(tHandle);
   }
@@ -70,6 +73,33 @@ KEMQTT::~KEMQTT() {
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
 }
 
+void KEMQTT::Monitor() {
+  int errNum = 0;
+  while (running) {
+    std::this_thread::sleep_for(500ms);
+    if (regOK) {
+      errNum = 0;
+    } else {
+      errNum++;
+    }
+    if (errNum > 2 * 15) {  // 15 seconds
+
+      if (hostIndex >= (hosts.size() - 1)) {
+        hostIndex = 0;
+      } else {
+        hostIndex++;
+      }
+
+      SPDLOG_ERROR("mqtt reinitialise");
+      reinitialise(SN.c_str(), true);
+      username_pw_set("register", password.c_str());
+      loop_start();
+
+      connect_async(hosts[hostIndex].c_str(), port, 10);
+      errNum = 0;
+    }
+  }
+}
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
   auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles, bool isDel) {
@@ -183,20 +213,6 @@ void KEMQTT::on_connect(int rc) {
                 regOK);
     if (!regOK) {
       subscribe(&midReg, topicReg.c_str(), 1);
-      auto CheckSub = [&]() {
-        int iCount = 10;
-        while (iCount > 0) {
-          std::this_thread::sleep_for(2000ms);
-          iCount--;
-          if (!regOK) {
-            subscribe(&midReg, topicReg.c_str(), 1);
-          } else {
-            break;
-          }
-        }
-      };
-      thread subThread(CheckSub);
-      subThread.detach();
     } else {
       subscribe(&midSetMetric, (topicSetMetric + "#").c_str(), 0);
       int ts;
@@ -224,14 +240,6 @@ void KEMQTT::on_connect(int rc) {
 void KEMQTT::on_disconnect(int rc) {
   SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
                rc);
-  if (hosts.size() > 1) {
-    std::this_thread::sleep_for(1s);
-    hostIndex++;
-    if (hostIndex >= hosts.size()) {
-      hostIndex = 0;
-    }
-    connect_async(hosts[hostIndex].c_str(), port, 10);
-  }
 }
 void KEMQTT::on_publish(int mid) {
   // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "

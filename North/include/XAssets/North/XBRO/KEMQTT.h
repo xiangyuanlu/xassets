@@ -18,6 +18,8 @@ class KEMQTT : public mosqpp::mosquittopp {
  private:
   /* data */
 
+  bool running = true;
+  std::thread trdMonitor;
   // support multi IP in a north
   int hostIndex = 0;  //
   std::vector<std::string> hosts;
@@ -46,6 +48,8 @@ class KEMQTT : public mosqpp::mosquittopp {
 
  private:
   void MetricPublish();
+
+  void Monitor();
 
  protected:
   void on_connect(int rc) override;

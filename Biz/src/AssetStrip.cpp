@@ -420,6 +420,7 @@ json AssetStrip::ToJson() {
   j["esn"] = esn;
   j["rid"] = rid;
   j["name"] = name;
+  j["name_prefix"] = name.substr(0, name.find(to_string(addr)));
   j["retry"] = tryCnt;
   j["protocol_v"] = version == "" ? "??" : "V" + version;
   j["primary_port"] = std::get<0>(portInfo);

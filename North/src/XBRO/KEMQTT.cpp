@@ -98,6 +98,7 @@ void KEMQTT::Monitor() {
       username_pw_set("register", password.c_str());
       loop_start();
 
+      regOK = false;
       connect_async(hosts[hostIndex].c_str(), port, 10);
       errNum = 0;
     }

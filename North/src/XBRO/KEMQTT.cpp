@@ -80,7 +80,7 @@ void KEMQTT::Monitor() {
   int errNum = 0;
   while (running) {
     std::this_thread::sleep_for(500ms);
-    if (regOK) {
+    if (connectStatus) {
       errNum = 0;
     } else {
       errNum++;
@@ -212,6 +212,7 @@ void KEMQTT::MetricPublish() {
 
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
+    connectStatus = true;
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", hosts[hostIndex], port,
                 regOK);
     if (!regOK) {
@@ -234,6 +235,7 @@ void KEMQTT::on_connect(int rc) {
   } else {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", hosts[hostIndex],
                  port, rc);
+    connectStatus = false;
     if (rc == 4) {  // usr password wrong
       regOK = false;
       username_pw_set("register", password.c_str());

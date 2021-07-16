@@ -40,6 +40,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   string topSetMetricResp;
   string password;
   bool regOK = false;
+  bool connectStatus = false;
   string token;
 
   char buffer[512 * 1024];

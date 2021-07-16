@@ -246,6 +246,7 @@ void KEMQTT::on_connect(int rc) {
 void KEMQTT::on_disconnect(int rc) {
   SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
                rc);
+    connectStatus = false;
 }
 void KEMQTT::on_publish(int mid) {
   // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "

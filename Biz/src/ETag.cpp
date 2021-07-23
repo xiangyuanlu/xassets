@@ -336,6 +336,7 @@ int ETag::Invalidate(int mod) {
       prevTime[i] = 0;
     }
   }
+  return 0;
 }
 
 void ETag::Update(std::string esnTxt) {

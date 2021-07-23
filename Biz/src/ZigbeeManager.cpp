@@ -219,6 +219,7 @@ int ZigbeeManager::SaveNode(std::shared_ptr<ZigbeeNode> node) {
       nodes[id] = node;
     }
   }
+  return 0;
 }
 json ZigbeeManager::SearchResult(const std::string& port) {
   if (port == "COM9") {

@@ -104,6 +104,7 @@ int Telemetry::Invalidate() {
     m->id = tid;
     MetricManager::GetInstance().AddMetric(m);
   }
+  return 0;
 }
 
 int Telemetry::Write(std::string args) {

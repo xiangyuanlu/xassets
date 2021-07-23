@@ -778,6 +778,7 @@ int AssetStrip::ReadLedTac() {
     ss << std::setw(2) << static_cast<unsigned>((unsigned char)temp[i]);
   }
   led_tac = ss.str();
+  return 0;
 }
 
 int AssetStrip::SetLedTac(const string& info) {
@@ -1094,6 +1095,7 @@ int AssetStrip::ResetLed() {
   for (int i = 0; i < 63; i++) {
     ledSet[i] = 0;
   }
+  return 0;
 }
 
 bool AssetStrip::LedDone() {
@@ -1152,6 +1154,7 @@ int AssetStrip::Invalidate(int mod) {
       }
     }
   }
+  return 0;
 }
 
 string AssetStrip::EnvTxt(int val) {

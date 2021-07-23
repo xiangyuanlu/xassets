@@ -227,7 +227,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     SPDLOG_DEBUG("add new strip {0}", stripID);
     std::unique_lock<mutex> slk(mtxStrip);
     if (mapStripID.count(stripID) > 0) {
-      return 0;
+      return -1;
     }
 
     auto req = channel->QueryAsync(addr, 3, 4, 1);  // query version

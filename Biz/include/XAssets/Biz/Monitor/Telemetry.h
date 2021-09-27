@@ -23,9 +23,11 @@ class Telemetry {
   string ID();
   string PID();
   string Attribute();
+  int IsDel();
 
   int Write(std::string args);
   void SetName(string tName);
+  void SetDel();
  private:
   std::string tid;
   std::string id;
@@ -37,6 +39,7 @@ class Telemetry {
   std::string unit;
   std::function<std::shared_ptr<Metric>()> getter;
   std::function<int(std::string)> setter;
+  int isDel;
 };
 
 }  // namespace biz

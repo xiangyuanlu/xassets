@@ -106,7 +106,7 @@ void KEMQTT::Monitor() {
 }
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
-  auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles, bool isDel) {
+  auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
@@ -116,7 +116,7 @@ void KEMQTT::MetricPublish() {
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
-        if (isDel) {
+        if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);
         } else {
@@ -165,10 +165,7 @@ void KEMQTT::MetricPublish() {
       xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
     }
     auto teles = mq->GetTelemetry();
-    sendTeles(teles, false);
-
-    auto delTeles = mq->GetDelTelemetry();
-    sendTeles(delTeles, true);
+    sendTeles(teles);
 
     auto metrics = mq->GetMetrics();
     if (regOK == false) {

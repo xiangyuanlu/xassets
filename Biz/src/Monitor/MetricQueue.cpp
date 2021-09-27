@@ -31,13 +31,13 @@ int MetricQueue::AddTelemetry(shared_ptr<Telemetry> t) {
 }
 
 int MetricQueue::DelTelemetry(shared_ptr<Telemetry> t) {
-    std::unique_lock<mutex> lk(mtxDelTelemetry);
-    if (lstDelTelemetry.size() > 1024) {
-        lstDelTelemetry.pop_front();
+    std::unique_lock<mutex> lk(mtxTelemetry);
+    if (lstTelemetry.size() > 102400) {
+        lstTelemetry.pop_front();
     }
-    lstDelTelemetry.push_back(t);
+    t->SetDel();
+    lstTelemetry.push_back(t);
 
-//    cvDelTelemetry.notify_all();
     return 0;
 }
 
@@ -68,21 +68,6 @@ vector<shared_ptr<Telemetry>> MetricQueue::GetTelemetry() {
   }
 
   return tele;
-}
-
-vector<shared_ptr<Telemetry>> MetricQueue::GetDelTelemetry() {
-    std::unique_lock<mutex> lk(mtxDelTelemetry);
-//    cvDelTelemetry.wait_for(lk, 200ms,
-//                         [this] { return lstDelTelemetry.empty() == false; });
-
-    std::vector<shared_ptr<Telemetry>> tele;
-
-    while (lstDelTelemetry.empty() == false) {
-        tele.push_back(lstDelTelemetry.front());
-        lstDelTelemetry.pop_front();
-    }
-
-    return tele;
 }
 
 }  // namespace biz

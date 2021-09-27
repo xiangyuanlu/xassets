@@ -156,7 +156,7 @@ void KEMQTT::MetricPublish() {
               nullptr, 0);
 
       auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
-      sendTeles(teleAll, false);
+      sendTeles(teleAll);
 
       publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
       sendAllTele = false;

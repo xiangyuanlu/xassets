@@ -174,6 +174,7 @@ void KEMQTT::MetricPublish() {
   for (;;) {
     std::this_thread::sleep_for(5ms);
     if (sendAllTele) {
+      sendAllTele = false;
 #ifdef MQTT_BREAKCACHE
       if (isSendAllTele) {
         ReadResourceSendNorth();
@@ -187,7 +188,6 @@ void KEMQTT::MetricPublish() {
         sendTeles(teleAll);
 
         publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
-        sendAllTele = false;
         isSendAllTele = true;
         xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
         xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value

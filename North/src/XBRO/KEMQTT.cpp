@@ -139,13 +139,14 @@ void KEMQTT::MetricPublish() {
 #ifdef MQTT_BREAKCACHE
             if (connectStatus && regOK) {
 #endif
-              publish(NULL, topicResource.c_str(), size, buffer, 1);
+              int rc = publish(NULL, topicResource.c_str(), size, buffer, 1);
+              SPDLOG_DEBUG("mqtt publish rc:{0} message :{1} bytes", rc, size);
 #ifdef MQTT_BREAKCACHE
             } else {
               WriteResourceToFile(buffer, size);
             }
 #endif
-            SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+
           }
           rb.clear_resources();
           num = 0;
@@ -159,15 +160,15 @@ void KEMQTT::MetricPublish() {
 #ifdef MQTT_BREAKCACHE
         if (connectStatus && regOK) {
 #endif
-          publish(NULL, topicResource.c_str(), size, buffer, 1);
+          int rc = publish(NULL, topicResource.c_str(), size, buffer, 1);
+          SPDLOG_DEBUG("mqtt publish rc:{0} message :{1} bytes", rc, size);
 #ifdef MQTT_BREAKCACHE
         } else {
           WriteResourceToFile(buffer, size);
         }
 #endif
-        SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
       }
-      SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
+      SPDLOG_DEBUG("mqtt publish tele count:{0}", teleCount);
     }
   };
 
@@ -191,7 +192,7 @@ void KEMQTT::MetricPublish() {
         isSendAllTele = true;
         xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
         xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
-        SPDLOG_ERROR("send all tele, tele num:{0}", teleCount);
+        SPDLOG_DEBUG("send all tele, tele num:{0}", teleCount);
 #ifdef MQTT_BREAKCACHE
         string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
         unlink(filePath.c_str());
@@ -348,7 +349,7 @@ void KEMQTT::WriteResourceToFile(char *buf, int len) {
 
   int tmpHandle = open(filePath.c_str(), flags, modes);
   if (tmpHandle < 0) {
-    SPDLOG_ERROR("Open file:{0} error", filePath.c_str());
+    SPDLOG_INFO("Open file:{0} error", filePath.c_str());
     return;
   }
 
@@ -366,7 +367,7 @@ void KEMQTT::WriteResourceToFile(char *buf, int len) {
   struct stat statbuf;
   if (tmpHandle >= 0 && fstat(tmpHandle, &statbuf) >= 0)
   {
-    SPDLOG_ERROR("File write data success, size{0}", statbuf.st_size);
+    SPDLOG_INFO("File write data success, size{0}", statbuf.st_size);
   }
   close(tmpHandle);
 }
@@ -409,6 +410,7 @@ void KEMQTT::ReadResourceSendNorth() {
       file_offset += sizeof(int);
       publish(NULL, topicResource.c_str(), dataLen, pFileBase + file_offset, 1);
       file_offset += dataLen;
+      this_thread::sleep_for(100ms);
     }
   } else {
     SPDLOG_ERROR("File read data error");
@@ -417,7 +419,7 @@ void KEMQTT::ReadResourceSendNorth() {
 
   close(tmpHandle);
   unlink(filePath.c_str());
-  SPDLOG_ERROR("File read data success, size{0}", fileSize);
+  SPDLOG_INFO("File read data success, size{0}", fileSize);
 }
 
 }  // namespace north

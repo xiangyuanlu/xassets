@@ -36,6 +36,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   }
 
   sendAllTele = true;
+  isSendAllTele = false;
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
@@ -74,6 +75,12 @@ KEMQTT::~KEMQTT() {
   }
   loop_stop(true);        // Kill the thread
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
+
+#ifdef MQTT_BREAKCACHE
+  string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+  unlink(filePath.c_str());
+#endif
+
 }
 
 void KEMQTT::Monitor() {
@@ -129,7 +136,15 @@ void KEMQTT::MetricPublish() {
             SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
           } else {
             rb.SerializeToArray(buffer, size);
-            publish(NULL, topicResource.c_str(), size, buffer, 1);
+#ifdef MQTT_BREAKCACHE
+            if (connectStatus && regOK) {
+#endif
+              publish(NULL, topicResource.c_str(), size, buffer, 1);
+#ifdef MQTT_BREAKCACHE
+            } else {
+              WriteResourceToFile(buffer, size);
+            }
+#endif
             SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
           }
           rb.clear_resources();
@@ -141,7 +156,15 @@ void KEMQTT::MetricPublish() {
         SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
       } else {
         rb.SerializeToArray(buffer, size);
-        publish(NULL, topicResource.c_str(), size, buffer, 1);
+#ifdef MQTT_BREAKCACHE
+        if (connectStatus && regOK) {
+#endif
+          publish(NULL, topicResource.c_str(), size, buffer, 1);
+#ifdef MQTT_BREAKCACHE
+        } else {
+          WriteResourceToFile(buffer, size);
+        }
+#endif
         SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
       }
       SPDLOG_INFO("mqtt publish tele count:{0}", teleCount);
@@ -151,18 +174,29 @@ void KEMQTT::MetricPublish() {
   for (;;) {
     std::this_thread::sleep_for(5ms);
     if (sendAllTele) {
-      teleCount = 0;
-      publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
-              nullptr, 0);
+#ifdef MQTT_BREAKCACHE
+      if (isSendAllTele) {
+#endif
+        ReadResourceSendNorth();
+#ifdef MQTT_BREAKCACHE
+      } else {
+        teleCount = 0;
+        publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
+                nullptr, 0);
 
-      auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
-      sendTeles(teleAll);
+        auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
+        sendTeles(teleAll);
 
-      publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
-      sendAllTele = false;
+        publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
+        sendAllTele = false;
+        isSendAllTele = true;
+        xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
+        xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
 
-      xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
-      xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
+        string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+        unlink(filePath.c_str());
+      }
+#endif
     }
     auto teles = mq->GetTelemetry();
     sendTeles(teles);
@@ -292,8 +326,92 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     topGetResource += "/OK";
     publish(NULL, topGetResource.c_str(), 0, NULL, 0);
     SPDLOG_INFO("onmessage topic:{0}", topGetResource);
+    isSendAllTele = false;
     sendAllTele = true;
   }
 }
+
+void KEMQTT::WriteResourceToFile(char *buf, int len) {
+  if (access("/xbrother/data/mqttCache/", F_OK) != 0) {
+      system("mkdir -p /xbrother/data/mqttCache/");
+  }
+
+  int flags = O_LARGEFILE | O_NOATIME | O_RDWR;
+  mode_t modes = 0;
+  string filePath = "/xbrother/data/mqttCache/"  + hosts[hostIndex] + ":" + to_string(port);
+  if (access(filePath.c_str(), F_OK) != 0) {
+    flags |= O_CREAT;
+    modes = S_IRUSR | S_IWUSR;
+  } else {
+    flags |= O_APPEND;
+  }
+
+  int tmpHandle = open(filePath.c_str(), flags, modes);
+  if (tmpHandle < 0) {
+    SPDLOG_ERROR("Open file:{0} error", filePath.c_str());
+    return;
+  }
+
+  size_t needWrite = len + sizeof(int);
+  char* tempBuff = new char[needWrite + 1];
+  memset(tempBuff, 0, needWrite + 1);
+  memcpy(tempBuff, &len, sizeof(int));
+  memcpy(tempBuff + sizeof(int), buf, len);
+  int ret = write(tmpHandle, tempBuff, needWrite);
+  if (ret != needWrite) {
+    SPDLOG_ERROR("Write data error, ret:{0} != len:{1}", ret, len);
+  }
+  delete tempBuff;
+  close(tmpHandle);
+}
+
+void KEMQTT::ReadResourceSendNorth() {
+    string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+    if (access(filePath.c_str(), F_OK) != 0) {
+        return;
+    }
+
+    int flags = O_LARGEFILE | O_NOATIME | O_RDONLY;
+    mode_t modes = 0;
+
+    int tmpHandle = open(filePath.c_str(), flags, modes);
+    if (tmpHandle < 0) {
+        SPDLOG_ERROR("Open file:{0} error", filePath.c_str());
+        unlink(filePath.c_str());
+        return;
+    }
+
+    int fileSize = 0;
+    struct stat statbuf;
+    if (fstat(tmpHandle, &statbuf) >= 0) {
+        fileSize = statbuf.st_size;
+    }
+    if (fileSize < sizeof(int) || fileSize > 2*1024*1024) {
+        SPDLOG_ERROR("File size:{0} error", fileSize);
+        close(tmpHandle);
+        unlink(filePath.c_str());
+        return;
+    }
+
+    char *pFileBase = new char[fileSize];
+    ssize_t ret = read(tmpHandle, pFileBase, fileSize);
+    if (ret == fileSize) {
+        int file_offset = 0;
+        while (file_offset < fileSize) {
+            int dataLen = 0;
+            memcpy(&dataLen, pFileBase + file_offset, sizeof(int));
+            file_offset += sizeof(int);
+            publish(NULL, topicResource.c_str(), dataLen, pFileBase + file_offset, 1);
+            file_offset += dataLen;
+        }
+    } else {
+        SPDLOG_ERROR("File read data error");
+    }
+    delete pFileBase;
+
+    close(tmpHandle);
+    unlink(filePath.c_str());
+}
+
 }  // namespace north
 }  // namespace xassets

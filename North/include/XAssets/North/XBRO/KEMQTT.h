@@ -46,6 +46,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   char buffer[512 * 1024];
 
   bool sendAllTele;
+  bool isSendAllTele;//has tele been sent
 
  private:
   void MetricPublish();
@@ -60,6 +61,8 @@ class KEMQTT : public mosqpp::mosquittopp {
                     const int* /*granted_qos*/) override;
   void on_message(const struct mosquitto_message* /*message*/) override;
 
+  void WriteResourceToFile(char* buf, int len);
+  void ReadResourceSendNorth();
  public:
   KEMQTT(string cid, string host, int port, string name);
   ~KEMQTT();

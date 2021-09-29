@@ -176,10 +176,9 @@ void KEMQTT::MetricPublish() {
     if (sendAllTele) {
 #ifdef MQTT_BREAKCACHE
       if (isSendAllTele) {
-#endif
         ReadResourceSendNorth();
-#ifdef MQTT_BREAKCACHE
       } else {
+#endif
         teleCount = 0;
         publish(NULL, (topicResource + "/Xdr-Resource-Full-Dose").c_str(), 0,
                 nullptr, 0);
@@ -192,7 +191,8 @@ void KEMQTT::MetricPublish() {
         isSendAllTele = true;
         xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
         xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
-
+        SPDLOG_ERROR("send all tele, tele num:{0}", teleCount);
+#ifdef MQTT_BREAKCACHE
         string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
         unlink(filePath.c_str());
       }
@@ -362,55 +362,62 @@ void KEMQTT::WriteResourceToFile(char *buf, int len) {
     SPDLOG_ERROR("Write data error, ret:{0} != len:{1}", ret, len);
   }
   delete tempBuff;
+
+  struct stat statbuf;
+  if (tmpHandle >= 0 && fstat(tmpHandle, &statbuf) >= 0)
+  {
+    SPDLOG_ERROR("File write data success, size{0}", statbuf.st_size);
+  }
   close(tmpHandle);
 }
 
 void KEMQTT::ReadResourceSendNorth() {
-    string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
-    if (access(filePath.c_str(), F_OK) != 0) {
-        return;
-    }
+  string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+  if (access(filePath.c_str(), F_OK) != 0) {
+    return;
+  }
 
-    int flags = O_LARGEFILE | O_NOATIME | O_RDONLY;
-    mode_t modes = 0;
+  int flags = O_LARGEFILE | O_NOATIME | O_RDONLY;
+  mode_t modes = 0;
 
-    int tmpHandle = open(filePath.c_str(), flags, modes);
-    if (tmpHandle < 0) {
-        SPDLOG_ERROR("Open file:{0} error", filePath.c_str());
-        unlink(filePath.c_str());
-        return;
-    }
+  int tmpHandle = open(filePath.c_str(), flags, modes);
+  if (tmpHandle < 0) {
+    SPDLOG_ERROR("Open file:{0} error", filePath.c_str());
+    unlink(filePath.c_str());
+    return;
+  }
 
-    int fileSize = 0;
-    struct stat statbuf;
-    if (fstat(tmpHandle, &statbuf) >= 0) {
-        fileSize = statbuf.st_size;
-    }
-    if (fileSize < sizeof(int) || fileSize > 2*1024*1024) {
-        SPDLOG_ERROR("File size:{0} error", fileSize);
-        close(tmpHandle);
-        unlink(filePath.c_str());
-        return;
-    }
-
-    char *pFileBase = new char[fileSize];
-    ssize_t ret = read(tmpHandle, pFileBase, fileSize);
-    if (ret == fileSize) {
-        int file_offset = 0;
-        while (file_offset < fileSize) {
-            int dataLen = 0;
-            memcpy(&dataLen, pFileBase + file_offset, sizeof(int));
-            file_offset += sizeof(int);
-            publish(NULL, topicResource.c_str(), dataLen, pFileBase + file_offset, 1);
-            file_offset += dataLen;
-        }
-    } else {
-        SPDLOG_ERROR("File read data error");
-    }
-    delete pFileBase;
-
+  int fileSize = 0;
+  struct stat statbuf;
+  if (fstat(tmpHandle, &statbuf) >= 0) {
+    fileSize = statbuf.st_size;
+  }
+  if (fileSize < sizeof(int) || fileSize > 2*1024*1024) {
+    SPDLOG_ERROR("File size:{0} error", fileSize);
     close(tmpHandle);
     unlink(filePath.c_str());
+    return;
+  }
+
+  char *pFileBase = new char[fileSize];
+  ssize_t ret = read(tmpHandle, pFileBase, fileSize);
+  if (ret == fileSize) {
+    int file_offset = 0;
+    while (file_offset < fileSize) {
+      int dataLen = 0;
+      memcpy(&dataLen, pFileBase + file_offset, sizeof(int));
+      file_offset += sizeof(int);
+      publish(NULL, topicResource.c_str(), dataLen, pFileBase + file_offset, 1);
+      file_offset += dataLen;
+    }
+  } else {
+    SPDLOG_ERROR("File read data error");
+  }
+  delete pFileBase;
+
+  close(tmpHandle);
+  unlink(filePath.c_str());
+  SPDLOG_ERROR("File read data success, size{0}", fileSize);
 }
 
 }  // namespace north

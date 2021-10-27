@@ -36,7 +36,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   }
 
   sendAllTele = true;
-  isSendAllTele = false;
+  isFirstSendAllTele = true;
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   topicPush = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
@@ -177,7 +177,7 @@ void KEMQTT::MetricPublish() {
     if (sendAllTele) {
       sendAllTele = false;
 #ifdef MQTT_BREAKCACHE
-      if (isSendAllTele) {
+      if (!isFirstSendAllTele) {
         ReadResourceSendNorth();
       } else {
 #endif
@@ -189,7 +189,7 @@ void KEMQTT::MetricPublish() {
         sendTeles(teleAll);
 
         publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
-        isSendAllTele = true;
+        isFirstSendAllTele = false;
         xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
         xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
         SPDLOG_DEBUG("send all tele, tele num:{0}", teleCount);
@@ -327,7 +327,7 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     topGetResource += "/OK";
     publish(NULL, topGetResource.c_str(), 0, NULL, 0);
     SPDLOG_INFO("onmessage topic:{0}", topGetResource);
-    isSendAllTele = false;
+    isFirstSendAllTele = true;
     sendAllTele = true;
   }
 }

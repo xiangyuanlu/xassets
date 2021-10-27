@@ -46,7 +46,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   char buffer[512 * 1024];
 
   bool sendAllTele;
-  bool isSendAllTele;//has tele been sent
+  bool isFirstSendAllTele;//has tele been sent
 
  private:
   void MetricPublish();

@@ -181,7 +181,7 @@ ETag::ETag(string esn, string pid, int idx)
             prevTime[9] = timeInvalid;
           }
           if (tagLen <= 0) {
-            return make_shared<Metric>("");
+            return make_shared<Metric>("0");
           } else {
             return make_shared<Metric>(to_string(tagLen));
           }

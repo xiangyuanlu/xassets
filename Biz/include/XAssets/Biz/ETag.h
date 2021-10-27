@@ -47,10 +47,10 @@ class ETag {
   string stripESN;
   string parentID;
   string cid;  // cmdb id
-  string tID;  // tag id
+  string tID = "";  // tag id
   bool allFF = true;
-  string tInfo;  // tag info
-  int tagLen;    // tag len
+  string tInfo = "";  // tag info
+  int tagLen = 0;    // tag len
 
   time_t timeInvalid = 0;
   int ValuePushMax = 5 * 60;

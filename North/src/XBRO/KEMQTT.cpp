@@ -85,14 +85,17 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::Monitor() {
   int errNum = 0;
+  int reConnectNum = 0;
   while (running) {
     std::this_thread::sleep_for(500ms);
     if (connectStatus) {
       errNum = 0;
+      reConnectNum = 0;
     } else {
       errNum++;
+      reConnectNum++;
     }
-    if (errNum > 2 * 15) {  // 15 seconds
+    if (errNum > 2 * 30) {  // 30 seconds
 
       if (hostIndex >= (hosts.size() - 1)) {
         hostIndex = 0;
@@ -108,6 +111,10 @@ void KEMQTT::Monitor() {
       regOK = false;
       connect_async(hosts[hostIndex].c_str(), port, 10);
       errNum = 0;
+
+      if (reConnectNum > 7200) {//一小时重连不上，重启进程
+         exit(0);
+      }
     }
   }
 }

@@ -90,3 +90,10 @@ $ mkdir -p ./symbols/xassets/6EDC6ACDB282125843FD59DA9C81BD830
 $ mv xassets.sym ./symbols/xassets/6EDC6ACDB282125843FD59DA9C81BD830
 
 minidump_stackwalk ./366918c8-7b83-4e1c-76674baa-3f70cbfa.dmp ./symbols/
+
+
+## 3.6 CCB SDK
+
+
+cd CCB-SDK
+sh ./install.sh

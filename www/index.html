@@ -1,8 +1,76 @@
-<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1"><link rel=icon href=favicon.png><title>资产条集中管理器</title><style>html,body{
-        height: 100%;
-        width: 100%;
-        margin: 0px;
-        padding: 0px;
-        font-family: "Microsoft YaHei", Arial, Helvetica, sans-serif;
-        font-stretch: normal;
-      }</style><link href=static/css/chunk-0365cfeb.e3e17046.css rel=prefetch><link href=static/css/chunk-1e735ba0.0d54c1c3.css rel=prefetch><link href=static/css/chunk-33a56fea.33d793e5.css rel=prefetch><link href=static/css/chunk-34af6b5c.4e650ec4.css rel=prefetch><link href=static/css/chunk-3c092d2a.ecc1aaee.css rel=prefetch><link href=static/css/chunk-3c861014.3c70ccb4.css rel=prefetch><link href=static/css/chunk-42c0f9e9.5de7f696.css rel=prefetch><link href=static/css/chunk-485df2b1.fe8b6137.css rel=prefetch><link href=static/css/chunk-5a024bc6.095ba0a6.css rel=prefetch><link href=static/css/chunk-5b5a2738.b2aa3b8f.css rel=prefetch><link href=static/css/chunk-72a03e08.2fffc2da.css rel=prefetch><link href=static/css/chunk-a08ef388.a7e7a5dd.css rel=prefetch><link href=static/css/chunk-a92d14b2.b6bde10c.css rel=prefetch><link href=static/css/chunk-b98871d6.5cd98ce7.css rel=prefetch><link href=static/css/chunk-c1cbf89a.9d4eacf1.css rel=prefetch><link href=static/css/chunk-commons.02d9ab4d.css rel=prefetch><link href=static/css/chunk-ef398468.dc050a57.css rel=prefetch><link href=static/css/chunk-f11f4e86.c48516d8.css rel=prefetch><link href=static/js/chunk-0365cfeb.320606e5.js rel=prefetch><link href=static/js/chunk-1e735ba0.cd44788e.js rel=prefetch><link href=static/js/chunk-33a56fea.0408a86e.js rel=prefetch><link href=static/js/chunk-34af6b5c.b24d3ebc.js rel=prefetch><link href=static/js/chunk-3c092d2a.2bcb8bec.js rel=prefetch><link href=static/js/chunk-3c861014.0626c31f.js rel=prefetch><link href=static/js/chunk-42c0f9e9.2b3e2832.js rel=prefetch><link href=static/js/chunk-485df2b1.c6b86b02.js rel=prefetch><link href=static/js/chunk-5a024bc6.a56e99a8.js rel=prefetch><link href=static/js/chunk-5b5a2738.9be5adbd.js rel=prefetch><link href=static/js/chunk-72a03e08.38180c12.js rel=prefetch><link href=static/js/chunk-7859f8ee.724ba580.js rel=prefetch><link href=static/js/chunk-a08ef388.d8977ef4.js rel=prefetch><link href=static/js/chunk-a92d14b2.f8845038.js rel=prefetch><link href=static/js/chunk-b98871d6.3c70967f.js rel=prefetch><link href=static/js/chunk-c1cbf89a.a48e6982.js rel=prefetch><link href=static/js/chunk-commons.38b4addd.js rel=prefetch><link href=static/js/chunk-ef398468.6c7bb2ec.js rel=prefetch><link href=static/js/chunk-f11f4e86.2eebf372.js rel=prefetch><link href=static/js/chunk-fa2c8108.a4989605.js rel=prefetch><link href=static/css/app.176d4a75.css rel=preload as=style><link href=static/css/chunk-elementUI.5a799807.css rel=preload as=style><link href=static/js/app.2920b7b1.js rel=preload as=script><link href=static/js/chunk-elementUI.0bd98ccc.js rel=preload as=script><link href=static/js/chunk-libs.39fd2511.js rel=preload as=script><link href=static/css/chunk-elementUI.5a799807.css rel=stylesheet><link href=static/css/app.176d4a75.css rel=stylesheet></head><body><noscript><strong>We're sorry but the project doesn't work properly without JavaScript enabled. Please enable it to continue.</strong></noscript><div id=app></div><script src=static/js/chunk-elementUI.0bd98ccc.js></script><script src=static/js/chunk-libs.39fd2511.js></script><script src=static/js/app.2920b7b1.js></script></body></html>
+<!DOCTYPE html>
+<html lang=en>
+
+<head>
+      <meta charset=utf-8>
+      <meta http-equiv=X-UA-Compatible content="IE=edge">
+      <meta name=viewport content="width=device-width,initial-scale=1">
+      <link rel=icon href=favicon.png>
+      <title>资产条集中管理器</title>
+      <style>
+            html,
+            body {
+                  height: 100%;
+                  width: 100%;
+                  margin: 0px;
+                  padding: 0px;
+                  font-family: "Microsoft YaHei", Arial, Helvetica, sans-serif;
+                  font-stretch: normal;
+            }
+      </style>
+      <link href=static/css/chunk-0365cfeb.e3e17046.css rel=prefetch>
+      <link href=static/css/chunk-1e735ba0.0d54c1c3.css rel=prefetch>
+      <link href=static/css/chunk-33a56fea.33d793e5.css rel=prefetch>
+      <link href=static/css/chunk-34af6b5c.4e650ec4.css rel=prefetch>
+      <link href=static/css/chunk-3c092d2a.ecc1aaee.css rel=prefetch>
+      <link href=static/css/chunk-3c861014.3c70ccb4.css rel=prefetch>
+      <link href=static/css/chunk-42c0f9e9.5de7f696.css rel=prefetch>
+      <link href=static/css/chunk-485df2b1.fe8b6137.css rel=prefetch>
+      <link href=static/css/chunk-5a024bc6.095ba0a6.css rel=prefetch>
+      <link href=static/css/chunk-5b5a2738.b2aa3b8f.css rel=prefetch>
+      <link href=static/css/chunk-72a03e08.2fffc2da.css rel=prefetch>
+      <link href=static/css/chunk-a08ef388.a7e7a5dd.css rel=prefetch>
+      <link href=static/css/chunk-a92d14b2.b6bde10c.css rel=prefetch>
+      <link href=static/css/chunk-b98871d6.5cd98ce7.css rel=prefetch>
+      <link href=static/css/chunk-c1cbf89a.9d4eacf1.css rel=prefetch>
+      <link href=static/css/chunk-commons.02d9ab4d.css rel=prefetch>
+      <link href=static/css/chunk-ef398468.dc050a57.css rel=prefetch>
+      <link href=static/css/chunk-f11f4e86.c48516d8.css rel=prefetch>
+      <link href=static/js/chunk-0365cfeb.320606e5.js rel=prefetch>
+      <link href=static/js/chunk-1e735ba0.cd44788e.js rel=prefetch>
+      <link href=static/js/chunk-33a56fea.0408a86e.js rel=prefetch>
+      <link href=static/js/chunk-34af6b5c.b24d3ebc.js rel=prefetch>
+      <link href=static/js/chunk-3c092d2a.2bcb8bec.js rel=prefetch>
+      <link href=static/js/chunk-3c861014.0626c31f.js rel=prefetch>
+      <link href=static/js/chunk-42c0f9e9.2b3e2832.js rel=prefetch>
+      <link href=static/js/chunk-485df2b1.c6b86b02.js rel=prefetch>
+      <link href=static/js/chunk-5a024bc6.a56e99a8.js rel=prefetch>
+      <link href=static/js/chunk-5b5a2738.9be5adbd.js rel=prefetch>
+      <link href=static/js/chunk-72a03e08.38180c12.js rel=prefetch>
+      <link href=static/js/chunk-7859f8ee.724ba580.js rel=prefetch>
+      <link href=static/js/chunk-a08ef388.d8977ef4.js rel=prefetch>
+      <link href=static/js/chunk-a92d14b2.f8845038.js rel=prefetch>
+      <link href=static/js/chunk-b98871d6.3c70967f.js rel=prefetch>
+      <link href=static/js/chunk-c1cbf89a.a48e6982.js rel=prefetch>
+      <link href=static/js/chunk-commons.38b4addd.js rel=prefetch>
+      <link href=static/js/chunk-ef398468.6c7bb2ec.js rel=prefetch>
+      <link href=static/js/chunk-f11f4e86.2eebf372.js rel=prefetch>
+      <link href=static/js/chunk-fa2c8108.a4989605.js rel=prefetch>
+      <link href=static/css/app.176d4a75.css rel=preload as=style>
+      <link href=static/css/chunk-elementUI.5a799807.css rel=preload as=style>
+      <link href=static/js/app.2920b7b1.js rel=preload as=script>
+      <link href=static/js/chunk-elementUI.0bd98ccc.js rel=preload as=script>
+      <link href=static/js/chunk-libs.39fd2511.js rel=preload as=script>
+      <link href=static/css/chunk-elementUI.5a799807.css rel=stylesheet>
+      <link href=static/css/app.176d4a75.css rel=stylesheet>
+</head>
+
+<body><noscript><strong>We're sorry but the project doesn't work properly without JavaScript enabled. Please enable it
+                  to continue.</strong></noscript>
+      <div id=app></div>
+      <script src=static/js/chunk-elementUI.0bd98ccc.js></script>
+      <script src=static/js/chunk-libs.39fd2511.js></script>
+      <script src=static/js/app.2920b7b1.js></script>
+</body>
+
+</html>

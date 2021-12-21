@@ -1,8 +1,8 @@
 
 #include <XAssets/Config/ConfigNorth.h>
+//#include <XAssets/North/CCB/CCBIOT.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/HwAgent.h>
-
 using namespace xassets::config;
 namespace xassets {
 namespace north {
@@ -32,6 +32,8 @@ NorthManager::NorthManager() {
       mpKEMqtt[key] = kemqtt;
     }
   }
+
+//  auto& ccbIOT = CCBIOT::GetInstance();
 }
 
 NorthManager::~NorthManager() {}

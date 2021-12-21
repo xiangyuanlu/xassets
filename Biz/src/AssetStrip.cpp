@@ -302,64 +302,65 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     }
     return nullptr;
   });
-  AddTelemetry("3_202_0", "机柜信息表", "string", "",
-               [&]() -> shared_ptr<Metric> {
-                 if (std::abs(timeInvalid - prevTime[20]) > ValuePushMax ) {
-                   if (prevTime[20] == 0) {
-                     prevTime[20] = timeInvalid + rand() % ValuePushMax;
-                   } else {
-                     prevTime[20] = timeInvalid;
-                   }
+  AddTelemetry(
+      "3_202_0", "机柜信息表", "string", "",
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[20]) > ValuePushMax) {
+          if (prevTime[20] == 0) {
+            prevTime[20] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[20] = timeInvalid;
+          }
 
-                   if (!GetStatusComm()) {
-                     return make_shared<Metric>(0);
-                   } else if (collection != 0) {
-                     return make_shared<Metric>(30);
-                   } else {
-                     return make_shared<Metric>("");
-                   }
-                 }
-                 return nullptr;
-               },
-               [&](string args) -> int {
-                 int rc = 0;
-                 try {
-                   json js = json::parse(args);
-                   if (js.is_null()) {
-                     return 1;
-                   }
+          if (!GetStatusComm()) {
+            return make_shared<Metric>(0);
+          } else if (collection != 0) {
+            return make_shared<Metric>(30);
+          } else {
+            return make_shared<Metric>("");
+          }
+        }
+        return nullptr;
+      },
+      [&](string args) -> int {
+        int rc = 0;
+        try {
+          json js = json::parse(args);
+          if (js.is_null()) {
+            return 1;
+          }
 
-                   auto uBegin = js["begin"].get<int>();
-                   auto uCabInfos = js["u_info"];
+          auto uBegin = js["begin"].get<int>();
+          auto uCabInfos = js["u_info"];
 
-                   char cabInfo[256] = {0};
-                   int u_num = 0;
-                   for (auto jsU : uCabInfos) {
-                     auto tid = jsU["id"].get<string>();
-                     auto u_len = jsU["u_len"].get<int>();
-                     auto sts = jsU["status"].get<int>();
+          char cabInfo[256] = {0};
+          int u_num = 0;
+          for (auto jsU : uCabInfos) {
+            auto tid = jsU["id"].get<string>();
+            auto u_len = jsU["u_len"].get<int>();
+            auto sts = jsU["status"].get<int>();
 
-                     auto idV = std::strtoull(tid.c_str(), NULL, 16);
-                     cabInfo[u_num * 10 + 0] = (idV >> 56) & 0xff;
-                     cabInfo[u_num * 10 + 1] = (idV >> 48) & 0xff;
-                     cabInfo[u_num * 10 + 2] = (idV >> 40) & 0xff;
-                     cabInfo[u_num * 10 + 3] = (idV >> 32) & 0xff;
-                     cabInfo[u_num * 10 + 4] = (idV >> 24) & 0xff;
-                     cabInfo[u_num * 10 + 5] = (idV >> 16) & 0xff;
-                     cabInfo[u_num * 10 + 6] = (idV >> 8) & 0xff;
-                     cabInfo[u_num * 10 + 7] = (idV >> 0) & 0xff;
-                     cabInfo[u_num * 10 + 8] = u_len;
-                     cabInfo[u_num * 10 + 9] = sts;
-                     u_num++;
-                   }
+            auto idV = std::strtoull(tid.c_str(), NULL, 16);
+            cabInfo[u_num * 10 + 0] = (idV >> 56) & 0xff;
+            cabInfo[u_num * 10 + 1] = (idV >> 48) & 0xff;
+            cabInfo[u_num * 10 + 2] = (idV >> 40) & 0xff;
+            cabInfo[u_num * 10 + 3] = (idV >> 32) & 0xff;
+            cabInfo[u_num * 10 + 4] = (idV >> 24) & 0xff;
+            cabInfo[u_num * 10 + 5] = (idV >> 16) & 0xff;
+            cabInfo[u_num * 10 + 6] = (idV >> 8) & 0xff;
+            cabInfo[u_num * 10 + 7] = (idV >> 0) & 0xff;
+            cabInfo[u_num * 10 + 8] = u_len;
+            cabInfo[u_num * 10 + 9] = sts;
+            u_num++;
+          }
 
-                   rc = SetCabInfo(uBegin, cabInfo, u_num);
+          rc = SetCabInfo(uBegin, cabInfo, u_num);
 
-                 } catch (const exception& e) {
-                   rc = 3;
-                 }
-                 return rc;
-               });
+        } catch (const exception& e) {
+          rc = 3;
+        }
+        return rc;
+      });
 
   AddTelemetry(
       "3_203_0", "LED控制策略", "string", "",

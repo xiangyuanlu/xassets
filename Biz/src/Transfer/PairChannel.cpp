@@ -71,6 +71,7 @@ PairChannel::~PairChannel() {
       break;
     }
   }
+  Stop();
 }
 
 int PairChannel::Start() {

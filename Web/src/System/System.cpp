@@ -25,10 +25,19 @@ void handleSystem(request &req, response &res) {
     json rJs;
     if (req.get_method() == "GET") {
         string model = "FAU-A3000-I0404-Dx";        //设备型号
-        string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
-        string sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print $2}'");  //操作系统版本
-        string sw_version = tag_name.substr(0, tag_name.rfind("-"));   //应用软件版本
-        sw_version = sw_version.substr(0, sw_version.rfind("-"));
+        static string hw_version = "";
+        if (hw_version == "") {
+            hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+        }
+        static string sys_version = "";
+        if (sys_version == "") {
+            sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print $2}'");  //操作系统版本
+        }
+        static string sw_version = "";
+        if (sw_version == "") {
+            sw_version = tag_name.substr(0, tag_name.rfind("-"));   //应用软件版本
+            sw_version = sw_version.substr(0, sw_version.rfind("-"));
+        }
 
         json data;
         data["model"] = model;
@@ -88,7 +97,7 @@ void handleUpdate(request &req, response &res) {
     json rJs;
     if (req.get_content_type() == content_type::multipart) {
         auto &files = req.get_upload_files();
-        string filePath = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";
+        string filePath = ConfigGlobal::GetInstance().GetUploadPath() + "/upgrade.tgz";//TODO template file path
         for (auto &file : files) {
             rename( file.get_file_path().c_str(), filePath.c_str());
         }

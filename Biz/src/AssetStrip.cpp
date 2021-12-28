@@ -420,6 +420,7 @@ json AssetStrip::ToJson() {
   j["esn"] = esn;
   j["rid"] = rid;
   j["name"] = name;
+  j["name_prefix"] = name.substr(0, name.rfind(to_string(addr)));
   j["retry"] = tryCnt;
   j["protocol_v"] = version == "" ? "??" : "V" + version;
   j["primary_port"] = std::get<0>(portInfo);
@@ -436,6 +437,27 @@ json AssetStrip::ToJson() {
   return j;
 }
 
+json AssetStrip::ToGjJson() {
+  json j;
+
+  if (!GetStatusComm()) {
+    return j;
+  }
+
+  j["u_id"] = rid;
+  j["u_count"] = UNum;
+  j["u_power"] = 0;
+  j["version"] = version;
+  json jtags;
+
+  for (int i = 0; i < UNum; i++) {
+    if (etags[i] != nullptr && etags[i]->IsDummy() == false) {
+      jtags.push_back(etags[i]->ToGjJson());
+    }
+  }
+  j["u_status"] = jtags;
+  return j;
+}
 json AssetStrip::ToTXJson() {
   json j;
 
@@ -675,10 +697,10 @@ int AssetStrip::UpdateAsset(const string& trid) {
 }
 
 int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
-//  string s = insMOd ? "L" : "U";
-//  if (insMod == s) {//当前已处于指定的安装方式，不在下发指令
-//    return 0;
-//  }
+  //  string s = insMOd ? "L" : "U";
+  //  if (insMod == s) {//当前已处于指定的安装方式，不在下发指令
+  //    return 0;
+  //  }
   char args[4] = {0};
   args[0] = 0x00;
   args[1] = 0x09;
@@ -693,28 +715,28 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
   }
 
   if (isAsync) {
-      auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
-      if (req == nullptr) {
-          return -1;
-      }
-      auto res = req->Wait(500);
-      if (res == nullptr) {
-          return -2;
-      }
-      if (res->OK()) {
-          insMod = insMOd ? "L" : "U";
-          insModExpt = insMod;
-      }
-      return 0;
+    auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
+    if (req == nullptr) {
+      return -1;
+    }
+    auto res = req->Wait(500);
+    if (res == nullptr) {
+      return -2;
+    }
+    if (res->OK()) {
+      insMod = insMOd ? "L" : "U";
+      insModExpt = insMod;
+    }
+    return 0;
   } else {
-      auto  resp = channel->Set(addr, 0x06, const_cast<char*>(args), 4);
-      if (resp == nullptr) {
-          return -2;
-      }
-      if (resp->OK()) {
-          insMod = insMOd ? "L" : "U";
-      }
-      return 0;
+    auto resp = channel->Set(addr, 0x06, const_cast<char*>(args), 4);
+    if (resp == nullptr) {
+      return -2;
+    }
+    if (resp->OK()) {
+      insMod = insMOd ? "L" : "U";
+    }
+    return 0;
   }
 }
 
@@ -756,6 +778,7 @@ int AssetStrip::ReadLedTac() {
     ss << std::setw(2) << static_cast<unsigned>((unsigned char)temp[i]);
   }
   led_tac = ss.str();
+  return 0;
 }
 
 int AssetStrip::SetLedTac(const string& info) {
@@ -1028,19 +1051,19 @@ int AssetStrip::Upgrade(int state) {
 int AssetStrip::MasterPort() { return masterPort; }
 
 bool AssetStrip::GetStatusComm() {
-    if (stripChannelType == 2) {
-        auto& zmng = ZigbeeManager::GetInstance();
-        auto portInfo = channel->PortInfo();
-        if (zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0) == 0) {
-            return true;
-        }
-        return false;
-    } else {
-        if (timeout > MaxTimeout) {
-            return false;
-        }
+  if (stripChannelType == 2) {
+    auto& zmng = ZigbeeManager::GetInstance();
+    auto portInfo = channel->PortInfo();
+    if (zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0) == 0) {
+      return true;
     }
-    return true;
+    return false;
+  } else {
+    if (timeout > MaxTimeout) {
+      return false;
+    }
+  }
+  return true;
 }
 
 int AssetStrip::SetLed(int index, int state) {
@@ -1053,7 +1076,7 @@ int AssetStrip::SetLed(int index, int state) {
       ledSet[index] = -100;
     } else {
       if (index < UNum) {
-        if (state >= 4 || state < 0) {
+        if (state > 12 || state < 0) {
           ledSet[index] = -112;  // invalid value
         } else {
           ledSet[index] = state + 1;
@@ -1072,12 +1095,13 @@ int AssetStrip::ResetLed() {
   for (int i = 0; i < 63; i++) {
     ledSet[i] = 0;
   }
+  return 0;
 }
 
 bool AssetStrip::LedDone() {
   if (ledSet[63] == 0) return true;
   for (int i = 0; i < UNum; i++) {
-    if (ledSet[i] > 0) {
+    if (ledSet[i] > 0 && ledSet[i] < 100) {
       return false;
     }
   }
@@ -1087,7 +1111,7 @@ bool AssetStrip::LedDone() {
 
 int AssetStrip::LedResult() {
   for (int i = 0; i < 63; i++) {
-    if (ledSet[i] != 0) {
+    if ((ledSet[i] != 0) && (ledSet[i] != 0x7f)) {
       return ledSet[i];
     }
   }
@@ -1103,7 +1127,8 @@ json AssetStrip::LedJson() {
     if (ledSet[i] != 0) {
       json utag;
       utag["index"] = i + 1;
-      utag["err_code"] = ledSet[i] > 0 ? -5 : ledSet[i];
+      utag["err_code"] =
+          (ledSet[i] == 0x7f) ? 0 : (ledSet[i] > 0 ? -5 : ledSet[i]);
       uSts.push_back(utag);
     }
   }
@@ -1129,6 +1154,7 @@ int AssetStrip::Invalidate(int mod) {
       }
     }
   }
+  return 0;
 }
 
 string AssetStrip::EnvTxt(int val) {
@@ -1279,12 +1305,22 @@ int AssetStrip::DO() {
 
   if (LedDone() == false) {
     char args[256];
-    int valMap[] = {0, 0x01, 0x10, 0x02, 0x20};
 
+    //灯的关系的映射:腾讯标准ledstatus[0-3],共济标准是[0-8], ledSet[] value:=0
+    //代表设置OK，正数代表要设置的数字，-号代表设置失败 把标准平移到 [1-4]
+    //把共济标准平移到x+5 即:[5-13]
+    int valMap[] = {
+        0x00, 0x01, 0x10, 0x02, 0x20, 0x01, 0x10,
+        0x02, 0x20, 0x11, 0x22, 0x12, 0x21, 0x00,
+    };
     int uLen = 0;
     int uStart = 0;
+    int8_t ledSetLocal[64];
+    for (int i = 0; i < 64; i++) {
+      ledSetLocal[i] = ledSet[i];
+    }
     for (int i = 0; i < UNum; i++) {
-      if (ledSet[i] <= 0 || ledSet[i] > 4) {
+      if (ledSetLocal[i] <= 0 || ledSetLocal[i] > 13) {
         if (uLen > 0) break;
       } else {
         if (uLen == 0) {
@@ -1293,7 +1329,7 @@ int AssetStrip::DO() {
           args[0] = (regStart >> 8) & 0xff;
           args[1] = regStart & 0xff;
         }
-        int ledState = valMap[ledSet[i]];
+        int ledState = valMap[ledSetLocal[i]];
         args[5 + uLen * 2] = (ledState >> 8) & 0xff;
         args[6 + uLen * 2] = (ledState)&0xff;
         uLen++;
@@ -1303,10 +1339,24 @@ int AssetStrip::DO() {
       args[2] = 0;
       args[3] = uLen;
       args[4] = uLen * 2;
-      pc->Set(addr, 0x10, args, 5 + uLen * 2);
-      ledSetFlag = true;
-      for (int i = 0; i < uLen; i++) {
-        ledSet[i + uStart] = 0;
+      auto ledResp = pc->Set(addr, 0x10, args, 5 + uLen * 2);
+      if (ledResp != nullptr && ledResp->OK()) {
+        for (int i = 0; i < uLen; i++) {
+          auto tag = etags[i + uStart];
+          if (tag != nullptr) {
+            tag->Update(valMap[ledSetLocal[i + uStart]]);
+          }
+          ledSet[i + uStart] = 0x7f;
+          ledSetLocal[i + uStart] = 0;
+        }
+      } else {
+        for (int i = 0; i < uLen; i++) {
+          ledSet[i + uStart] = -5;
+          ledSetLocal[i + uStart] = -5;
+        }
+      }
+      if (version.find("4.6") != 0) {
+        ledSetFlag = true;
       }
     }
 
@@ -1442,8 +1492,8 @@ int AssetStrip::DO() {
         }
 
         if (insModExpt != insMod && insModExpt != "") {
-            int tempMod = insModExpt == "U" ? 0 : 1;
-            UpdateAsset(tempMod, false);
+          int tempMod = insModExpt == "U" ? 0 : 1;
+          UpdateAsset(tempMod, false);
         }
 
         SPDLOG_DEBUG(
@@ -1785,7 +1835,8 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       }
       case QueryInfo: {  // query ,u ,version
 
-        auto resp = zc->Query(addr, ModbusReadBytes, 0x00, 17);//将后面的间隔时间、使能开关等读取回来
+        auto resp = zc->Query(addr, ModbusReadBytes, 0x00,
+                              17);  //将后面的间隔时间、使能开关等读取回来
         if (resp != nullptr && resp->OK()) {
           timeout = 0;
 
@@ -1866,7 +1917,6 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           }
 
           realCollec = resp->GetUint16(16);
-
           SPDLOG_DEBUG(
               "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
               channel->ID(), addr, esn, version, UNum, insMod);

@@ -22,7 +22,7 @@ bool ETagLedManager::Done() {
   return true;
 }
 
-int ETagLedManager::SetEtagLed(string args) {
+int ETagLedManager::SetEtagLed(string& args, bool gjMode) {
   json js = json::parse(args);
   if (js.is_null()) {
     return -1;
@@ -48,7 +48,15 @@ int ETagLedManager::SetEtagLed(string args) {
       if (sts.contains("status")) {
         auto ledIdx = sts["index"].get<int>();
         auto ledSts = sts["status"].get<int>();
-        strip->SetLed(ledIdx - 1, ledSts);
+        if (gjMode) {
+          strip->SetLed(ledIdx - 1, ledSts + 4);
+        } else {
+          if (ledSts >= 4) {
+            ledSts = -1;
+          }
+          strip->SetLed(ledIdx - 1, ledSts);
+        }
+
       } else {
         auto ledIdx = sts["index"].get<int>();
         strip->SetLed(ledIdx - 1, -2);
@@ -80,8 +88,8 @@ json ETagLedManager::Result() {
   for (auto strip : mpStrip) {
     if (strip.second != nullptr) {
       auto ledR = strip.second->LedResult();
+      jsData.push_back(strip.second->LedJson());
       if (ledR != 0) {
-        jsData.push_back(strip.second->LedJson());
         eCode = -5;
       }
     }

@@ -250,7 +250,7 @@ json ETag::ToJson() {
   if (version48) {
     js["u_pos"] = uNum < 0 ? 1 : uNum;
     js["bus_status"] =
-            uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "--";
+        uStat < (sizeof(UStatus) / sizeof(UStatus[0])) ? UStatus[uStat] : "--";
   } else {
     js["u_pos"] = "--";
     js["bus_status"] = "--";
@@ -264,6 +264,46 @@ json ETag::ToJson() {
   return js;
 }
 
+json ETag::ToGjJson() {
+  json js;
+  js["index"] = index + 1;
+  uint8_t red = (ledSts >> 4) & 0x0f;
+  uint8_t blue = (ledSts >> 0) & 0x0f;
+  int sts = 8;
+  switch (ledSts) {
+    case 0x01:
+      sts = 0;
+      break;
+    case 0x10:
+      sts = 1;
+      break;
+    case 0x02:
+      sts = 2;
+      break;
+    case 0x20:
+      sts = 3;
+      break;
+    case 0x11:
+      sts = 4;
+      break;
+    case 0x22:
+      sts = 5;
+      break;
+    case 0x12:
+      sts = 6;
+      break;
+    case 0x21:
+      sts = 4;
+      break;
+    default:
+      break;
+  }
+
+  js["status"] = sts;
+  js["tag"] = allFF ? "FFFFFFFFFFFFFFFF" : tID;
+
+  return js;
+}
 json ETag::ToTXJson() {
   json js;
   js["index"] = index + 1;
@@ -296,6 +336,7 @@ int ETag::Invalidate(int mod) {
       prevTime[i] = 0;
     }
   }
+  return 0;
 }
 
 void ETag::Update(std::string esnTxt) {

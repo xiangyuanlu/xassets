@@ -1,35 +1,33 @@
 #!/bin/sh
 
 
-UDIR=/media/BOOT
+UDIR=/xbrother/upgrade
 
 
 echo 0 > /sys/class/gpio/gpio10/value
 
 # kill xassets
 killall xassets
-# start watdog
-watchdog -t 5 /dev/watchdog
 
 # remove all data
-rm -rf /home/xbrother/*
-mkdir /home/xbrother/app
-mkdir /home/xbrother/data
+rm -rf /home/xbrother/app/xassets
+mkdir /home/xbrother/app/xassets
 
 sync
 
 
-cp S68
-
 INSTALL_FILE=`find $UDIR -name "ARM*.tgz"`
 
-tar xf $INSTALL_FILE -C /home/xbrother/app
+tar xf $INSTALL_FILE -C /home/xbrother/app/xassets
 
 
-cp -rf $UDIR/S68xassets /etc/init.d/
+cp -rf /xbrother/app/xassets/S68xassets /etc/init.d/
 chmod a+x /etc/init.d/S68xassets
+
+cp -rf /xbrother/app/xassets/xas.sh /usr/bin/
+chmod a+x /usr/bin/xas.sh
 # start app
-# /home/xbrother/app/xassets --watchdog > /dev/null &
+/home/xbrother/app/xassets/xassets > /dev/null &
 
 sync
 echo 1 > /sys/class/gpio/gpio10/value

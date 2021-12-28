@@ -1,17 +1,40 @@
 #include <North/src/Protobuf/XLink.pb.h>
 #include <XAssets/Biz/AssetsManager.h>
-#include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
+#include <XAssets/Biz/XDUDManager.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
 #include <XAssets/Util/Network.h>
+#include <XAssets/Util/UtilString.h>
 #include <spdlog/spdlog.h>
+
 namespace xassets {
 
 namespace north {
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name)
-    : mosqpp::mosquittopp(cid.c_str()), host(h), port(p), name(name) {
+    : mosqpp::mosquittopp(cid.c_str()), port(p), name(name) {
+  trdMonitor = std::thread(&KEMQTT::Monitor, this);
+  xassets::util::UtilString utilStr;
+
+  auto hts = utilStr.splitString(h, ",");
+
+  if (hts.size() <= 1) {
+    hts = utilStr.splitString(h, ";");
+    if (hts.size() <= 1) {
+      hts = utilStr.splitString(h, ":");
+    }
+  }
+
+  for (auto&& ip : hts) {
+    if (!ip.empty()) {
+      hosts.push_back(ip);
+    }
+  }
+  if (hts.size() == 0) {
+    hosts.push_back(h);
+  }
+
   sendAllTele = true;
   SN = cid;
   topicReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
@@ -38,12 +61,14 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   username_pw_set("register", password.c_str());
   loop_start();
 
-  connect_async(host.c_str(), port, 60);
+  connect_async(hosts[hostIndex].c_str(), port, 10);
 
   tHandle = 0;
 }
 
 KEMQTT::~KEMQTT() {
+  running = false;
+  trdMonitor.join();
   if (tHandle != 0) {
     pthread_cancel(tHandle);
   }
@@ -51,9 +76,37 @@ KEMQTT::~KEMQTT() {
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
 }
 
+void KEMQTT::Monitor() {
+  int errNum = 0;
+  while (running) {
+    std::this_thread::sleep_for(500ms);
+    if (connectStatus) {
+      errNum = 0;
+    } else {
+      errNum++;
+    }
+    if (errNum > 2 * 15) {  // 15 seconds
+
+      if (hostIndex >= (hosts.size() - 1)) {
+        hostIndex = 0;
+      } else {
+        hostIndex++;
+      }
+
+      SPDLOG_ERROR("mqtt reinitialise");
+      reinitialise(SN.c_str(), true);
+      username_pw_set("register", password.c_str());
+      loop_start();
+
+      regOK = false;
+      connect_async(hosts[hostIndex].c_str(), port, 10);
+      errNum = 0;
+    }
+  }
+}
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
-  auto sendTeles = [&] (std::vector<shared_ptr<Telemetry>> &teles, bool isDel) {
+  auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
@@ -63,7 +116,7 @@ void KEMQTT::MetricPublish() {
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
-        if (isDel) {
+        if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);
         } else {
@@ -103,19 +156,16 @@ void KEMQTT::MetricPublish() {
               nullptr, 0);
 
       auto teleAll = MetricManager::GetInstance().GetAllTelemetry();
-      sendTeles(teleAll, false);
+      sendTeles(teleAll);
 
       publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
       sendAllTele = false;
 
       xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
-      xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
+      xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
     }
     auto teles = mq->GetTelemetry();
-    sendTeles(teles, false);
-
-    auto delTeles = mq->GetDelTelemetry();
-    sendTeles(delTeles, true);
+    sendTeles(teles);
 
     auto metrics = mq->GetMetrics();
     if (regOK == false) {
@@ -160,23 +210,11 @@ void KEMQTT::MetricPublish() {
 
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
-    SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", host, port, regOK);
+    connectStatus = true;
+    SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", hosts[hostIndex], port,
+                regOK);
     if (!regOK) {
       subscribe(&midReg, topicReg.c_str(), 1);
-      auto CheckSub = [&] () {
-        int iCount = 10;
-        while (iCount > 0) {
-          std::this_thread::sleep_for(2000ms);
-          iCount--;
-          if (!regOK) {
-            subscribe(&midReg, topicReg.c_str(), 1);
-          } else {
-            break;
-          }
-        }
-      };
-      thread subThread(CheckSub);
-      subThread.detach();
     } else {
       subscribe(&midSetMetric, (topicSetMetric + "#").c_str(), 0);
       int ts;
@@ -193,7 +231,9 @@ void KEMQTT::on_connect(int rc) {
       }
     }
   } else {
-    SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", host, port, rc);
+    SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", hosts[hostIndex],
+                 port, rc);
+    connectStatus = false;
     if (rc == 4) {  // usr password wrong
       regOK = false;
       username_pw_set("register", password.c_str());
@@ -201,7 +241,9 @@ void KEMQTT::on_connect(int rc) {
   }
 }
 void KEMQTT::on_disconnect(int rc) {
-  SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", host, port, rc);
+  SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
+               rc);
+    connectStatus = false;
 }
 void KEMQTT::on_publish(int mid) {
   // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "

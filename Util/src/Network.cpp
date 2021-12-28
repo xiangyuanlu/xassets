@@ -122,6 +122,18 @@ namespace xassets {
         }
 
         string Network::GetIpByName(const string &network_name) {
+            string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+            if (hw_version.find("RBA02") == string::npos) {
+                string str = Exec::Run("ifconfig " + network_name + " | grep addr:");
+                auto start = str.find("addr:");
+                if (start != string::npos) {
+                    auto end = str.find(" ", start);
+                    if (end != string::npos) {
+                        return str.substr(start+5, end -start-5);
+                    }
+                }
+                return "";
+            }
             json ipInfo = json::parse(Exec::Run("ip -j addr"));
             if (!ipInfo.is_array()) {
                 return "";
@@ -144,6 +156,10 @@ namespace xassets {
         }
 
         string Network::GetMaskByName(const string &network_name) {
+            string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+            if (hw_version.find("RBA02") == string::npos) {
+                return "";
+            }
             json ipInfo = json::parse(Exec::Run("ip -j addr"));
             if (!ipInfo.is_array()) {
                 return "";
@@ -170,6 +186,10 @@ namespace xassets {
         }
 
         string Network::GetGatewayName(const string &network_name) {
+            string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+            if (hw_version.find("RBA02") == string::npos) {
+                return "";
+            }
             json ipInfo = json::parse(Exec::Run("ip -j route"));
             if (!ipInfo.is_array()) {
                 return "";
@@ -190,6 +210,10 @@ namespace xassets {
         }
 
         string Network::GetMacByName(const string &network_name) {
+            string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+            if (hw_version.find("RBA02") == string::npos) {
+                return "";
+            }
             json ipInfo = json::parse(Exec::Run("ip -j addr"));
             if (!ipInfo.is_array()) {
                 return "";
@@ -222,6 +246,10 @@ namespace xassets {
         }
 
         bool Network::SetNetwork(const string &name, const string &ip, const string &mask, const string &gateway, int status) {
+            string hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print $2}'");  //硬件版本
+            if (hw_version.find("RBA02") == string::npos) {
+                return false;
+            }
             if ((name == "bond0" && status != 1) || (name != "bond0" && status == 1)) {
                 return false;
             }

@@ -7,6 +7,8 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <vector>
+
 using namespace std;
 using namespace xassets::biz;
 namespace xassets {
@@ -15,7 +17,12 @@ namespace north {
 class KEMQTT : public mosqpp::mosquittopp {
  private:
   /* data */
-  string host;
+
+  bool running = true;
+  std::thread trdMonitor;
+  // support multi IP in a north
+  int hostIndex = 0;  //
+  std::vector<std::string> hosts;
   int port;
   string name;
   string SN;
@@ -33,6 +40,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   string topSetMetricResp;
   string password;
   bool regOK = false;
+  bool connectStatus = false;
   string token;
 
   char buffer[512 * 1024];
@@ -41,6 +49,8 @@ class KEMQTT : public mosqpp::mosquittopp {
 
  private:
   void MetricPublish();
+
+  void Monitor();
 
  protected:
   void on_connect(int rc) override;

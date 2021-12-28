@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
     std::this_thread::sleep_for(FLAGS_wait * 1ms);
   }
   if (FLAGS_watchdog) {
-    return watchdog();
+//    return watchdog();
   }
 
   // file lock
@@ -318,8 +318,8 @@ int main(int argc, char** argv) {
 
   auto& mach = XDUDManager::GetInstance();
 
-  std::thread recoveryThread(recovery);
-  recoveryThread.detach();
+//  std::thread recoveryThread(recovery);
+//  recoveryThread.detach();
   for (;;) {
     std::this_thread::sleep_for(std::chrono::seconds(1));
   }

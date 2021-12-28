@@ -12,6 +12,7 @@ namespace biz {
 Telemetry::Telemetry(std::string pid, std::string did, std::string name)
     : pid(pid), tid(did), name(name) {
   attrMod = 0;
+  isDel = 0;
 }
 
 Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
@@ -25,6 +26,7 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
       unit(unit),
       getter(getter) {
   attrMod = 1;
+  isDel = 0;
 }
 Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
                      std::string name, std::string vType, std::string unit,
@@ -39,6 +41,7 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
       getter(getter),
       setter(setter) {
   attrMod = 2;
+  isDel = 0;
 }
 
 string Telemetry::ID() { return tid; }
@@ -104,6 +107,7 @@ int Telemetry::Invalidate() {
     m->id = tid;
     MetricManager::GetInstance().AddMetric(m);
   }
+  return 0;
 }
 
 int Telemetry::Write(std::string args) {
@@ -114,6 +118,13 @@ int Telemetry::Write(std::string args) {
 }
 void Telemetry::SetName(string tName) {
   name = tName;
+}
+
+void Telemetry::SetDel() {
+    isDel = 1;
+}
+int Telemetry::IsDel() {
+    return isDel;
 }
 }  // namespace biz
 }  // namespace xassets

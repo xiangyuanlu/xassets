@@ -52,19 +52,11 @@ void ConfigNorth::GetHttp(string& user, string& password) {
   }
 }
 
-string ConfigNorth::GetSDK(const string& field) {
-  auto pNode = nodeYml["SDK"];
+void ConfigNorth::ConfigNorth::GetSDK(string& ip, int& port) {
+  auto pNode = nodeYml["SDK"][0];
   if (pNode.IsDefined()) {
-    return pNode[field].as<string>();
-  }
-
-  return "";
-}
-void ConfigNorth::GetSDK(string& ip, int& port) {
-  auto pNode = nodeYml["SDK"];
-  if (pNode.IsDefined()) {
-    ip = pNode["host_ip"].as<string>();
-    port = std::stoi(pNode["port_num"].as<string>());
+    ip = pNode["ip"].as<string>();
+    port = pNode["port"].as<int>();
   } else {
     ip = "";
     port = 0;
@@ -81,7 +73,7 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
     string sn;
     auto& hw = xassets::util::HwAgent::GetInstance();
     hw.GetSN(sn);
-    pNode["id"] = sn + "@xassets";  //上层根据标识@xassets判断为资产条链接数据，进行其他业务判断
+    pNode["id"] = sn+"@xassets";//上层根据标识@xassets判断为资产条链接数据，进行其他业务判断
     FileChange();
     Save();
     return true;
@@ -117,10 +109,10 @@ bool ConfigNorth::SetHttp(const string& user, const string& password) {
 
 bool ConfigNorth::SetSDK(const string& ip, int port) {
   nodeYml["LastSetPro"] = 3;
-  auto pNode = nodeYml["SDK"];
+  auto pNode = nodeYml["SDK"][0];
   if (pNode) {
-    pNode["host_ip"] = ip;
-    pNode["port_num"] = std::to_string(port);
+    pNode["ip"] = ip;
+    pNode["port"] = port;
     FileChange();
     Save();
     return true;
@@ -128,7 +120,7 @@ bool ConfigNorth::SetSDK(const string& ip, int port) {
   return false;
 }
 
-bool ConfigNorth::HttpAuth(const string& apikey) {
+bool ConfigNorth::ConfigNorth::HttpAuth(const string& apikey) {
   if (apikey != txApikey) return false;
 
   return true;

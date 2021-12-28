@@ -58,6 +58,7 @@ int StripTest::Start(const string& master, const string& slave) {
   };
   thread th(tHandler);
   th.detach();
+  return 0;
 }
 
 void StripTest::handleTimeOut() {

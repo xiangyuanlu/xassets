@@ -18,6 +18,7 @@ ZigbeeManager& ZigbeeManager::GetInstance() {
   return mng;
 }
 ZigbeeManager::ZigbeeManager() {
+  return;
   std::thread trdWork(&ZigbeeManager::workLoop, this);
   trdWork.detach();
 
@@ -133,6 +134,7 @@ void ZigbeeManager::workLoop() {
   }
 }
 int ZigbeeManager::DeleteNode(const std::string& esn, bool force) {
+  return 0;
   std::unique_lock<mutex> lk(mtxNodes);
 
   for (int i = 1; i < MaxNodeNum; i++) {
@@ -153,6 +155,7 @@ int ZigbeeManager::DeleteNode(const std::string& esn, bool force) {
 }
 
 int ZigbeeManager::DeleteAllNode() {
+  return 0;
   std::unique_lock<mutex> lk(mtxNodes);
   for (int i = 1; i < MaxNodeNum; i++) {
     if (nodes[i] != nullptr) {
@@ -165,6 +168,7 @@ int ZigbeeManager::DeleteAllNode() {
 }
 
 int ZigbeeManager::DeleteNode(int addr, const std::string& ptName) {
+  return 0;
   std::unique_lock<mutex> lk(mtxNodes);
 
   for (int i = 1; i < MaxNodeNum; i++) {
@@ -182,6 +186,7 @@ int ZigbeeManager::DeleteNode(int addr, const std::string& ptName) {
   return 0;
 }
 int ZigbeeManager::SaveNode(std::shared_ptr<ZigbeeNode> node) {
+  return 0;
   auto& zigCfg = ConfigZigbeeNode::GetInstance();
 
   {
@@ -219,21 +224,23 @@ int ZigbeeManager::SaveNode(std::shared_ptr<ZigbeeNode> node) {
       nodes[id] = node;
     }
   }
+  return 0;
 }
 json ZigbeeManager::SearchResult(const std::string& port) {
+  json js;
+
+  return js;
   if (port == "COM9") {
     return zigbees[0]->JsonZigbee();
   } else if (port == "COM10") {
     return zigbees[1]->JsonZigbee();
   }
 
-  json js;
-
   return js;
 }
 
-std::shared_ptr<ZigbeeChannel> ZigbeeManager::GetZigbeeChannel(
-    const std::string& port) {
+std::shared_ptr<ZigbeeChannel> ZigbeeManager::GetZigbeeChannel(const std::string& port) {
+  return nullptr;
   if (port == "COM9") {
     return zigbees[0];
   } else if (port == "COM10") {
@@ -243,6 +250,7 @@ std::shared_ptr<ZigbeeChannel> ZigbeeManager::GetZigbeeChannel(
 }
 
 int ZigbeeManager::SetModuleParam(const std::string& port) {
+  return -1;
   if (port == "COM9") {
     return zigbees[0]->SwitchMode(1);
   } else if (port == "COM10") {
@@ -252,6 +260,7 @@ int ZigbeeManager::SetModuleParam(const std::string& port) {
 }
 
 int ZigbeeManager::SetAddStatus(const std::string& port, int addr, int sts) {
+  return 0;
   std::unique_lock<mutex> lk(mtxNodes);
 
   for (int i = 0; i < MaxNodeNum; i++) {
@@ -265,6 +274,7 @@ int ZigbeeManager::SetAddStatus(const std::string& port, int addr, int sts) {
   return 0;
 }
 bool ZigbeeManager::GetNodeStatusComm(const std::string& port, int addr, int sts) {
+  return false;
   std::unique_lock<mutex> lk(mtxNodes);
 
   for (int i = 0; i < MaxNodeNum; i++) {
@@ -277,6 +287,7 @@ bool ZigbeeManager::GetNodeStatusComm(const std::string& port, int addr, int sts
   return false;
 }
 int ZigbeeManager::ModuleState(const std::string& port) {
+  return -1;
   if (port == "COM9") {
     return zigbees[0]->ModuleState();
   } else if (port == "COM10") {
@@ -286,6 +297,7 @@ int ZigbeeManager::ModuleState(const std::string& port) {
 }
 json ZigbeeManager::NodesInfo(const std::string& port, int add_status) {
   json js;
+  return js;
   js["error_msg"] = "OK";
   js["error_code"] = "00";
 
@@ -314,6 +326,7 @@ json ZigbeeManager::NodesInfo(const std::string& port, int add_status) {
 
 int ZigbeeManager::AutoSearch(std::string& port, int action,
                               std::string& devname, int id, int addr) {
+  return 0;
   if (port == "COM9") {
     if (action <= 0) {
       addr = -1;

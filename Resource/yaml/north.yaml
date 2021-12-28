@@ -1,6 +1,6 @@
 version: 1.0
 
-LastSetPro: 1
+LastSetPro: 2
 
 Mqtt:
   - { ip: "", port: "", name: "", id: "" }
@@ -14,21 +14,10 @@ Mqtt:
   - { ip: "", port: "", name: "", id: "" }
   - { ip: "", port: "", name: "", id: "" }
 Http:
-  user: admin
-  psw: "xbrother@123"
-  apikey: "1a32c0430b5964dbe35481d0b5f12061"
+  user: "Xbro"
+  psw: "ther"
+  apikey: "a4b5a58b5f5bfaf8cfac63ee05040b49"
   limit: 1000
 
 SDK:
-  version: "0.0.1.0"
-  security: "false"
-  unique_id: "c-sdk-test-autoReg-ldl-0930"
-  app_id: "6454caf0750849e18e9e099ca1707659"
-  device_id: "5AF2DD353653371AAAAE8030A57AFF73"
-  host_ip: ""
-  port_num: ""
-  tenant_id: "iot_pro_test"
-  user: "iot_c"
-  password: "0b7a872034d0b7c6070b7e1109e2b570"
-  log_path: "/xbrother/data/log/iot-mqtt-sdk.log"
-  log_level: "debug"
+  - { ip: "192.168.2.75", port: "6700" }

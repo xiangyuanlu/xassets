@@ -296,6 +296,7 @@ int XDUDManager::Invalidate(int mod) {
       prevTime[i] = 0;
     }
   }
+  return 0;
 }
 
 void XDUDManager::CheckIO() {

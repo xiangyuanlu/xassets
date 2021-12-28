@@ -13,7 +13,7 @@ rm -rf build-arm
 mkdir -p build-arm
 cd build-arm
 cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
-make -j4
+make -j8
 
 dump_syms ./xassets > xassets.sym
 SYMBOS_PATH=$(head -n1 xassets.sym | awk -F ' ' '{print $4}')
@@ -28,6 +28,7 @@ cp -rf www ${DIST}
 cp -rf autorun.sh ${DIST}
 cp -rf S10install.sh ${DIST}
 cp -rf ./Resource/misc/S68xassets ${DIST}
+cp -rf ./Resource/misc/xas.sh ${DIST}
 cd ${DIST}
-tar -czvf ${PACKAGE} www xassets
+tar -czvf ${PACKAGE} www xassets S68xassets xas.sh
 md5sum ${PACKAGE}  > ${MD5}

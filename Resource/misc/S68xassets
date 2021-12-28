@@ -1,20 +1,5 @@
 #!/bin/sh
-#
-# Start Xassets
-#
 
-case "$1" in
- start)
-	echo "Starting xassets..."
-	/xbrother/app/xassets --watchdog > /dev/null &
-	;;
-  stop)
-	;;
-  restart|reload)
-	;;
-  *)
-	echo "Usage: $0 {start|stop|restart}"
-	exit 1
-esac
-
-exit $?
+if [ $1 = "start" ]; then
+    /bin/sh /usr/bin/xas.sh >/dev/null 2>&1 &
+fi

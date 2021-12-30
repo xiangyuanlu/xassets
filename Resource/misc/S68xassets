@@ -2,19 +2,20 @@
 #
 # Start Xassets
 #
-
+ulimit -n 20480
 case "$1" in
- start)
+start)
 	echo "Starting xassets..."
-	/xbrother/app/xassets --watchdog > /dev/null &
+	/xbrother/app/xassets --watchdog >/dev/null &
 	;;
-  stop)
-	;;
-  restart|reload)
-	;;
-  *)
+stop) ;;
+
+restart | reload) ;;
+
+*)
 	echo "Usage: $0 {start|stop|restart}"
 	exit 1
+	;;
 esac
 
 exit $?

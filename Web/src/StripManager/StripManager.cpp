@@ -2,6 +2,7 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Config/ConfigStrip.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 #include <XAssets/Web/UserLog.h>
 
@@ -92,7 +93,12 @@ void handleStrip(request& req, response& res) {
               ((addr - addrStart) + 1.0f) * 100 / (addrEnd - addrStart + 1);
         }
         addProgress = 100;
-        addSts = 0;
+        if (addSts > 0) {
+          addSts = 0;
+        }
+
+        ConfigStrip::GetInstance().FileChange();
+        ConfigStrip::GetInstance().Save();
       });
       trdAddStrip.detach();
 
@@ -153,7 +159,7 @@ void handleStripAdd(request& req, response& res) {
   } else {
     json js;
     js["error_code"] = "00";
-    js["error_code"] = "OK";
+    js["error_msg"] = "OK";
     addSts = -2;
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);

@@ -281,6 +281,7 @@ int main(int argc, char** argv) {
     return EXIT_FAILURE;
   }
 
+  std::system("ulimit -n 20480");
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
 
   std::string dumpDir = confGbl.GetDumpPath();

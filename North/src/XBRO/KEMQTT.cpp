@@ -104,6 +104,9 @@ void KEMQTT::Monitor() {
       }
 
       SPDLOG_ERROR("mqtt reinitialise");
+
+      int fdSock = socket();
+      if (fdSock >= 0) close(fdSock);
       disconnect();
       reinitialise(SN.c_str(), true);
       username_pw_set("register", password.c_str());

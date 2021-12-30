@@ -7,6 +7,7 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <cstdio>
+#include <mutex>
 #include <vector>
 
 using namespace cinatra;
@@ -14,6 +15,14 @@ using namespace xassets::biz;
 using namespace xassets::config;
 using json = nlohmann::json;
 
+static std::mutex addMtx;
+static nlohmann::json addJsParam;
+static volatile int addSts =
+    -1;                      // 1:adding 0:finished,-1 not start -2 canceled
+static int addProgress = 0;  //[0-100]
+static int addFaild = 0;
+static int addOK = 0;
+static std::string addMsg = "";
 void handleStrip(request& req, response& res) {
   auto method = req.get_method();
   if (method == method_name(GET)) {
@@ -41,40 +50,66 @@ void handleStrip(request& req, response& res) {
   } else if (method == method_name(POST)) {
     auto jsReq = json::parse(req.body());
 
-    auto com1 = jsReq["primary_port"].get<std::string>();
-    auto com2 = jsReq["standby_port"].get<std::string>();
-    auto addrStart = std::atoi(jsReq["addr_start"].get<string>().c_str());
-    auto addrEnd = std::atoi(jsReq["addr_end"].get<string>().c_str());
-    auto name = jsReq["name_prefix"].get<std::string>();
-    auto version = jsReq["version"].get<std::string>();
-    auto install_mode = jsReq["install_mode"].get<int>();
+    std::lock_guard<std::mutex> lock(addMtx);
 
-    auto& assetsMng = AssetsManager::GetInstance();
+    if (addSts <= 0) {
+      // start a new add thread
+      addSts = 1;
+      addProgress = 0;
+      addJsParam = jsReq;
+      addFaild = 0;
+      addOK = 0;
+      addMsg = "";
+      std::thread trdAddStrip = std::thread([&] {
+        auto com1 = addJsParam["primary_port"].get<std::string>();
+        auto com2 = addJsParam["standby_port"].get<std::string>();
+        auto addrStart =
+            std::atoi(addJsParam["addr_start"].get<string>().c_str());
+        auto addrEnd = std::atoi(addJsParam["addr_end"].get<string>().c_str());
+        auto name = addJsParam["name_prefix"].get<std::string>();
+        auto version = addJsParam["version"].get<std::string>();
+        auto install_mode = addJsParam["install_mode"].get<int>();
 
-    int okNUm = 0;
-    int failNum = 0;
-    for (auto addr = addrStart; addr <= addrEnd; addr++) {
-      auto rc =
-          assetsMng.AddStrip(com1, com2, addr, name + std::to_string(addr),
-                             version, install_mode);  // - addrStart + 1
-      if (rc == 0) {
-        okNUm++;
-      } else {
-        failNum++;
-      }
-    }
-    json js;
-    js["data"]["ok_num"] = okNUm;
-    js["data"]["fail_num"] = failNum;
-    if (okNUm > 0) {
+        auto& assetsMng = AssetsManager::GetInstance();
+
+        for (auto addr = addrStart; addr <= addrEnd; addr++) {
+          if (addSts < 0) {
+            break;
+          }
+          {
+            // std::lock_guard<std::mutex> lock(addMtx);
+            addMsg = "正在添加地址为" + std::to_string(addr) + "的资产条";
+          }
+          auto rc =
+              assetsMng.AddStrip(com1, com2, addr, name + std::to_string(addr),
+                                 version, install_mode);  // - addrStart + 1
+          if (rc == 0) {
+            addOK++;
+          } else {
+            addFaild++;
+          }
+          addProgress =
+              ((addr - addrStart) + 1.0f) * 100 / (addrEnd - addrStart + 1);
+        }
+        addProgress = 100;
+        addSts = 0;
+      });
+      trdAddStrip.detach();
+
+      json js;
       js["error_code"] = "00";
-    } else {
-      js["error_code"] = "99";
-    }
 
-    js["error_msg"] = "Okay";
-    res.set_status_and_content(status_type::ok, js.dump(),
-                               req_content_type::json);
+      js["error_msg"] = "OK";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+    } else {
+      json js;
+      js["error_code"] = "-1";
+
+      js["error_msg"] = "strip is adding";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+    }
 
   } else if (method == method_name(DEL)) {
     auto jsReq = json::parse(req.body());
@@ -91,6 +126,35 @@ void handleStrip(request& req, response& res) {
     json js;
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+  }
+}
+
+void handleStripAdd(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+    // get status
+    json js;
+    std::string msg;
+    js["error_code"] = "00";
+    {
+      // std::lock_guard<std::mutex> lock(addMtx);
+      msg = addMsg;
+    }
+    js["error_msg"] = msg;
+    js["status"] = addSts;
+    js["progress"] = addProgress;
+    js["cnt_ok"] = addOK;
+    js["cnt_fail"] = addFaild;
+    js["param"] = addJsParam;
+    res.set_status_and_content(status_type::ok, js.dump(),
+                               req_content_type::json);
+  } else {
+    json js;
+    js["error_code"] = "00";
+    js["error_code"] = "OK";
+    addSts = -2;
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
   }
@@ -204,6 +268,8 @@ void handleStripUpgrade(request& req, response& res) {
 void InitStripManager(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST, DEL>("/api/v1/manage/strip", handleStrip,
                                            check_m{}, log_m{});
+  server->set_http_handler<GET, DEL>("/api/v1/manage/strip_add", handleStripAdd,
+                                     check_m{}, log_m{});
   server->set_http_handler<PUT>("/api/v1/manage/strip/status",
                                 handleStripStatus, check_m{}, log_m{});
 

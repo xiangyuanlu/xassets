@@ -77,10 +77,10 @@ KEMQTT::~KEMQTT() {
   mosqpp::lib_cleanup();  // Mosquitto library cleanup
 
 #ifdef MQTT_BREAKCACHE
-  string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+  string filePath =
+      "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
   unlink(filePath.c_str());
 #endif
-
 }
 
 void KEMQTT::Monitor() {
@@ -104,6 +104,7 @@ void KEMQTT::Monitor() {
       }
 
       SPDLOG_ERROR("mqtt reinitialise");
+      disconnect();
       reinitialise(SN.c_str(), true);
       username_pw_set("register", password.c_str());
       loop_start();
@@ -112,8 +113,10 @@ void KEMQTT::Monitor() {
       connect_async(hosts[hostIndex].c_str(), port, 10);
       errNum = 0;
 
-      if (reConnectNum > 7200) {//一小时重连不上，重启进程
-         exit(0);
+      if (reConnectNum > 7200) {  //一小时重连不上，重启进程
+        SPDLOG_ERROR("mqtt disconnect too long,reboot myself!");
+        std::this_thread::sleep_for(5s);
+        exit(0);
       }
     }
   }
@@ -153,7 +156,6 @@ void KEMQTT::MetricPublish() {
               WriteResourceToFile(buffer, size);
             }
 #endif
-
           }
           rb.clear_resources();
           num = 0;
@@ -197,11 +199,13 @@ void KEMQTT::MetricPublish() {
 
         publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
         isFirstSendAllTele = false;
-        xassets::biz::AssetsManager::GetInstance().Invalidate(1);  // repush value
-        xassets::biz::XDUDManager::GetInstance().Invalidate(1);    // repush value
+        xassets::biz::AssetsManager::GetInstance().Invalidate(
+            1);                                                  // repush value
+        xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
         SPDLOG_DEBUG("send all tele, tele num:{0}", teleCount);
 #ifdef MQTT_BREAKCACHE
-        string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+        string filePath = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" +
+                          to_string(port);
         unlink(filePath.c_str());
       }
 #endif
@@ -285,7 +289,7 @@ void KEMQTT::on_connect(int rc) {
 void KEMQTT::on_disconnect(int rc) {
   SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
                rc);
-    connectStatus = false;
+  connectStatus = false;
 }
 void KEMQTT::on_publish(int mid) {
   // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "
@@ -339,14 +343,15 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
   }
 }
 
-void KEMQTT::WriteResourceToFile(char *buf, int len) {
+void KEMQTT::WriteResourceToFile(char* buf, int len) {
   if (access("/xbrother/data/mqttCache/", F_OK) != 0) {
-      system("mkdir -p /xbrother/data/mqttCache/");
+    system("mkdir -p /xbrother/data/mqttCache/");
   }
 
   int flags = O_LARGEFILE | O_NOATIME | O_RDWR;
   mode_t modes = 0;
-  string filePath = "/xbrother/data/mqttCache/"  + hosts[hostIndex] + ":" + to_string(port);
+  string filePath =
+      "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
   if (access(filePath.c_str(), F_OK) != 0) {
     flags |= O_CREAT;
     modes = S_IRUSR | S_IWUSR;
@@ -372,15 +377,15 @@ void KEMQTT::WriteResourceToFile(char *buf, int len) {
   delete tempBuff;
 
   struct stat statbuf;
-  if (tmpHandle >= 0 && fstat(tmpHandle, &statbuf) >= 0)
-  {
+  if (tmpHandle >= 0 && fstat(tmpHandle, &statbuf) >= 0) {
     SPDLOG_INFO("File write data success, size{0}", statbuf.st_size);
   }
   close(tmpHandle);
 }
 
 void KEMQTT::ReadResourceSendNorth() {
-  string filePath  = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
+  string filePath =
+      "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
   if (access(filePath.c_str(), F_OK) != 0) {
     return;
   }
@@ -400,14 +405,14 @@ void KEMQTT::ReadResourceSendNorth() {
   if (fstat(tmpHandle, &statbuf) >= 0) {
     fileSize = statbuf.st_size;
   }
-  if (fileSize < sizeof(int) || fileSize > 2*1024*1024) {
+  if (fileSize < sizeof(int) || fileSize > 2 * 1024 * 1024) {
     SPDLOG_ERROR("File size:{0} error", fileSize);
     close(tmpHandle);
     unlink(filePath.c_str());
     return;
   }
 
-  char *pFileBase = new char[fileSize];
+  char* pFileBase = new char[fileSize];
   ssize_t ret = read(tmpHandle, pFileBase, fileSize);
   if (ret == fileSize) {
     int file_offset = 0;

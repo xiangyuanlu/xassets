@@ -552,7 +552,7 @@ jsonF AssetStrip::JsonTh(int i, int& err) {
   js["u_id"] = rid;
 
   if (!GetStatusComm() || collection != 0) {
-    js["error_code"] = -121;
+    js["err_code"] = -121;
     err = -121;
     return js;
   }
@@ -563,30 +563,30 @@ jsonF AssetStrip::JsonTh(int i, int& err) {
   for (int j = 0; j < 3; j++) {
     int index = 3 * i + j;
     if (envVal[index] == 0x7fff) {
-      u[j]["error_code"] = -120;  //未配置温湿度模块
+      u[j]["err_code"] = -120;  //未配置温湿度模块
       noCount++;
     } else if (envVal[index] == 0x7fee) {
       errCount++;
-      u[j]["error_code"] = -121;  //温湿度模块异常或掉线
+      u[j]["err_code"] = -121;  //温湿度模块异常或掉线
     } else if (envVal[index] == 0xffff) {
       errCount++;
-      u[j]["error_code"] = -121;  //温湿度模块异常或掉线
+      u[j]["err_code"] = -121;  //温湿度模块异常或掉线
     } else {
-      u[j]["error_code"] = 0;
+      u[j]["err_code"] = 0;
       u[j]["t"] = envVal[index] * 0.01f;
       u[j]["h"] = envVal[index + 6] * 0.01f;
     }
   }
 
-  js["error_code"] = 0;
+  js["err_code"] = 0;
   err = 0;
   if (noCount == 3) {
     err = -120;
-    js["error_code"] = -120;
+    js["err_code"] = -120;
   }
   if (errCount == 3) {
     err = -121;
-    js["error_code"] = -121;
+    js["err_code"] = -121;
   }
 
   if (err == 0) {

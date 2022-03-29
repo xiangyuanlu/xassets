@@ -78,12 +78,15 @@ KEMQTT::~KEMQTT() {
 
 void KEMQTT::Monitor() {
   int errNum = 0;
+  int reConnectNum = 0;
   while (running) {
     std::this_thread::sleep_for(500ms);
     if (connectStatus) {
       errNum = 0;
+      reConnectNum = 0;
     } else {
       errNum++;
+      reConnectNum++;
     }
     if (errNum > 2 * 30) {  // 15 seconds
 
@@ -93,9 +96,11 @@ void KEMQTT::Monitor() {
         hostIndex++;
       }
 
-      disconnect();
-      loop_stop();
       SPDLOG_ERROR("mqtt reinitialise");
+
+      int fdSock = socket();
+      if (fdSock >= 0) close(fdSock);
+      disconnect();
       reinitialise(SN.c_str(), true);
       username_pw_set("register", password.c_str());
       loop_start();
@@ -103,6 +108,12 @@ void KEMQTT::Monitor() {
       regOK = false;
       connect_async(hosts[hostIndex].c_str(), port, 10);
       errNum = 0;
+
+      if (reConnectNum > 7200) {  //一小时重连不上，重启进程
+        SPDLOG_ERROR("mqtt disconnect too long,reboot myself!");
+        std::this_thread::sleep_for(5s);
+        exit(0);
+      }
     }
   }
 }

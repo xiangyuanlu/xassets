@@ -148,7 +148,7 @@ class AssetStrip : public Transaction {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
   };
-  int prevTime[20] = {0};
+  int prevTime[21] = {0};
 
   std::string prevTxtValue[20] = {
       "", "", "", "", "", "", "", "", "", "",

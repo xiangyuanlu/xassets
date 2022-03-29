@@ -102,6 +102,7 @@ void Config::Save() {
 
     fout << nodeYml;
     fileChanged = false;
+    system("sync");
   }
 }
 

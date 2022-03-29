@@ -85,7 +85,7 @@ void KEMQTT::Monitor() {
     } else {
       errNum++;
     }
-    if (errNum > 2 * 15) {  // 15 seconds
+    if (errNum > 2 * 30) {  // 15 seconds
 
       if (hostIndex >= (hosts.size() - 1)) {
         hostIndex = 0;
@@ -93,6 +93,8 @@ void KEMQTT::Monitor() {
         hostIndex++;
       }
 
+      disconnect();
+      loop_stop();
       SPDLOG_ERROR("mqtt reinitialise");
       reinitialise(SN.c_str(), true);
       username_pw_set("register", password.c_str());

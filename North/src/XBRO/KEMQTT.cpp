@@ -118,8 +118,8 @@ void KEMQTT::Monitor() {
 
       if (reConnectNum > 7200) {  //一小时重连不上，重启进程
         SPDLOG_ERROR("mqtt disconnect too long,reboot myself!");
-        std::this_thread::sleep_for(5s);
-        exit(0);
+        std::this_thread::sleep_for(10s);
+//        exit(0);
       }
     }
   }

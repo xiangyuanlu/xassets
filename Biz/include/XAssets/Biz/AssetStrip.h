@@ -130,6 +130,7 @@ class AssetStrip : public Transaction {
   int timeout = 0;
   shared_ptr<ETag> etags[64] = {nullptr};
 
+  bool stripReadDataFinish_;// strip read all data finish
   int8_t ledSet[64] = {0};  // >0 ledstate ,<0 result[], 0 ok
 
   time_t timeUpdate = 0;

@@ -1437,19 +1437,20 @@ int AssetStrip::DO() {
         if (UNum > 64) {
           UNum = 64;
         }
-        if (stripType == 4) {
-          for (int i = 0; i < UNum; i++) {
-            if (i == 1) {
-              if (etags[i] == nullptr) {
-                etags[i] = make_shared<ETag>(esn, cid, i);
-              } else {
-                etags[i]->Update(esn);
-              }
-            } else {
-              etags[i] = make_shared<ETag>();
-            }
-          }
-        } else {
+        // if (stripType == 4) {  //独体资产条
+        //   for (int i = 0; i < UNum; i++) {
+        //     if (i == 1) {
+        //       if (etags[i] == nullptr) {
+        //         etags[i] = make_shared<ETag>(esn, cid, i);
+        //       } else {
+        //         etags[i]->Update(esn);
+        //       }
+        //     } else {
+        //       etags[i] = make_shared<ETag>();
+        //     }
+        //   }
+        // } else
+        {  //不对独体资产条做特殊处理
           for (int i = 0; i < UNum; i++) {
             if (etags[i] == nullptr) {
               etags[i] = make_shared<ETag>(esn, cid, i);
@@ -1740,7 +1741,8 @@ int AssetStrip::DO() {
         }
       } else {
         qcUSts = 0;
-        if (stripType != 4) {
+        // if (stripType != 4)
+        {  //独体条不做特殊处理
           auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
           if (resp != nullptr) {
             timeEnvUpdate = std::time(nullptr);

@@ -1279,7 +1279,7 @@ shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
 void AssetStrip::AddTelemetry(string parentId) {
   auto telem = std::make_shared<Telemetry>(parentId, cid, name);
 
-  telem->SetBordType("1.1.1.2.2.2.18");
+  telem->SetBordType("2.2.2.1.1.1.18");
   mpTelemetry[cid] = telem;
 
   MetricManager::GetInstance().AddTelemetry(telem);

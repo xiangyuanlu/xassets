@@ -28,12 +28,14 @@ class Telemetry {
   int Write(std::string args);
   void SetName(string tName);
   void SetDel();
+  void SetBordType(const std::string type);
+
  private:
   std::string tid;
   std::string id;
   std::string name;
   std::string pid;
-
+  std::string brdType_ = "";
   int attrMod;
   std::string vType;
   std::string unit;

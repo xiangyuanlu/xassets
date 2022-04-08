@@ -49,6 +49,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
+
   if (xassets::util::Network::GetBondStatus()) {
     ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
   } else {

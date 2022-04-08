@@ -38,7 +38,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       insModExpt(insModTxt),
       channel(channel),
       ledSetFlag(false),
-      stripReadDataFinish_(false){
+      stripReadDataFinish_(false) {
   if (addr < -255) {
     this->rid = esnTxt;
     return;
@@ -554,7 +554,57 @@ json AssetStrip::JsonDetial() {
   return js;
 }
 
-jsonF AssetStrip::JsonTh(int i, int& err) {
+jsonF AssetStrip::JsonThGJ(int i, int& err) {
+  jsonF js;
+  js["u_id"] = rid;
+
+  if (!GetStatusComm() || collection != 0) {
+    js["error_code"] = -121;
+    err = -121;
+    return js;
+  }
+
+  int noCount = 0;
+  int errCount = 0;
+  jsonF u[3];
+  for (int j = 0; j < 3; j++) {
+    int index = 3 * i + j;
+    if (envVal[index] == 0x7fff) {
+      u[j]["error_code"] = -120;  //未配置温湿度模块
+      noCount++;
+    } else if (envVal[index] == 0x7fee) {
+      errCount++;
+      u[j]["error_code"] = -121;  //温湿度模块异常或掉线
+    } else if (envVal[index] == 0xffff) {
+      errCount++;
+      u[j]["error_code"] = -121;  //温湿度模块异常或掉线
+    } else {
+      u[j]["error_code"] = 0;
+      u[j]["t"] = envVal[index] * 0.01f;
+      u[j]["h"] = envVal[index + 6] * 0.01f;
+    }
+  }
+
+  js["error_code"] = 0;
+  err = 0;
+  if (noCount == 3) {
+    err = -120;
+    js["error_code"] = -120;
+  }
+  if (errCount == 3) {
+    err = -121;
+    js["error_code"] = -121;
+  }
+
+  if (err == 0) {
+    js["u_top"] = u[0];
+    js["u_mid"] = u[1];
+    js["u_bot"] = u[2];
+  }
+  return js;
+}
+
+jsonF AssetStrip::JsonThTX(int i, int& err) {
   jsonF js;
   js["u_id"] = rid;
 
@@ -1229,6 +1279,7 @@ shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
 void AssetStrip::AddTelemetry(string parentId) {
   auto telem = std::make_shared<Telemetry>(parentId, cid, name);
 
+  telem->SetBordType("1.1.1.2.2.2.18");
   mpTelemetry[cid] = telem;
 
   MetricManager::GetInstance().AddTelemetry(telem);

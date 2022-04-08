@@ -2,12 +2,13 @@
 <project version="4">
   <component name="PublishConfigData">
     <serverData>
-      <paths name="237 (db9fc892-b8ff-4b3d-a9e9-a1ad440b2098)">
+      <paths name="Remote Host (13fb602e-f530-41e3-881c-5b7b7b315e7d)">
         <serverdata>
           <mappings>
-            <mapping deploy="/tmp/tmp.Tt6OPVAnc9" local="$PROJECT_DIR$" />
+            <mapping deploy="/tmp/tmp.qDBOSlWx7G" local="$PROJECT_DIR$" />
           </mappings>
           <excludedPaths>
+            <excludedPath local="true" path="$PROJECT_DIR$/cmake-build-debug" />
             <excludedPath local="true" path="$PROJECT_DIR$/cmake-build-debug" />
           </excludedPaths>
         </serverdata>

@@ -37,7 +37,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       versionWant(ver),
       insModExpt(insModTxt),
       channel(channel),
-      ledSetFlag(false) {
+      ledSetFlag(false),
+      stripReadDataFinish_(false){
   if (addr < -255) {
     this->rid = esnTxt;
     return;
@@ -462,6 +463,9 @@ json AssetStrip::ToGjJson() {
   if (!GetStatusComm()) {
     return j;
   }
+  if (stripChannelType == 1 && !stripReadDataFinish_) {
+    return j;
+  }
 
   j["u_id"] = rid;
   j["u_count"] = UNum;
@@ -481,6 +485,9 @@ json AssetStrip::ToTXJson() {
   json j;
 
   if (!GetStatusComm()) {
+    return j;
+  }
+  if (stripChannelType == 1 && !stripReadDataFinish_) {
     return j;
   }
 
@@ -1677,6 +1684,7 @@ int AssetStrip::DO() {
       }
     } break;
     case CheckUChange: {
+      stripReadDataFinish_ = true;
       if (qcUSts < 20) {
         qcUSts++;
         auto resp = pc->Query(addr, 02, 0x100, UNum);

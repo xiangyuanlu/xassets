@@ -11,7 +11,7 @@ namespace biz {
 
 class Telemetry {
  public:
-  Telemetry(std::string pid, std::string did, std::string name);
+  Telemetry(std::string pid, std::string did, std::string name, std::function<std::shared_ptr<Metric>()> getter);
   Telemetry(std::string pid, std::string tid, std::string id, std::string name,
             std::string mType, std::string unit,
             std::function<std::shared_ptr<Metric>()> getter);

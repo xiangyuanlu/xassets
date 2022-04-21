@@ -9,8 +9,8 @@ using json = nlohmann::json;
 namespace xassets {
 namespace biz {
 
-Telemetry::Telemetry(std::string pid, std::string did, std::string name)
-    : pid(pid), tid(did), name(name) {
+Telemetry::Telemetry(std::string pid, std::string did, std::string name, std::function<std::shared_ptr<Metric>()> getter)
+    : pid(pid), tid(did), name(name), getter(getter) {
   attrMod = 0;
   isDel = 0;
 }

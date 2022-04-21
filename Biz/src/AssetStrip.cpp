@@ -65,7 +65,15 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   stream << "0_" << comName.substr(3) << std::setfill('0') << std::setw(2)
          << addr;
   cid = stream.str();
-  AddTelemetry("project_root");
+  AddTelemetry("project_root", [&]() -> shared_ptr<Metric> {
+      if (!GetStatusComm()) {
+          return make_shared<Metric>(0);
+      } else if (collection != 0) {
+          return make_shared<Metric>(30);
+      } else {
+          return make_shared<Metric>(1);
+      }
+  });
 
   AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(0); });
@@ -1276,8 +1284,8 @@ shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
   return nullptr;
 }
 
-void AssetStrip::AddTelemetry(string parentId) {
-  auto telem = std::make_shared<Telemetry>(parentId, cid, name);
+void AssetStrip::AddTelemetry(string parentId, function<shared_ptr<Metric>()> getter) {
+  auto telem = std::make_shared<Telemetry>(parentId, cid, name, getter);
 
   telem->SetBordType("2.2.2.1.1.1.18");
   mpTelemetry[cid] = telem;

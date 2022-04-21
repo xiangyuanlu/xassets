@@ -50,8 +50,8 @@ class AssetStrip : public Transaction {
   json ToTXJson();
   json ToGjJson();
   json JsonDetial();
-  jsonF JsonTh(int i, int& err);
-
+  jsonF JsonThTX(int i, int& err);  //腾讯格式的温湿度json
+  jsonF JsonThGJ(int i, int& err);  //共济格式的温湿度json
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
   string RID();
@@ -130,7 +130,8 @@ class AssetStrip : public Transaction {
   int timeout = 0;
   shared_ptr<ETag> etags[64] = {nullptr};
 
-  int8_t ledSet[64] = {0};  // >0 ledstate ,<0 result[], 0 ok
+  bool stripReadDataFinish_;  // strip read all data finish
+  int8_t ledSet[64] = {0};    // >0 ledstate ,<0 result[], 0 ok
 
   time_t timeUpdate = 0;
   time_t timeInvalid = 0;
@@ -159,7 +160,7 @@ class AssetStrip : public Transaction {
  private:
   string EnvTxt(int val);
 
-  void AddTelemetry(string parentId);
+  void AddTelemetry(string parentId, function<shared_ptr<Metric>()> getter);
   void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);
   void AddTelemetry(string id, string name, string vtype, string unit,

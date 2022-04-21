@@ -89,7 +89,11 @@ void handleU(request &req, response &res) {
       bool bErr = false;
       auto strips = AssetsManager::GetInstance().GetStrips(0, "");
       for (auto s : strips) {
-        jsList.push_back(s->JsonTh(index, err));
+        if (authKey == 0) {
+          jsList.push_back(s->JsonThTX(index, err));
+        } else {
+          jsList.push_back(s->JsonThGJ(index, err));
+        }
         if (err == 0) {
           bErr = true;
         }
@@ -220,7 +224,7 @@ void handleGJU(request &req, response &res) {
     bool bErr = false;
     auto strips = AssetsManager::GetInstance().GetStrips(0, "");
     for (auto s : strips) {
-      jsList.push_back(s->JsonTh(index, err));
+      jsList.push_back(s->JsonThGJ(index, err));
       if (err == 0) {
         bErr = true;
       }

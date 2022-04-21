@@ -7,7 +7,7 @@ namespace biz {
 Metric::Metric(string val) : state(1), valueTxt(val) {
   time = std::time(nullptr);
 }
-Metric::Metric(int state) : state(state) { time = std::time(nullptr); }
+Metric::Metric(int state) : state(state) { time = std::time(nullptr); valueTxt = ""; }
 string Metric::ID() { return id; }
 
 string Metric::ValueTxt() { return valueTxt; }

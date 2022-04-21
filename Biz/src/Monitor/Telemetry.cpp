@@ -9,8 +9,8 @@ using json = nlohmann::json;
 namespace xassets {
 namespace biz {
 
-Telemetry::Telemetry(std::string pid, std::string did, std::string name)
-    : pid(pid), tid(did), name(name) {
+Telemetry::Telemetry(std::string pid, std::string did, std::string name, std::function<std::shared_ptr<Metric>()> getter)
+    : pid(pid), tid(did), name(name), getter(getter) {
   attrMod = 0;
   isDel = 0;
 }
@@ -51,6 +51,9 @@ string Telemetry::Attribute() {
     json js;
     js["name"] = name;
     js["ci_type"] = "2";
+    if (brdType_.empty() == false) {
+      js["device_type"] = brdType_;
+    }
     js["event_rules"] = json::array();
     return js.dump();
   } else if (attrMod == 1) {
@@ -116,15 +119,11 @@ int Telemetry::Write(std::string args) {
   }
   return -1;
 }
-void Telemetry::SetName(string tName) {
-  name = tName;
-}
+void Telemetry::SetName(string tName) { name = tName; }
 
-void Telemetry::SetDel() {
-    isDel = 1;
-}
-int Telemetry::IsDel() {
-    return isDel;
-}
+void Telemetry::SetDel() { isDel = 1; }
+int Telemetry::IsDel() { return isDel; }
+
+void Telemetry::SetBordType(const std::string type) { brdType_ = type; }
 }  // namespace biz
 }  // namespace xassets

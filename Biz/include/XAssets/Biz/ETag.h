@@ -70,7 +70,7 @@ class ETag {
   bool dummy = false;
 
  private:
-  void AddTelemetry();
+//  void AddTelemetry();
   void AddTelemetry(string id, string name, string vtype, string unit,
                     function<shared_ptr<Metric>()> getter);
   void AddTelemetry(string id, string name, string vtype, string unit,

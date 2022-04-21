@@ -253,7 +253,9 @@ XDUDManager& XDUDManager::GetInstance() {
 }
 
 void XDUDManager::AddTelemetry(string parentId) {
-  auto telem = std::make_shared<Telemetry>(parentId, cid, name);
+  auto telem = std::make_shared<Telemetry>(parentId, cid, name, [&]() -> shared_ptr<Metric> {
+      return make_shared<Metric>(1);
+    });
     telem->SetBordType("2.3.1.1.1.18.1");
   mpTelemetry[cid] = telem;
 

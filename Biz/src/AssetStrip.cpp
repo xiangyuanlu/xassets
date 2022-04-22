@@ -66,13 +66,25 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
          << addr;
   cid = stream.str();
   AddTelemetry("project_root", [&]() -> shared_ptr<Metric> {
+      int nValue = 1;
       if (!GetStatusComm()) {
-          return make_shared<Metric>(0);
+          nValue = 0;
       } else if (collection != 0) {
-          return make_shared<Metric>(30);
-      } else {
-          return make_shared<Metric>(1);
+          nValue = 30;
       }
+
+      if (std::abs(timeInvalid - prevTime[21]) > ValuePushMax ||
+          (nValue != prevValue[21])) {
+          if (prevTime[21] == 0) {
+              prevTime[21] = timeInvalid + rand() % ValuePushMax;
+          } else {
+              prevTime[21] = timeInvalid;
+          }
+          prevValue[21] = nValue;
+
+          return make_shared<Metric>(nValue);
+      }
+      return nullptr;
   });
 
   AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",

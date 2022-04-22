@@ -209,14 +209,14 @@ ETag::ETag(string esn, string pid, int idx)
       });
 }
 
-void ETag::AddTelemetry() {
-  auto telem = std::make_shared<Telemetry>(parentID, cid,
-                                           "标签" + std::to_string(index + 1));
-
-  mpTelemetry[cid] = telem;
-
-  MetricManager::GetInstance().AddTelemetry(telem);
-}
+//void ETag::AddTelemetry() {
+//  auto telem = std::make_shared<Telemetry>(parentID, cid,
+//                                           "标签" + std::to_string(index + 1));
+//
+//  mpTelemetry[cid] = telem;
+//
+//  MetricManager::GetInstance().AddTelemetry(telem);
+//}
 void ETag::AddTelemetry(string id, string name, string vtype, string unit,
                         function<shared_ptr<Metric>()> getter) {
   auto idN = "2_" + std::to_string(100 + index + 1) + "_" + id;

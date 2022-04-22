@@ -236,7 +236,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return nullptr;
   });
 
-  AddTelemetry("2_4_0", "安装模式", "string", "", [&]() -> shared_ptr<Metric> {
+  AddTelemetry("2_4_0", "安装模式", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 0;
 
     if (!GetStatusComm()) {
@@ -259,7 +259,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       if (nValue >= 0x8000) {
         return make_shared<Metric>(nValue & 0xff);
       } else {
-        return make_shared<Metric>(nValue == 0 ? "上安装" : "下安装");
+//        return make_shared<Metric>(nValue == 0 ? "上安装" : "下安装");
+        return make_shared<Metric>(to_string(nValue));
       }
     }
     return nullptr;

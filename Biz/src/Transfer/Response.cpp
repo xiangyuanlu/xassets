@@ -24,6 +24,9 @@ bool Response::OK() {
   if ((frame[1] & 0x80) != 0) return false;
   return true;
 }
+int Response::GetDataLen() {
+    return frame[2];
+}
 string Response::Dump() {
   std::stringstream ss;
   ss << std::setfill('0') << std::hex;

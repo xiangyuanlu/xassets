@@ -1822,11 +1822,10 @@ int AssetStrip::DO() {
         qcUSts = 0;
         if (stripType != 4) {
           auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
-          if (resp != nullptr) {
+          if (resp != nullptr && resp->GetDataLen() == 24) {
             timeEnvUpdate = std::time(nullptr);
             for (int i = 0; i < 12; i++) {
               auto env = resp->GetUint16(i);
-
               envVal[i] = env;
             }
           }

@@ -240,7 +240,6 @@ XDUDManager::XDUDManager() : syncThread(-1) {
   });
 
   AddTelemetry("2_8_0", "IP Bonding状态", "int", "", [&]() -> shared_ptr<Metric> {
-      int nValue = ioValue[0];
       if (std::abs(timeInvalid - prevTime[13]) > 15) {
           prevTime[13] = timeInvalid;
           return make_shared<Metric>(std::to_string(util::Network::GetBondStatus()));

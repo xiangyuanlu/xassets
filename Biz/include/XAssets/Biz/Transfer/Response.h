@@ -20,6 +20,7 @@ class Response {
   string GetCString();
   int GetBytes(int offset, char* buffer, int length);
   bool OK();
+  int GetDataLen();
 
   string GetString(int index);
 

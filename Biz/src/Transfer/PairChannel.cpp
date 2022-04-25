@@ -186,6 +186,9 @@ void PairChannel::recvLoop(int index) {
       }
 
       if (frmLen >= 5) {
+        if (frmLen - 5 < frm[2]) {
+            continue;
+        }
         if ((frmLen < 8) && ((frm[1] & 0x80) == 0)) {  // to small
           continue;
         }

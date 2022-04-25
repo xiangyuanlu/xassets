@@ -25,7 +25,7 @@ bool Response::OK() {
   return true;
 }
 int Response::GetDataLen() {
-    return frame[1];
+    return frame[2];
 }
 string Response::Dump() {
   std::stringstream ss;

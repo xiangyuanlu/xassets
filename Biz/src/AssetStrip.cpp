@@ -1511,7 +1511,7 @@ int AssetStrip::DO() {
         timeout = 0;
 
         stripType = resp->GetUint16(0);
-
+        SPDLOG_INFO("ESN:{0} stripType{1}", esn.c_str(), stripType);
         UNum = resp->GetUint16(3);
         if (UNum > 64) {
           UNum = 64;

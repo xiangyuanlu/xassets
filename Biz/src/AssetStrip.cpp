@@ -1821,17 +1821,42 @@ int AssetStrip::DO() {
         }
       } else {
         qcUSts = 0;
-        // if (stripType != 4)
-        {  //独体条不做特殊处理
-          auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
-          if (resp != nullptr && resp->GetDataLen() == 24) {
-            timeEnvUpdate = std::time(nullptr);
+        auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
+        if (resp != nullptr && resp->GetDataLen() == 24) {
+          timeEnvUpdate = std::time(nullptr);
+          if (stripType != 4)
+          {
             for (int i = 0; i < 12; i++) {
               auto env = resp->GetUint16(i);
               envVal[i] = env;
             }
+          } else {//独体条做特殊处理
+            for (int i = 3; i < 6; i++) {
+              auto env1 = resp->GetUint16(i);
+              auto env2 = resp->GetUint16(i+6);
+              envVal[i] = env1;
+              envVal[i+6] = env2;
+            }
+            if (insMod != "") {
+              if (insMod == "U") {
+                envVal[0] = resp->GetUint16(0);
+                envVal[6] = resp->GetUint16(6);
+                envVal[1] = envVal[0];
+                envVal[7] = envVal[6];
+                envVal[2] = envVal[0];
+                envVal[8] = envVal[6];
+              } else {
+                envVal[0] = resp->GetUint16(2);
+                envVal[6] = resp->GetUint16(8);
+                envVal[1] = envVal[0];
+                envVal[7] = envVal[6];
+                envVal[2] = envVal[0];
+                envVal[8] = envVal[6];
+              }
+            }
           }
         }
+
         Invalidate(0);
         for (int index = 0; index < UNum; index++) {
           auto tag = etags[index];

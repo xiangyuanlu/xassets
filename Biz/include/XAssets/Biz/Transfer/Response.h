@@ -13,6 +13,7 @@ class Response {
   ~Response();
 
  public:
+  int SplitData();
   string Dump();
   int GetUint16(int index);
   int GetBit(int index);

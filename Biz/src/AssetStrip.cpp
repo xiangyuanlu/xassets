@@ -66,25 +66,25 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
          << addr;
   cid = stream.str();
   AddTelemetry("project_root", [&]() -> shared_ptr<Metric> {
-      int nValue = 1;
-      if (!GetStatusComm()) {
-          nValue = 0;
-      } else if (collection != 0) {
-          nValue = 30;
-      }
+    int nValue = 1;
+    if (!GetStatusComm()) {
+      nValue = 0;
+    } else if (collection != 0) {
+      nValue = 30;
+    }
 
-      if (std::abs(timeInvalid - prevTime[21]) > ValuePushMax ||
-          (nValue != prevValue[21])) {
-          if (prevTime[21] == 0) {
-              prevTime[21] = timeInvalid + rand() % ValuePushMax;
-          } else {
-              prevTime[21] = timeInvalid;
-          }
-          prevValue[21] = nValue;
-
-          return make_shared<Metric>(nValue);
+    if (std::abs(timeInvalid - prevTime[21]) > ValuePushMax ||
+        (nValue != prevValue[21])) {
+      if (prevTime[21] == 0) {
+        prevTime[21] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[21] = timeInvalid;
       }
-      return nullptr;
+      prevValue[21] = nValue;
+
+      return make_shared<Metric>(nValue);
+    }
+    return nullptr;
   });
 
   AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",
@@ -260,7 +260,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         return make_shared<Metric>(nValue & 0xff);
       } else {
         return make_shared<Metric>(to_string(nValue));
-//        return make_shared<Metric>(nValue == 0 ? "上安装" : "下安装");
+        //        return make_shared<Metric>(nValue == 0 ? "上安装" : "下安装");
       }
     }
     return nullptr;
@@ -1297,7 +1297,8 @@ shared_ptr<Metric> AssetStrip::GetEnvMetric(int index) {
   return nullptr;
 }
 
-void AssetStrip::AddTelemetry(string parentId, function<shared_ptr<Metric>()> getter) {
+void AssetStrip::AddTelemetry(string parentId,
+                              function<shared_ptr<Metric>()> getter) {
   auto telem = std::make_shared<Telemetry>(parentId, cid, name, getter);
 
   telem->SetBordType("2.2.2.1.1.1.18");
@@ -1824,34 +1825,43 @@ int AssetStrip::DO() {
         auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
         if (resp != nullptr && resp->GetDataLen() == 24) {
           timeEnvUpdate = std::time(nullptr);
-          if (stripType != 4)
-          {
+          SPDLOG_ERROR("stripType:{0}", stripType);
+          if (stripType != 4 && UNum != 3) {
             for (int i = 0; i < 12; i++) {
               auto env = resp->GetUint16(i);
               envVal[i] = env;
             }
-          } else {//独体条做特殊处理
-            for (int i = 3; i < 6; i++) {
-              auto env1 = resp->GetUint16(i);
-              auto env2 = resp->GetUint16(i+6);
-              envVal[i] = env1;
-              envVal[i+6] = env2;
-            }
-            if (insMod != "") {
-              if (insMod == "U") {
-                envVal[0] = resp->GetUint16(0);
-                envVal[6] = resp->GetUint16(6);
-                envVal[1] = envVal[0];
-                envVal[7] = envVal[6];
-                envVal[2] = envVal[0];
-                envVal[8] = envVal[6];
-              } else {
-                envVal[0] = resp->GetUint16(2);
-                envVal[6] = resp->GetUint16(8);
-                envVal[1] = envVal[0];
-                envVal[7] = envVal[6];
-                envVal[2] = envVal[0];
-                envVal[8] = envVal[6];
+          } else {
+            //独体条做特殊处理
+
+            if (UNum == 3) {
+              //独体条3U做特殊处理
+              resp->SplitData();
+              envVal[0] = resp->GetUint16(0);
+              envVal[6] = resp->GetUint16(1);
+            } else {
+              for (int i = 3; i < 6; i++) {
+                auto env1 = resp->GetUint16(i);
+                auto env2 = resp->GetUint16(i + 6);
+                envVal[i] = env1;
+                envVal[i + 6] = env2;
+              }
+              if (insMod != "") {
+                if (insMod == "U") {
+                  envVal[0] = resp->GetUint16(0);
+                  envVal[6] = resp->GetUint16(6);
+                  envVal[1] = envVal[0];
+                  envVal[7] = envVal[6];
+                  envVal[2] = envVal[0];
+                  envVal[8] = envVal[6];
+                } else {
+                  envVal[0] = resp->GetUint16(2);
+                  envVal[6] = resp->GetUint16(8);
+                  envVal[1] = envVal[0];
+                  envVal[7] = envVal[6];
+                  envVal[2] = envVal[0];
+                  envVal[8] = envVal[6];
+                }
               }
             }
           }

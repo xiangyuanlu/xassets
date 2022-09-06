@@ -1,8 +1,10 @@
 #include <XAssets/Biz/Transfer/Response.h>
 #include <memory.h>
 
+#include <algorithm>
 #include <iomanip>
 #include <sstream>
+#include <vector>
 namespace xassets {
 namespace biz {
 
@@ -20,13 +22,23 @@ Response::~Response() {
   }
 }
 
+int Response::SplitData() {
+  std::vector<char> buff(frame, frame + length - 2);
+
+  buff.erase(remove(buff.begin(), buff.end(), 0x7f), buff.end());
+  buff.erase(remove(buff.begin(), buff.end(), (char)0xff), buff.end());
+  for (int i = 0; i < buff.size(); i++) {
+    frame[i] = buff[i];
+  }
+
+  return 0;
+}
+
 bool Response::OK() {
   if ((frame[1] & 0x80) != 0) return false;
   return true;
 }
-int Response::GetDataLen() {
-    return frame[2];
-}
+int Response::GetDataLen() { return frame[2]; }
 string Response::Dump() {
   std::stringstream ss;
   ss << std::setfill('0') << std::hex;
@@ -50,10 +62,10 @@ string Response::GetCString() {
   int cnt = frame[2];
   char prev = 0;
   int num = 0;
-  for(int i=0;i<cnt/2;i++){
-      prev = frame[3 + i*2];
-      frame[3 + i*2]=frame[4 + i*2];
-      frame[4 + i*2]=prev;
+  for (int i = 0; i < cnt / 2; i++) {
+    prev = frame[3 + i * 2];
+    frame[3 + i * 2] = frame[4 + i * 2];
+    frame[4 + i * 2] = prev;
   }
   for (int i = 0; i < cnt; i++) {
     if (3 + i >= length) {
@@ -62,8 +74,8 @@ string Response::GetCString() {
     if (frame[3 + i] == 0) {
       break;
     }
-    if(frame[3 + i] < 33 || frame[3 + i] > 125){
-      frame[3 + i]='0';
+    if (frame[3 + i] < 33 || frame[3 + i] > 125) {
+      frame[3 + i] = '0';
     }
     num++;
   }

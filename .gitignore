@@ -2,3 +2,7 @@ build/*
 build-arm/*
 Version/*
 dist/*
+KE_BUILD/www
+KE_BUILD/xassets
+KE_BUILD/*.tgz
+KE_BUILD/*.md5

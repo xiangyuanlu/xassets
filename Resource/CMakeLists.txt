@@ -30,11 +30,11 @@ cmrc_add_resource_library(
     misc
     PREFIX
     misc
-    "misc/S68xassets"
-    "misc/S30bond"
-    "misc/S05watchdog.sh"
-    "misc/interfaces_bond"
-    "misc/interfaces_normal"
+    # "misc/S68xassets"
+    # "misc/S30bond"
+    # "misc/S05watchdog.sh"
+    # "misc/interfaces_bond"
+    # "misc/interfaces_normal"
     )
 
   

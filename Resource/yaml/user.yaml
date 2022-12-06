@@ -1,7 +1,7 @@
 version: 1.0
 
 users:
-  - {id: 1, name: admin, psmd5: fda72f875117a6eacd372477a6057bf4, role: 255}
+  - {id: 1, name: admin, psmd5: 12ca6de79dce6ab4e445879b769b6424, role: 255}
   - {id: 0, name: guest, psmd5: 1212121, role: 0}
   - {id: 0, name: guest, psmd5: 1212121, role: 0}
   - {id: 0, name: guest, psmd5: 1212121, role: 0}

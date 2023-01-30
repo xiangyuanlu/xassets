@@ -1,11 +1,11 @@
 
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/XDUDManager.h>
-#include <XAssets/Config/ConfigGpio.h>
 #include <XAssets/Config/ConfigGlobal.h>
+#include <XAssets/Config/ConfigGpio.h>
 #include <XAssets/Util/Exec.h>
-#include <XAssets/Util/Time.h>
 #include <XAssets/Util/Network.h>
+#include <XAssets/Util/Time.h>
 
 #include <thread>
 
@@ -19,10 +19,10 @@ namespace biz {
 XDUDManager::XDUDManager() : syncThread(-1) {
   timeServer = "";
   autoSync = 0;
-  eth0Status = make_shared<fstream>( "/sys/class/net/eth0/carrier",
-          ios::in | ios::out);
-  eth1Status = make_shared<fstream>( "/sys/class/net/eth1/carrier",
-          ios::in | ios::out);
+  eth0Status =
+      make_shared<fstream>("/sys/class/net/eth0/carrier", ios::in | ios::out);
+  eth1Status =
+      make_shared<fstream>("/sys/class/net/eth1/carrier", ios::in | ios::out);
   std::thread trdCheck(&XDUDManager::CheckIO, this);
   trdCheck.detach();
 
@@ -46,7 +46,7 @@ XDUDManager::XDUDManager() : syncThread(-1) {
   });
 
   AddTelemetry("1_2_0", "设备型号", "string", "", [&]() -> shared_ptr<Metric> {
-    std::string nValue = "XDUD-G3000";
+    std::string nValue = "RB-C RJ45";
 
     if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax ||
         (nValue != prevTxtValue[1])) {
@@ -63,7 +63,7 @@ XDUDManager::XDUDManager() : syncThread(-1) {
     return nullptr;
   });
   AddTelemetry("1_3_0", "硬件版本", "string", "", [&]() -> shared_ptr<Metric> {
-    std::string nValue = "G3000";
+    std::string nValue = "RB-C RJ45 V1.1";
 
     if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax ||
         (nValue != prevTxtValue[2])) {
@@ -81,7 +81,7 @@ XDUDManager::XDUDManager() : syncThread(-1) {
   });
 
   AddTelemetry("1_4_0", "操作系统", "string", "", [&]() -> shared_ptr<Metric> {
-    std::string nValue = "Linux-3.10.108";
+    std::string nValue = "Linux-3.14.28";
 
     if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax ||
         (nValue != prevTxtValue[3])) {
@@ -97,157 +97,6 @@ XDUDManager::XDUDManager() : syncThread(-1) {
     }
     return nullptr;
   });
-
-  AddTelemetry("1_5_0", "产品类型", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = 1;
-
-    if (std::abs(timeInvalid - prevTime[4]) > ValuePushMax ||
-        (nValue != prevValue[4])) {
-      if (prevTime[4] == 0) {
-        prevTime[4] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[4] = timeInvalid;
-      }
-
-      prevValue[4] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-
-  AddTelemetry("2_1_0", "DI1", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[5];
-
-    if (std::abs(timeInvalid - prevTime[5]) > ValuePushMax ||
-        (nValue != prevValue[5])) {
-      if (prevTime[5] == 0) {
-        prevTime[5] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[5] = timeInvalid;
-      }
-
-      prevValue[5] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-  AddTelemetry("2_2_0", "DI2", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[6];
-
-    if (std::abs(timeInvalid - prevTime[6]) > ValuePushMax ||
-        (nValue != prevValue[6])) {
-      if (prevTime[6] == 0) {
-        prevTime[6] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[6] = timeInvalid;
-      }
-
-      prevValue[6] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-
-  AddTelemetry("2_3_0", "LAN1", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[7];
-
-    if (std::abs(timeInvalid - prevTime[7]) > ValuePushMax ||
-        (nValue != prevValue[7])) {
-      if (prevTime[7] == 0) {
-        prevTime[7] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[7] = timeInvalid;
-      }
-
-      prevValue[7] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-  AddTelemetry("2_4_0", "LAN2", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[8];
-
-    if (std::abs(timeInvalid - prevTime[8]) > ValuePushMax ||
-        (nValue != prevValue[8])) {
-      if (prevTime[8] == 0) {
-        prevTime[8] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[8] = timeInvalid;
-      }
-
-      prevValue[8] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-  AddTelemetry("2_5_0", "电源1", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[3];
-
-    if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax ||
-        (nValue != prevValue[9])) {
-      if (prevTime[9] == 0) {
-        prevTime[9] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[9] = timeInvalid;
-      }
-
-      prevValue[9] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-
-  AddTelemetry("2_6_0", "电源2", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[4];
-
-    if (std::abs(timeInvalid - prevTime[10]) > ValuePushMax ||
-        (nValue != prevValue[10])) {
-      if (prevTime[10] == 0) {
-        prevTime[10] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[10] = timeInvalid;
-      }
-
-      prevValue[10] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-
-  AddTelemetry("2_7_0", "总电源", "int", "", [&]() -> shared_ptr<Metric> {
-    int nValue = ioValue[0];
-
-    if (std::abs(timeInvalid - prevTime[11]) > ValuePushMax ||
-        (nValue != prevValue[11])) {
-      if (prevTime[11] == 0) {
-        prevTime[11] = timeInvalid + rand() % ValuePushMax;
-      } else {
-        prevTime[11] = timeInvalid;
-      }
-
-      prevValue[11] = nValue;
-
-      return make_shared<Metric>(std::to_string(nValue));
-    }
-    return nullptr;
-  });
-
-  AddTelemetry("2_8_0", "IP Bonding状态", "int", "", [&]() -> shared_ptr<Metric> {
-      if (std::abs(timeInvalid - prevTime[13]) > 15) {
-          prevTime[13] = timeInvalid;
-          return make_shared<Metric>(std::to_string(util::Network::GetBondStatus()));
-      }
-      return nullptr;
-  });
-
-  SetTimeSync("", false, false);
 }
 
 XDUDManager::~XDUDManager() {}
@@ -257,23 +106,24 @@ XDUDManager& XDUDManager::GetInstance() {
 }
 
 void XDUDManager::AddTelemetry(string parentId) {
-  auto telem = std::make_shared<Telemetry>(parentId, cid, name, [&]() -> shared_ptr<Metric> {
-      int nValue = 1;
-      if (std::abs(timeInvalid - prevTime[12]) > ValuePushMax ||
-          (nValue != prevValue[12])) {
+  auto telem = std::make_shared<Telemetry>(
+      parentId, cid, name, [&]() -> shared_ptr<Metric> {
+        int nValue = 1;
+        if (std::abs(timeInvalid - prevTime[12]) > ValuePushMax ||
+            (nValue != prevValue[12])) {
           if (prevTime[12] == 0) {
-              prevTime[12] = timeInvalid + rand() % ValuePushMax;
+            prevTime[12] = timeInvalid + rand() % ValuePushMax;
           } else {
-              prevTime[12] = timeInvalid;
+            prevTime[12] = timeInvalid;
           }
 
           prevValue[12] = nValue;
 
           return make_shared<Metric>(nValue);
-      }
-      return nullptr;
-    });
-    telem->SetBordType("2.3.1.1.1.18.1");
+        }
+        return nullptr;
+      });
+  telem->SetBordType("2.3.1.1.1.18.1");
   mpTelemetry[cid] = telem;
 
   MetricManager::GetInstance().AddTelemetry(telem);
@@ -352,7 +202,6 @@ void XDUDManager::CheckIO() {
     ioValue[5] = cfgGpio.IN("DI1");
     ioValue[6] = cfgGpio.IN("DI2");
 
-
     if (eth0Status != nullptr && eth0Status->is_open()) {
       eth0Status->seekp(0);
       char buffer[2];
@@ -375,66 +224,67 @@ void XDUDManager::CheckIO() {
 }
 
 void XDUDManager::SetTimeSync(const string& ip, bool autosync, bool nowsync) {
-    ConfigGlobal &confGbl = ConfigGlobal::GetInstance();
-    string ntpFilePath = confGbl.CurrentDir() + "/config/ntp.yaml";
-    confGbl.PeelFile("ntp.yaml");
-    auto nodeYml = YAML::LoadFile(ntpFilePath);
-    if (ip.size() > 0) {
-        nodeYml["time_server"] = ip;
-        nodeYml["auto_update"] = autosync ? 1 : 0;
+  ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
+  string ntpFilePath = confGbl.CurrentDir() + "/config/ntp.yaml";
+  confGbl.PeelFile("ntp.yaml");
+  auto nodeYml = YAML::LoadFile(ntpFilePath);
+  if (ip.size() > 0) {
+    nodeYml["time_server"] = ip;
+    nodeYml["auto_update"] = autosync ? 1 : 0;
 
-        if (nowsync) {
-            string strCmd = "/usr/bin/ntpdate -b " + ip + " && hwclock -uw";
-            string strRet = util::Exec::Run(strCmd);
-            if (strRet.find("no server") == string::npos) {
-                nodeYml["update_status"] = 1;
-            } else {
-                nodeYml["update_status"] = 0;
-            }
-            nodeYml["last_update_time"] = util::CTime::GetSystemTime();
-        }
-        std::ofstream fout(ntpFilePath);
-        fout << nodeYml;
-        timeServer = ip;
-        autoSync = autosync;
-    } else {
-        auto itm1 = nodeYml["time_server"];
-        if (itm1.IsDefined() && !itm1.IsNull()) {
-            timeServer = itm1.as<std::string>();
-        }
-        auto itm2 = nodeYml["auto_update"];
-        if (itm2.IsDefined() && !itm2.IsNull()) {
-            autoSync = itm2.as<int>();
-        }
+    if (nowsync) {
+      string strCmd = "/usr/bin/ntpdate -b " + ip + " && hwclock -uw";
+      string strRet = util::Exec::Run(strCmd);
+      if (strRet.find("no server") == string::npos) {
+        nodeYml["update_status"] = 1;
+      } else {
+        nodeYml["update_status"] = 0;
+      }
+      nodeYml["last_update_time"] = util::CTime::GetSystemTime();
     }
+    std::ofstream fout(ntpFilePath);
+    fout << nodeYml;
+    timeServer = ip;
+    autoSync = autosync;
+  } else {
+    auto itm1 = nodeYml["time_server"];
+    if (itm1.IsDefined() && !itm1.IsNull()) {
+      timeServer = itm1.as<std::string>();
+    }
+    auto itm2 = nodeYml["auto_update"];
+    if (itm2.IsDefined() && !itm2.IsNull()) {
+      autoSync = itm2.as<int>();
+    }
+  }
 
-    if (autoSync && timeServer.size() > 0 && syncThread < 0) {  // start thread sync time
-        std::thread trdSync(&XDUDManager::TimeSync, this);
-        syncThread = trdSync.native_handle();
-        trdSync.detach();
-    }
+  if (autoSync && timeServer.size() > 0 &&
+      syncThread < 0) {  // start thread sync time
+    std::thread trdSync(&XDUDManager::TimeSync, this);
+    syncThread = trdSync.native_handle();
+    trdSync.detach();
+  }
 }
 
-void XDUDManager::TimeSync () {
-    std::chrono::seconds(2);
-    string filePath =
-            ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
-    while (autoSync) {
-        std::chrono::seconds(3600);  // 1h sync time
-        string strCmd = "/usr/bin/ntpdate -b " + timeServer + " && hwclock -uw";
-        string strRet = util::Exec::Run(strCmd);
+void XDUDManager::TimeSync() {
+  std::chrono::seconds(2);
+  string filePath =
+      ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
+  while (autoSync) {
+    std::chrono::seconds(3600);  // 1h sync time
+    string strCmd = "/usr/bin/ntpdate -b " + timeServer + " && hwclock -uw";
+    string strRet = util::Exec::Run(strCmd);
 
-        auto ntpYml = YAML::LoadFile(filePath);
-        if (strRet.find("step time server") == string::npos) {
-            ntpYml["update_status"] = 0;
-        } else {
-            ntpYml["update_status"] = 1;
-        }
-        ntpYml["last_update_time"] = util::CTime::GetSystemTime();
-        std::ofstream fo(filePath);
-        fo << ntpYml;
+    auto ntpYml = YAML::LoadFile(filePath);
+    if (strRet.find("step time server") == string::npos) {
+      ntpYml["update_status"] = 0;
+    } else {
+      ntpYml["update_status"] = 1;
     }
-    syncThread = -1;
+    ntpYml["last_update_time"] = util::CTime::GetSystemTime();
+    std::ofstream fo(filePath);
+    fo << ntpYml;
+  }
+  syncThread = -1;
 }
 }  // namespace biz
 }  // namespace xassets

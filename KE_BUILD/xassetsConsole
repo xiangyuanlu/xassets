@@ -26,15 +26,15 @@ do_start()
 do_stop()
 {
 	if [ -z "${ARCH}" ]; then
-		pid=`ps -ef | grep "${SVRNAME} " | grep -v "grep" | awk '{print $2}'`
+		pid=`ps -ef | grep "${SVRNAME}" | grep -v "grep" | grep -v "xassetsConsole" | awk '{print $2}'`
 	elif [ "${ARCH}" == "arm" ]; then
-		pid=`ps -ef | grep "${SVRNAME} " | grep -v "grep" | awk '{print $1}'`
+		pid=`ps -ef | grep "${SVRNAME}" | grep -v "grep" | grep -v "xassetsConsole" | awk '{print $1}'`
 	elif [ "${ARCH}" == "armv5" ]; then
-		pid=`ps -ef | grep "${SVRNAME} " | grep -v "grep" | awk '{print $1}'`
+		pid=`ps -ef | grep "${SVRNAME}" | grep -v "grep" | grep -v "xassetsConsole" | awk '{print $1}'`
 	elif [ "${ARCH}" == "armv7l" ]; then
-		pid=`ps -ef | grep "${SVRNAME} " | grep -v "grep" | awk '{print $1}'`
+		pid=`ps -ef | grep "${SVRNAME}" | grep -v "grep" | grep -v "xassetsConsole" | awk '{print $1}'`
 	else
-		pid=`ps -ef | grep "${SVRNAME} " | grep -v "grep" | awk '{print $2}'`
+		pid=`ps -ef | grep "${SVRNAME}" | grep -v "grep" | grep -v "xassetsConsole" | awk '{print $2}'`
 	fi
 
 	if [ -n $pid ]; then

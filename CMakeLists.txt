@@ -78,6 +78,7 @@ add_subdirectory(Util)
 add_subdirectory(Biz)
 add_subdirectory(Web)
 add_subdirectory(North)
+target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/xbrother/xassets/RelyLibs/ld-linux.so.3,-rpath=/opt/xbrother/xassets/RelyLibs")
 
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 

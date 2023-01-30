@@ -50,11 +50,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
 
-  if (xassets::util::Network::GetBondStatus()) {
-    ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
-  } else {
-    ra.set_addr(xassets::util::Network::GetIpByName("eth0"));
-  }
+  ra.set_addr(xassets::util::Network::GetIpByNameRC("eth0"));
 
   password = ra.SerializeAsString();
   mosqpp::lib_init();  // Mandatory initialization for mosquitto library
@@ -120,7 +116,7 @@ void KEMQTT::Monitor() {
       if (reConnectNum > 7200) {  //一小时重连不上，重启进程
         SPDLOG_ERROR("mqtt disconnect too long,reboot myself!");
         std::this_thread::sleep_for(10s);
-//        exit(0);
+        //        exit(0);
       }
     }
   }
@@ -233,8 +229,8 @@ void KEMQTT::MetricPublish() {
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
       if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-          SPDLOG_TRACE("Mqtt send metric：{0} value:{1} state:{2} time:{3}", m->ID(),
-                       m->ValueTxt(), m->State(), m->Time());
+        SPDLOG_TRACE("Mqtt send metric：{0} value:{1} state:{2} time:{3}",
+                     m->ID(), m->ValueTxt(), m->State(), m->Time());
       }
       num++;
       if (num > 1000) {

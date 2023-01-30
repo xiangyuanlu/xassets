@@ -10,6 +10,8 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include <iostream>
+
 namespace xassets {
 
 namespace util {
@@ -152,10 +154,11 @@ int HwAgent::CheckSN() {
     }
     snLen--;
   }
-  SN = string(((char *)decryptMsg), snLen);
-  if (SN.empty() == false) {
-    SN = SN.substr(4);
-  }
+  // SN = string(((char *)decryptMsg), snLen);
+  GetRainbowCSN(SN);
+  // if (SN.empty() == false) {
+  //   SN = SN.substr(4);
+  // }
 
   char macBuf[32];
 
@@ -182,6 +185,23 @@ int HwAgent::GetSN(string &sn) {
     return -1;
   }
   sn = SN;
+  return 0;
+}
+
+int HwAgent::GetRainbowCSN(string &sn) {
+  int fd = open("/sys/bus/i2c/devices/0-0054/eeprom", O_RDONLY);
+  if (fd < 0) return -1;
+  char buff[20] = {0};
+  auto rc = read(fd, &buff, 20);
+  if (rc < 0) {
+    close(fd);
+    return -1;
+  }
+  sn = std::string(buff, 20);
+  std::cout << sn << std::endl;
+  std::cout << sn.length() << std::endl;
+  close(fd);
+
   return 0;
 }
 

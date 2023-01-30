@@ -126,9 +126,7 @@ install: deploy_env
 
 	##安装服务monit配置
 	cp -rf $(SERVICE).xbrother /etc/monit.d/$(SERVICE).xbrother; \
-	
-	cp -rf  ./config/ctl_$(SERVICE).yaml /etc/xnomd/pod/ctl_$(SERVICE).yaml
-	$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
+	#$(call env_exchange,/etc/monit.d/$(SERVICE).xbrother)
 	
 	
 

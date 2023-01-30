@@ -20,6 +20,7 @@ class HwAgent {
  public:
   static HwAgent& GetInstance();
   int GetSN(string& sn);
+  int GetRainbowCSN(string& sn);
   string& GetMAC(int n);
 
  private:

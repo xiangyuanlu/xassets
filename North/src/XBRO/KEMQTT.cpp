@@ -49,8 +49,18 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
   ra.set_name(name.c_str());
+#ifdef RAINBOW_C
+  ra.set_addr("127.0.0.1");
+  ra.set_hardware_info("RB-C3214-I1012-D");
+#else
+  if (xassets::util::Network::GetBondStatus()) {
+    ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
+  } else {
+    ra.set_addr(xassets::util::Network::GetIpByName("eth0"));
+  }
 
-  ra.set_addr(xassets::util::Network::GetIpByNameRC("eth0"));
+  ra.set_hardware_info("FAU-A3000-I0404-Dx");
+#endif
 
   password = ra.SerializeAsString();
   mosqpp::lib_init();  // Mandatory initialization for mosquitto library
@@ -133,6 +143,8 @@ void KEMQTT::MetricPublish() {
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
+        SPDLOG_INFO("rid:{0}  , pid:{1} , attr:{2}", t->ID(), t->PID(),
+                    t->Attribute());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);

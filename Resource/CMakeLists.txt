@@ -1,6 +1,43 @@
 set(TARGETNAME resource)
 
 include(CMakeRC.cmake)
+
+if(${RAINBOW_C} STREQUAL on)
+cmrc_add_resource_library(
+  resource_yaml
+  NAMESPACE
+  yaml
+  WHENCE
+  rainbowC_yaml
+  PREFIX
+  yaml
+  "rainbowC_yaml/global.yaml"
+  "rainbowC_yaml/port.yaml"
+  "rainbowC_yaml/strip.yaml"
+  "rainbowC_yaml/user.yaml"
+  "rainbowC_yaml/gpio.yaml"
+  "rainbowC_yaml/whitelist.yaml"
+  "rainbowC_yaml/timezone.yaml"
+  "rainbowC_yaml/ntp.yaml"
+  "rainbowC_yaml/north.yaml"
+  "rainbowC_yaml/zigbee.yaml"
+  "rainbowC_yaml/zigbeenode.yaml"
+  )
+  cmrc_add_resource_library(
+    resource_misc
+    NAMESPACE
+    misc
+    WHENCE
+    misc
+    PREFIX
+    misc
+    # "misc/S68xassets"
+    # "misc/S30bond"
+    # "misc/S05watchdog.sh"
+    # "misc/interfaces_bond"
+    # "misc/interfaces_normal"
+    )
+else()
 cmrc_add_resource_library(
   resource_yaml
   NAMESPACE
@@ -30,11 +67,14 @@ cmrc_add_resource_library(
     misc
     PREFIX
     misc
-    # "misc/S68xassets"
-    # "misc/S30bond"
-    # "misc/S05watchdog.sh"
-    # "misc/interfaces_bond"
-    # "misc/interfaces_normal"
+    "misc/S68xassets"
+    "misc/S30bond"
+    "misc/S05watchdog.sh"
+    "misc/interfaces_bond"
+    "misc/interfaces_normal"
     )
+ endif()
+
+
 
   

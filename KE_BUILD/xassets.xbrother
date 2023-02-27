@@ -1,3 +1,3 @@
-  check process xassets with MATCHING "^.*xassets.*$"
+  check process xassets with MATCHING ".*xassets-.*"
     start program = "/opt/xbrother/xassets/xassetsConsole start" with timeout 30 seconds
     stop program  = "/opt/xbrother/xassets/xassetsConsole stop"

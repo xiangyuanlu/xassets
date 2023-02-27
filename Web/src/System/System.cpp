@@ -24,7 +24,12 @@ using namespace xassets::config;
 void handleSystem(request &req, response &res) {
   json rJs;
   if (req.get_method() == "GET") {
+#ifdef RAINBOW_C
+    string model = "RB-C3214-I1012-D";  //设备型号
+#else
     string model = "FAU-A3000-I0404-Dx";  //设备型号
+#endif
+
     string hw_version = Exec::Run(
         "cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print "
         "$2}'");  //硬件版本
@@ -41,6 +46,13 @@ void handleSystem(request &req, response &res) {
     data["sw_version"] = sw_version;
     rJs["data"] = data;
   } else {
+#ifdef RAINBOW_C
+    rJs["error_code"] = "99";
+    rJs["error_msg"] = "未定义操作";
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
+    return;
+#endif
     string action = "";
     auto body = req.body();
     string bodyStr = string(body.begin(), body.end());
@@ -93,6 +105,13 @@ void handleSystem(request &req, response &res) {
 
 void handleUpdate(request &req, response &res) {
   json rJs;
+#ifdef RAINBOW_C
+  rJs["error_code"] = "99";
+  rJs["error_msg"] = "未定义操作";
+  res.set_status_and_content(status_type::ok, rJs.dump(),
+                             req_content_type::json);
+  return;
+#endif
   if (req.get_content_type() == content_type::multipart) {
     auto &files = req.get_upload_files();
     string filePath =
@@ -228,6 +247,13 @@ void handleSystemTime(request &req, response &res) {
     data["time_zone"] = CTime::GetTimeZone(tzPath);
     rJs["data"] = data;
   } else {
+#ifdef RAINBOW_C
+    rJs["error_code"] = "99";
+    rJs["error_msg"] = "Failed";
+    res.set_status_and_content(status_type::ok, rJs.dump(),
+                               req_content_type::json);
+    return;
+#endif
     auto sv = req.body();
     string bodyStr = string(sv.begin(), sv.end());
     nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());

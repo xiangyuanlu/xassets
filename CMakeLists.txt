@@ -70,7 +70,9 @@ target_compile_definitions(${TARGET_NAME} PUBLIC ASIO_STANDALONE)
 
 find_package(gflags REQUIRED)
 find_package(spdlog REQUIRED)
-
+if(${RAINBOW_C} STREQUAL on)
+add_compile_definitions(RAINBOW_C)
+endif()
 
 add_subdirectory(Config)
 add_subdirectory(Resource)
@@ -78,8 +80,9 @@ add_subdirectory(Util)
 add_subdirectory(Biz)
 add_subdirectory(Web)
 add_subdirectory(North)
+if(${RAINBOW_C} STREQUAL on)
 target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/xbrother/xassets/RelyLibs/ld-linux.so.3,-rpath=/opt/xbrother/xassets/RelyLibs")
-
+endif()
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)
 
 target_link_libraries(${TARGET_NAME} PRIVATE 

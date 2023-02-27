@@ -7,6 +7,7 @@
 
 #include <cmrc/cmrc.hpp>
 #include <fstream>
+#include <iostream>
 
 CMRC_DECLARE(yaml);
 CMRC_DECLARE(misc);
@@ -18,28 +19,34 @@ ConfigGlobal::ConfigGlobal() {
   fullPath = CurrentDir() + "/config/global.yaml";
   nodeYml = YAML::LoadFile(fullPath);
 
-  // #ifdef __arm__
-  //   if (access("/etc/init.d/S68xassets", F_OK) != 0) {
-  //     auto fs = cmrc::misc::get_filesystem();
-  //     auto cfgXassets = fs.open("misc/S68xassets");
-  //     int fd = open("/etc/init.d/S68xassets", O_RDWR | O_CREAT, 0755);
-  //     if (fd >= 0) {
-  //       int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
-  //       close(fd);
-  //       system("sync");
-  //     }
-  //   }
-  //   if (access("/etc/init.d/S05watchdog.sh", F_OK) != 0) {
-  //     auto fs = cmrc::misc::get_filesystem();
-  //     auto cfgXassets = fs.open("misc/S05watchdog.sh");
-  //     int fd = open("/etc/init.d/S05watchdog.sh", O_RDWR | O_CREAT, 0755);
-  //     if (fd >= 0) {
-  //       int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
-  //       close(fd);
-  //       system("sync");
-  //     }
-  //   }
-  // #endif
+  do {
+#ifdef RAINBOW_C  //在彩虹C上不修改/etc/init.d/的文件
+    break;
+#endif
+
+#ifdef __arm__
+    if (access("/etc/init.d/S68xassets", F_OK) != 0) {
+      auto fs = cmrc::misc::get_filesystem();
+      auto cfgXassets = fs.open("misc/S68xassets");
+      int fd = open("/etc/init.d/S68xassets", O_RDWR | O_CREAT, 0755);
+      if (fd >= 0) {
+        int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
+        close(fd);
+        system("sync");
+      }
+    }
+    if (access("/etc/init.d/S05watchdog.sh", F_OK) != 0) {
+      auto fs = cmrc::misc::get_filesystem();
+      auto cfgXassets = fs.open("misc/S05watchdog.sh");
+      int fd = open("/etc/init.d/S05watchdog.sh", O_RDWR | O_CREAT, 0755);
+      if (fd >= 0) {
+        int r = write(fd, cfgXassets.cbegin(), cfgXassets.size());
+        close(fd);
+        system("sync");
+      }
+    }
+#endif
+  } while (0);
 
   auto& cfgIO = ConfigGpio::GetInstance();
 }

@@ -23,7 +23,12 @@ NorthManager::NorthManager() {
     if (mpKEMqtt.count(key) <= 0) {
       string sn;
       auto& hw = xassets::util::HwAgent::GetInstance();
+#ifdef RAINBOW_C
       hw.GetRainbowCSN(sn);
+#else
+      hw.GetSN(sn);
+#endif
+
       auto name = std::get<2>(cfgMqtt);
       if (sn.empty()) {
         sn = "88888888";
@@ -67,7 +72,11 @@ void NorthManager::UpdateNorth(const string& key, int inedx) {
 
   string sn;
   auto& hw = xassets::util::HwAgent::GetInstance();
+#ifdef RAINBOW_C
   hw.GetRainbowCSN(sn);
+#else
+  hw.GetSN(sn);
+#endif
 
   string newKey = ip + ":" + port;
   if (mpKEMqtt.count(newKey) <= 0) {

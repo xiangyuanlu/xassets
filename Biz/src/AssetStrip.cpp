@@ -1825,7 +1825,7 @@ int AssetStrip::DO() {
         auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
         if (resp != nullptr && resp->GetDataLen() == 24) {
           timeEnvUpdate = std::time(nullptr);
-          SPDLOG_ERROR("stripType:{0}", stripType);
+          // SPDLOG_ERROR("stripType:{0}", stripType);
           if (stripType != 4 && UNum != 3) {
             for (int i = 0; i < 12; i++) {
               auto env = resp->GetUint16(i);

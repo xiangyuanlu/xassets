@@ -1,0 +1,18 @@
+version: 1.0
+ports:
+  - { id: 1, name: /dev/ttymxc1, alias: COM1, baud: 9600, pair: "" }
+  - { id: 2, name: /dev/ttymxc2, alias: COM2, baud: 9600, pair: "" }
+  - { id: 3, name: /dev/ttymxc3, alias: COM3, baud: 9600, pair: "" }
+  - { id: 4, name: /dev/ttymxc4, alias: COM4, baud: 9600, pair: "" }
+  - { id: 5, name: /dev/ttymxc5, alias: COM5, baud: 9600, pair: "" }
+  - { id: 6, name: /dev/ttymxc6, alias: COM6, baud: 9600, pair: "" }
+  - { id: 7, name: /dev/ttymxc7, alias: COM7, baud: 9600, pair: "" }
+  - { id: 8, name: /dev/ttymxc8, alias: COM8, baud: 9600, pair: "" }
+  - { id: 9, name: /dev/ttymxc9, alias: COM9, baud: 9600, pair: "" }
+  - { id: 10, name: /dev/ttymxc10, alias: COM10, baud: 9600, pair: "" }
+  - { id: 11, name: /dev/ttymxc11, alias: COM11, baud: 9600, pair: "" }
+  - { id: 12, name: /dev/ttymxc12, alias: COM12, baud: 9600, pair: "" }
+  - { id: 13, name: /dev/ttymxc13, alias: COM13, baud: 9600, pair: "" }
+  - { id: 14, name: /dev/ttymxc14, alias: COM14, baud: 9600, pair: "" }
+  - { id: 15, name: /dev/ttymxc15, alias: COM15, baud: 9600, pair: "" }
+  - { id: 16, name: /dev/ttymxc16, alias: COM16, baud: 9600, pair: "" }

@@ -97,3 +97,6 @@ minidump_stackwalk ./366918c8-7b83-4e1c-76674baa-3f70cbfa.dmp ./symbols/
 
 cd CCB-SDK
 sh ./install.sh
+
+
+此分支从V2.3.14中拉取，为兼容彩虹C的GU软件，作为单模块合并到GU中。

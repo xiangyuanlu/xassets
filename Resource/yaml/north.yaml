@@ -30,5 +30,5 @@ SDK:
   tenant_id: "iot_pro_test"
   user: "iot_c"
   password: "0b7a872034d0b7c6070b7e1109e2b570"
-  log_path: "/opt/log/iot-mqtt-sdk.log"
+  log_path: "/xbrother/data/log/iot-mqtt-sdk.log"
   log_level: "debug"

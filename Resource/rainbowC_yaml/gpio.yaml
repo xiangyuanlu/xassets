@@ -1,0 +1,21 @@
+version: 1.0
+
+gpios:
+  - { name: DI1, num: 36, dir: in }
+  - { name: DI2, num: 37, dir: in }
+  - { name: DI3, num: 38, dir: in }
+  - { name: DI4, num: 39, dir: in }
+  - { name: LED-A, num: 10, dir: high }
+  - { name: DO-LE, num: 205, dir: low }
+  - { name: DO-OE, num: 204, dir: low }
+  - { name: DO1, num: 203, dir: high }
+  - { name: DO2, num: 202, dir: high }
+  - { name: SW1, num: 270, dir: high }
+  - { name: SW2, num: 271, dir: high }
+  - { name: ACK1, num: 266, dir: in }
+  - { name: ACK2, num: 264, dir: in }
+  - { name: RESET1, num: 263, dir: high }
+  - { name: RESET2, num: 264, dir: high }
+  - { name: 3V3, num: 267, dir: high }
+  - { name: PWR-DET1, num: 47, dir: in }
+  - { name: PWR-DET2, num: 46, dir: in }

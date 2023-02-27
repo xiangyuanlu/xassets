@@ -187,7 +187,7 @@ void PairChannel::recvLoop(int index) {
 
       if (frmLen >= 5) {
         if (frmLen - 5 < frm[2]) {
-            continue;
+          continue;
         }
         if ((frmLen < 8) && ((frm[1] & 0x80) == 0)) {  // to small
           continue;
@@ -408,6 +408,16 @@ void PairChannel::AddPeriod(weak_ptr<Transaction> trans) {
 void PairChannel::RemovePeriod(weak_ptr<Transaction> trans) {
   // unique_lock<mutex> lk(lstMtx);
   // lstPeriod.remove(trans);
+}
+void PairChannel::ReOpenPort() {
+  for (int i = 0; i < 2; i++) {
+    if (serialPorts[i] != nullptr) {
+      serialPorts[i]->Close();
+      std::this_thread::sleep_for(50ms);
+      serialPorts[i]->SetBaudRate(9600);
+      serialPorts[i]->Open();
+    }
+  }
 }
 
 }  // namespace transfer

@@ -12,7 +12,7 @@ mkdir -p ${DIST}
 rm -rf build-arm
 mkdir -p build-arm
 cd build-arm
-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
+cmake -DCMAKE_BUILD_TYPE=Release -DRAINBOW_C=off -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
 make -j4
 
 dump_syms ./xassets >xassets.sym

@@ -1,0 +1,50 @@
+version: 1.0
+
+COM9:
+  name: "Xbrother"
+  password: "88888"
+  mode: 0 # 0-terminal 1-router
+  channel: 11 #[11-26]
+  panid: 1 #0x0001
+  addr: 65281 #0xff01
+  power_level: 3 # 0x00： -32dBm、 0x01： -20.5dBm、 0x02： -9dBm、 0x03： +2.5dBm
+  retry_num: 3
+  retry_interval: 10
+  serial_rate: 115200
+  frame_internal: 2
+  frame_length: 100
+
+  remote:
+    power_level: 3
+    heart_interval: 60 #min
+    retry_num: 3
+    collect_cycle: 5
+    temp_threshold: 1
+    humi_threshold: 1
+    install_mode: 1
+    auto_time: 30
+
+COM10:
+  name: "Xbrother"
+  password: "88888"
+  mode: 0 # 0-terminal 1-router
+  channel: 12 #[11-26]
+  panid: 2 #0x0002
+  addr: 65281 #0xff01
+  power_level: 3 # 0x00： -32dBm、 0x01： -20.5dBm、 0x02： -9dBm、 0x03： +2.5dBm
+  retry_num: 3
+  retry_interval: 10
+  serial_rate: 115200
+  frame_internal: 2
+  frame_length: 100
+
+  remote:
+    power_level: 3
+    heart_interval: 60 #min
+    retry_num: 3
+    collect_cycle: 5
+    temp_threshold: 1
+    humi_threshold: 1
+    install_mode: 1
+    auto_time: 30
+common:

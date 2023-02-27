@@ -301,7 +301,10 @@ void ZigbeeChannel::recvLoop() {
     if (length <= 0) {
       frmLen = 0;
       frmType = -1;
+#ifdef RAINBOW_C  //在彩虹CRJ45上会导致CPU飙升
       std::this_thread::sleep_for(30ms);
+#endif
+
       continue;
     }
 

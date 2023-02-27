@@ -10,6 +10,17 @@ using namespace xassets::config;
 
 void handleWhiteList(request& req, response& res) {
   json rJs;
+#ifdef RAINBOW_C
+  if (req.get_method() == "GET") {
+    rJs["error_code"] = "00";
+    rJs["error_msg"] = "Okay";
+  } else {
+    rJs["error_code"] = "99";
+    rJs["error_msg"] = "Failed";
+  }
+
+#else
+
   ConfigWhiteList& confWhl = ConfigWhiteList::GetInstance();
   if (req.get_method() == "GET") {
     json data;
@@ -21,7 +32,7 @@ void handleWhiteList(request& req, response& res) {
       json js;
       string temp = ip.first;
       if (ip.second.size() > 0) {
-          temp += ":" + ip.second;
+        temp += ":" + ip.second;
       }
       js["ip"] = temp;
       data.push_back(js);
@@ -47,8 +58,8 @@ void handleWhiteList(request& req, response& res) {
       bRet = confWhl.AddWhiteList(start_ip, end_ip, old_start_ip, old_end_ip);
 
     } else {
-        string ip;
-        try {
+      string ip;
+      try {
         body.at("ip").get_to(ip);
       } catch (const std::exception& e) {
       }
@@ -65,6 +76,7 @@ void handleWhiteList(request& req, response& res) {
       rJs["error_msg"] = "Failed";
     }
   }
+#endif
 
   res.set_status_and_content(status_type::ok, rJs.dump(),
                              req_content_type::json);

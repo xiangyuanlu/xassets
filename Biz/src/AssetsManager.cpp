@@ -223,6 +223,10 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
       channel->Start();
       std::this_thread::sleep_for(200ms);
     }
+#ifdef RAINBOW_C
+    auto p_channel = std::dynamic_pointer_cast<PairChannel>(channel);
+    p_channel->ReOpenPort();
+#endif
     string stripID = channel->ID() + ":" + std::to_string(addr);
     SPDLOG_DEBUG("add new strip {0}", stripID);
     std::unique_lock<mutex> slk(mtxStrip);

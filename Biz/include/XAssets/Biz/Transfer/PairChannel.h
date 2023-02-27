@@ -46,6 +46,7 @@ class PairChannel : public Channel {
   void AddRealWork(shared_ptr<Transaction> trans);
   void AddPeriod(weak_ptr<Transaction> trans);
   void RemovePeriod(weak_ptr<Transaction> trans);
+  void ReOpenPort();
 
  private:
   int workPortIndex = 0;

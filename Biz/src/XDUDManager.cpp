@@ -46,7 +46,11 @@ XDUDManager::XDUDManager() : syncThread(-1) {
   });
 
   AddTelemetry("1_2_0", "设备型号", "string", "", [&]() -> shared_ptr<Metric> {
+#ifdef RAINBOW_C
     std::string nValue = "RB-C RJ45";
+#else
+    std::string nValue = "XDUD-G3000";
+#endif
 
     if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax ||
         (nValue != prevTxtValue[1])) {
@@ -63,7 +67,12 @@ XDUDManager::XDUDManager() : syncThread(-1) {
     return nullptr;
   });
   AddTelemetry("1_3_0", "硬件版本", "string", "", [&]() -> shared_ptr<Metric> {
+
+#ifdef RAINBOW_C
     std::string nValue = "RB-C RJ45 V1.1";
+#else
+    std::string nValue = "G3000";
+#endif
 
     if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax ||
         (nValue != prevTxtValue[2])) {
@@ -81,8 +90,12 @@ XDUDManager::XDUDManager() : syncThread(-1) {
   });
 
   AddTelemetry("1_4_0", "操作系统", "string", "", [&]() -> shared_ptr<Metric> {
-    std::string nValue = "Linux-3.14.28";
 
+#ifdef RAINBOW_C
+    std::string nValue = "Linux-3.14.28";
+#else
+     std::string nValue = "Linux-3.10.108";
+#endif
     if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax ||
         (nValue != prevTxtValue[3])) {
       if (prevTime[3] == 0) {
@@ -97,6 +110,160 @@ XDUDManager::XDUDManager() : syncThread(-1) {
     }
     return nullptr;
   });
+#ifndef RAINBOW_C
+  AddTelemetry("1_5_0", "产品类型", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = 1;
+
+    if (std::abs(timeInvalid - prevTime[4]) > ValuePushMax ||
+        (nValue != prevValue[4])) {
+      if (prevTime[4] == 0) {
+        prevTime[4] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[4] = timeInvalid;
+      }
+
+      prevValue[4] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_1_0", "DI1", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[5];
+
+    if (std::abs(timeInvalid - prevTime[5]) > ValuePushMax ||
+        (nValue != prevValue[5])) {
+      if (prevTime[5] == 0) {
+        prevTime[5] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[5] = timeInvalid;
+      }
+
+      prevValue[5] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+  AddTelemetry("2_2_0", "DI2", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[6];
+
+    if (std::abs(timeInvalid - prevTime[6]) > ValuePushMax ||
+        (nValue != prevValue[6])) {
+      if (prevTime[6] == 0) {
+        prevTime[6] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[6] = timeInvalid;
+      }
+
+      prevValue[6] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_3_0", "LAN1", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[7];
+
+    if (std::abs(timeInvalid - prevTime[7]) > ValuePushMax ||
+        (nValue != prevValue[7])) {
+      if (prevTime[7] == 0) {
+        prevTime[7] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[7] = timeInvalid;
+      }
+
+      prevValue[7] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+  AddTelemetry("2_4_0", "LAN2", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[8];
+
+    if (std::abs(timeInvalid - prevTime[8]) > ValuePushMax ||
+        (nValue != prevValue[8])) {
+      if (prevTime[8] == 0) {
+        prevTime[8] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[8] = timeInvalid;
+      }
+
+      prevValue[8] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+  AddTelemetry("2_5_0", "电源1", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[3];
+
+    if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax ||
+        (nValue != prevValue[9])) {
+      if (prevTime[9] == 0) {
+        prevTime[9] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[9] = timeInvalid;
+      }
+
+      prevValue[9] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_6_0", "电源2", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[4];
+
+    if (std::abs(timeInvalid - prevTime[10]) > ValuePushMax ||
+        (nValue != prevValue[10])) {
+      if (prevTime[10] == 0) {
+        prevTime[10] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[10] = timeInvalid;
+      }
+
+      prevValue[10] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_7_0", "总电源", "int", "", [&]() -> shared_ptr<Metric> {
+    int nValue = ioValue[0];
+
+    if (std::abs(timeInvalid - prevTime[11]) > ValuePushMax ||
+        (nValue != prevValue[11])) {
+      if (prevTime[11] == 0) {
+        prevTime[11] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[11] = timeInvalid;
+      }
+
+      prevValue[11] = nValue;
+
+      return make_shared<Metric>(std::to_string(nValue));
+    }
+    return nullptr;
+  });
+
+  AddTelemetry("2_8_0", "IP Bonding状态", "int", "",
+               [&]() -> shared_ptr<Metric> {
+                 if (std::abs(timeInvalid - prevTime[13]) > 15) {
+                   prevTime[13] = timeInvalid;
+                   return make_shared<Metric>(
+                       std::to_string(util::Network::GetBondStatus()));
+                 }
+                 return nullptr;
+               });
+
+  SetTimeSync("", false, false);
+#endif
 }
 
 XDUDManager::~XDUDManager() {}

@@ -8,9 +8,9 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <cstdio>
+#include <iostream>
 #include <mutex>
 #include <vector>
-
 using namespace cinatra;
 using namespace xassets::biz;
 using namespace xassets::config;
@@ -51,6 +51,61 @@ void handleStrip(request& req, response& res) {
   } else if (method == method_name(POST)) {
     auto jsReq = json::parse(req.body());
 
+#ifdef RAINBOW_C
+    auto cmd_exec = [](std::string& rcmd, std::string& result) {
+      FILE* stream = NULL;
+      stream = popen(rcmd.c_str(), "r");  //以只读方式打开
+      if (stream == NULL) {               //判断是否打开失败
+        return false;
+      }
+
+      char buffer[1024];
+      memset(buffer, 0, sizeof(buffer));
+      while (fgets(buffer, sizeof(buffer), stream) != NULL) {  //循环读取
+        if (buffer[strlen(buffer) - 1] == '\n' ||
+            buffer[strlen(buffer) - 1] == '\r') {
+          buffer[strlen(buffer) - 1] = '\0';
+        }
+        result += buffer;
+        memset(buffer, 0, sizeof(buffer));
+      }
+
+      pclose(stream);
+    };
+
+    std::string cmd = "ps -ef |grep xassets |grep -v grep | awk '{print $2}'";
+    std::string pid, pid1;
+    cmd_exec(cmd, pid);
+    std::string com1 = jsReq["primary_port"].get<std::string>();
+    if (com1.size() > 3) {
+      com1 = "/dev/ttymxc" + com1.substr(3, com1.size() - 3);
+    }
+    cmd = "fuser " + com1;
+    cmd_exec(cmd, pid1);
+
+    bool isUsed = false;
+    if (pid1.size() >= 3) {  //有进程占用，可能是xassets自身
+      auto vec = cinatra::split(pid1, " ");
+      if (vec.size() > 2) {
+        isUsed = true;  //有其他进程占用
+      } else {
+        if (vec[0] != pid) {
+          isUsed = true;  //有其他进程占用
+        }
+      }
+    }
+
+    if (isUsed) {
+      json js;
+      js["error_code"] = "-2";
+
+      js["error_msg"] = "串口被占用";
+      res.set_status_and_content(status_type::ok, js.dump(),
+                                 req_content_type::json);
+      return;
+    }
+
+#endif
     std::lock_guard<std::mutex> lock(addMtx);
 
     if (addSts <= 0) {
@@ -61,6 +116,7 @@ void handleStrip(request& req, response& res) {
       addFaild = 0;
       addOK = 0;
       addMsg = "";
+
       std::thread trdAddStrip = std::thread([&] {
         auto com1 = addJsParam["primary_port"].get<std::string>();
         auto com2 = addJsParam["standby_port"].get<std::string>();
@@ -87,7 +143,7 @@ void handleStrip(request& req, response& res) {
           if (rc == 0) {
             addOK++;
           } else {
-            addFaild++;
+                       addFaild++;
           }
           addProgress =
               ((addr - addrStart) + 1.0f) * 100 / (addrEnd - addrStart + 1);

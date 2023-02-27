@@ -73,9 +73,9 @@ build:
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
 
-	# rm -rf ../build-arm
-	# mkdir -p ../build-arm
-	cd ../build-arm;cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../;make -j8
+	#  rm -rf ../build-arm
+	#  mkdir -p ../build-arm
+	cd ../build-arm;cmake  -DRAINBOW_C=on -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../;make -j16
 	arm-linux-strip ../build-arm/xassets
 
 	cp -rf ../build-arm/xassets .
@@ -142,6 +142,10 @@ uninstall: deploy_env
 	##卸载服务monit配置
 	rm -f /etc/monit.d/$(SERVICE).xbrother
 	@-/usr/bin/monit reload > /dev/null 2>&1
+	##备份配置
+	if [ ! -d /opt/data/glusterfsdata/mount/xassets/config ]; then mkdir -p /opt/data/glusterfsdata/mount/xassets/config;  fi
+	if [  -d $(INSTALL_PATH)/$(SERVICE)/config ]; then mv $(INSTALL_PATH)/$(SERVICE)/config/* /opt/data/glusterfsdata/mount/xassets/config;  fi
+	
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
 
@@ -170,11 +174,13 @@ upgrade:
 	$(MAKE) --file etc/upgrade/$$item/Makefile -e BACKUP_MODE=$(BACKUP_MODE); \
 	fi; \
 	done
+	if [  ! -d /opt/xbrother/$(SERVICE)/config ];then mkdir -p /opt/xbrother/$(SERVICE)/config; fi
+	if [  -d /opt/data/glusterfsdata/mount/xassets/config ];then mv  /opt/data/glusterfsdata/mount/xassets/config/* /opt/xbrother/$(SERVICE)/config;  fi
 	
 
 clean:
 	-rm -rf ../build
-	-rm -rf ../build_arm
+	-rm -rf ../build-arm
 	-rm -f *.tgz *.md5
 
 

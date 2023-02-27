@@ -20,44 +20,49 @@ void handleDevStatus(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
-    // json jsData;
-    // ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
-    // int power1 = cfgGpio.IN("PWR-DET1") == 0 ? 1 : 0;
-    // int power2 = cfgGpio.IN("PWR-DET2") == 0 ? 1 : 0;
+    json jsData;
+    ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
+    int power1 = cfgGpio.IN("PWR-DET1") == 0 ? 1 : 0;
+    int power2 = cfgGpio.IN("PWR-DET2") == 0 ? 1 : 0;
 
-    // static int init_power1 = 0;
-    // static int init_power2 = 0;
+    static int init_power1 = 0;
+    static int init_power2 = 0;
 
-    // if (init_power1 == 0) {
-    //     init_power1 =  power1;
-    // }
-    // if (init_power2 == 0) {
-    //     init_power2 =  power2;
-    // }
+    if (init_power1 == 0) {
+      init_power1 = power1;
+    }
+    if (init_power2 == 0) {
+      init_power2 = power2;
+    }
+#ifdef RAINBOW_C
+    jsData["power_status"] = 0;
 
-    // jsData["power_status"] = 0;
+#else
+    jsData["power_status"] = 0;
 
-    // if (init_power1 == 1 && power1 == 0) {
-    //   jsData["power_status"] = 1;
-    // }
-    // if (init_power2 == 1 && power2 == 0) {
-    //   jsData["power_status"] = 2;
-    // }
+    if (init_power1 == 1 && power1 == 0) {
+      jsData["power_status"] = 1;
+    }
+    if (init_power2 == 1 && power2 == 0) {
+      jsData["power_status"] = 2;
+    }
 
-    // jsData["power1"] = power1;
-    // jsData["power2"] = power2;
-    // jsData["do1"] = cfgGpio.IN("DO1");
-    // jsData["do2"] = cfgGpio.IN("DO2");
-    // jsData["lan1"] = atoi(Exec::Run("cat
-    // /sys/class/net/eth0/carrier").c_str()); jsData["lan2"] =
-    // atoi(Exec::Run("cat /sys/class/net/eth1/carrier").c_str());
+    jsData["power1"] = power1;
+    jsData["power2"] = power2;
+    jsData["do1"] = cfgGpio.IN("DO1");
+    jsData["do2"] = cfgGpio.IN("DO2");
+    jsData["lan1"] = atoi(Exec::Run("cat /sys/class/net/eth0/carrier").c_str());
 
-    // std::stringstream ss;
-    // time_t tmNow = std::time(nullptr);
-    // ss << std::put_time(std::localtime(&tmNow), "%H:%M:%S");
-    // jsData["time"] = ss.str();
+    jsData["lan2"] = atoi(Exec::Run("cat /sys/class/net/eth1/carrier").c_str());
 
-    // js["data"] = jsData;
+#endif
+
+    std::stringstream ss;
+    time_t tmNow = std::time(nullptr);
+    ss << std::put_time(std::localtime(&tmNow), "%H:%M:%S");
+    jsData["time"] = ss.str();
+
+    js["data"] = jsData;
 
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);

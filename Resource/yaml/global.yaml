@@ -1,18 +1,18 @@
 log:
   level: 4 #trace=0,debug,info =2,warn,err,critical,off=6,
-  path: "/opt/log"
+  path: "/xbrother/data/log"
   file_num: 5
   file_size: 1048576 #1MB
 
 mode: 1 #1:wired, 2:wireless
 
 breakpad:
-  dump_path: "/opt/xbrother/xassets/dump"
+  dump_path: "/xbrother/data/dump"
 
 web:
   ip: 0.0.0.0
-  port: 8080
-  upload_path: "/opt/xbrother/xassets/upload"
+  port: 80
+  upload_path: "/xbrother/data/upload"
 
 threshold:
   tempe: 50 #*100
@@ -22,4 +22,4 @@ threshold:
 watchdog:
   mode: 3 #3:hard&soft ,2:soft only, 1:hard only
   period: 10 #second
-  app: "/opt/xbrother/xassets/xassets"
+  app: "/xbrother/app/xassets"

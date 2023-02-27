@@ -100,3 +100,6 @@ sh ./install.sh
 
 
 此分支从V2.3.14中拉取，为兼容彩虹C的GU软件，作为单模块合并到GU中。
+单模块编译：
+cd /KE_BUILD
+make build -e  PACKAGES_MODEL=release TAG_VERSION=2.3.14.2

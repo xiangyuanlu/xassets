@@ -73,8 +73,8 @@ build:
 	echo "Tag:$(TAG_VERSION)" >> VERSION
 
 
-	rm -rf ../build-arm
-	mkdir -p ../build-arm
+	#rm -rf ../build-arm
+	#mkdir -p ../build-arm
 	cd ../build-arm;cmake  -DRAINBOW_C=on -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../;make -j16
 	arm-linux-strip ../build-arm/xassets
 

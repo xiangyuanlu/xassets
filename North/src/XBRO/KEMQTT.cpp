@@ -8,6 +8,8 @@
 #include <XAssets/Util/UtilString.h>
 #include <spdlog/spdlog.h>
 
+#include <cinatra/nlohmann_json.hpp>
+using json = nlohmann::json;
 namespace xassets {
 
 namespace north {
@@ -45,6 +47,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   topSetMetricResp = "mrpc/response/" + SN + "/bizmod.DownSide/SetValue/";
   topicGetTele = "mrpc/request/" + SN + "/bizmod.DownSide/GetResource/";
   topGetTeleResp = "mrpc/response/" + SN + "/bizmod.DownSide/GetResource/";
+  topicExecCommand = "mrpc/request/" + SN + "/bizmod.DownSide/ExecCommand/";
 
   xassets::RootAttributes ra;
   ra.set_device_id(cid.c_str());
@@ -291,6 +294,8 @@ void KEMQTT::on_connect(int rc) {
           trdPublish.detach();
         }
       }
+      int tce;
+      subscribe(&tce, (topicExecCommand + "#").c_str(), 0);
     }
   } else {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", hosts[hostIndex],
@@ -356,8 +361,61 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     SPDLOG_INFO("onmessage topic:{0}", topGetResource);
     isFirstSendAllTele = true;
     sendAllTele = true;
+  } else if (strncmp(msg->topic, topicExecCommand.c_str(),
+                     topicExecCommand.size()) == 0) {
+    string topRsp = msg->topic;
+    string req = "request";
+    topRsp = topRsp.replace(topRsp.find("request"), req.size(), "response");
+    string req_rst = "/OK";
+
+    char* sp = static_cast<char*>(msg->payload);
+    string req_payload(sp, msg->payloadlen);
+    string rsp_info = "";
+    json js;
+
+    try {
+      js = json::parse(req_payload);
+      SPDLOG_TRACE("ExecCommand req payload:{0}", js.dump());
+      if (js.is_null()) {
+        rsp_info = "req payload is null";
+        req_rst = "/FAIL";
+      } else {
+        auto cmd = js["cmd"].get<string>();
+        if (strcmp(cmd.c_str(), "GetTagInfo") == 0) {
+          auto esn = js["esn"].get<string>();
+          auto uindex = js["uindex"].get<int>();
+          auto strip = AssetsManager::GetInstance().GetStrip(esn, true);
+          string tagInfo;
+          auto rt = strip->ReadTagInfo(uindex, tagInfo);
+          {
+            if (0 != rt) {
+              js["info"] =
+                  "tag info get failed, return value is " + std::to_string(rt);
+              req_rst = "/FAIL";
+            } else {
+              js["info"] = tagInfo;
+            }
+          }
+
+        } else {
+          js["info"] = "cmd do not supported";
+          req_rst = "/FAIL";
+        }
+      }
+    } catch (const exception& e) {
+      SPDLOG_ERROR("onmessage topic:{0} payload json parse error:{1}",
+                   topicExecCommand, e.what());
+    }
+
+    topRsp += req_rst;
+    auto rsp_msg = js.dump();
+    auto p_char = (char*)(rsp_msg.c_str());
+    publish(NULL, (topRsp).c_str(), rsp_msg.length(),
+            static_cast<void*>(p_char), 1);
+    SPDLOG_TRACE("onmessage send topic:{0}  len:{1}  msg:{2}", topRsp,
+                 rsp_msg.length(), rsp_msg);
   }
-}
+}  // namespace north
 
 void KEMQTT::WriteResourceToFile(char* buf, int len) {
   if (access("/xbrother/data/mqttCache/", F_OK) != 0) {

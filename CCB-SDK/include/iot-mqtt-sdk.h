@@ -1,8 +1,6 @@
 #ifndef IOT_MQTT_SDK_H
 #define IOT_MQTT_SDK_H
 
-#include "xdefines.h"
-
 #ifdef __cplusplus
 extern "C"
 {
@@ -30,26 +28,38 @@ extern "C"
     {
         char EventId[64];
         char EventName[32];
-        int32_t EventTime;
-        char EventData[2048];
+        long int EventTime;
+        char *EventData;
         char UserAppId[64];
     } AsyncEvent;
 
+    typedef enum SECURITY_MODE
+    {
+        NO_ENCRYPT_MODE = 0,
+        XUTILS_ENCRYPT_MODE, //广开安全
+        AES_ENCRYPT_MODE     //自定义安全
+    } SECURITY_MODE;
+        
     typedef void (*CallBack)(AsyncEvent asyncEventData);
+
+    typedef enum{
+        DB_FILE=0,
+        UPGRADE_FILE,
+    } FILE_TYPE; // 设置文件路径的类型
 
     /* user should handle signals */
     LIBIOTMQTT_EXPORT void SetCfgPath(const char *path);
     LIBIOTMQTT_EXPORT const char *CurrentVersion(void);
-    LIBIOTMQTT_EXPORT int32_t GetErrorCode(void);
+    LIBIOTMQTT_EXPORT int GetErrorCode(void);
     /* generate device id by unique id and app id, need to release the returned pointer */
     LIBIOTMQTT_EXPORT const char *GenerateDeviceId(const char *uniqueId, const char *appId);
     /* generate event id by device id, need to release the returned pointer */
     LIBIOTMQTT_EXPORT const char *GenerateEventId(const char *deviceId);
     /* P8 application auto register */
-    LIBIOTMQTT_EXPORT bool AutoRegister(const char *p8RegInfoMsg);
+    LIBIOTMQTT_EXPORT char AutoRegister(const char *p8RegInfoMsg);
     /* iot application auto register. ex: ygqd_app */
-    LIBIOTMQTT_EXPORT bool AutoRegisterAndAddDevice(const char *iotRegInfoMsg);
-    LIBIOTMQTT_EXPORT int32_t InitialSDK(const char *profile, bool secureMode, CallBack eventCallBack);
+    LIBIOTMQTT_EXPORT char AutoRegisterAndAddDevice(const char *iotRegInfoMsg);
+    LIBIOTMQTT_EXPORT int InitialSDK(const char *profile, SECURITY_MODE secureMode, CallBack eventCallBack);
     LIBIOTMQTT_EXPORT void CleanUpSDK(void); /* wait for a while before CleanUpSDK, so the remain user messages could be sent */
     LIBIOTMQTT_EXPORT void Login(IoTDeviceLogin deviceLogin);
     LIBIOTMQTT_EXPORT void BindDevice(const char *metaInfoMsg);
@@ -57,31 +67,35 @@ extern "C"
     /* active sub device */
     LIBIOTMQTT_EXPORT void ActiveSubDevice(const char *subDevInfo);
     LIBIOTMQTT_EXPORT void UpdateDevice(const char *metaInfoMsg);
+    LIBIOTMQTT_EXPORT void AddOrUpdateSubDevice(const char *metaInfoMsg, char isAdd);
     LIBIOTMQTT_EXPORT void ReportDeviceStatus(const char *hardwareId, const char *devStatus);
     LIBIOTMQTT_EXPORT void SendMeasureMessage(const char *measureMsg);
     LIBIOTMQTT_EXPORT void SendAlertMessage(const char *alertMessage);
     LIBIOTMQTT_EXPORT void SendLocationMessage(const char *locationMessage);
+    LIBIOTMQTT_EXPORT void SendUpgradeState(const char* request);
+    LIBIOTMQTT_EXPORT int SetFilePath(const char *dbPath, const FILE_TYPE fileType);
 /***
- * 功能：向平台上传指定文件
- * eventId: 此次调用的事件ID由应用传入
- * devIotId: 设备平台编号：如果为null，就默认是当前登录设备
- * localPaths: 待上传文件，不能为NULL
- * bizdata：附件附加命令参数（json格式），可以为空
- * description：上传文件描述信息 可以为空 
- * cmdName： 附件命令名称(bizData不为空,cmdName也不能为空)
- * 返回值：成功返回0，失败-1
+ * 发送指令回复
+ * eventId： 接收平台命令的事件ID（必须）
+ * data：Json格式的字符串（必须）
  **/
-//LIBIOTMQTT_EXPORT int SyncUploadFile(const char* eventId,const char* deviceId,const char* localPaths,\
-		const char* bizData,const char* description,const char* cmdName);
-// 日志上传
-LIBIOTMQTT_EXPORT int SyncUploadLogFile(const char* eventId,const char* deviceId,const char* localPaths,\
-		const char* bizData,const char* description,const char* cmdName);
-// 图片上传
-LIBIOTMQTT_EXPORT int SyncUploadImageFile(const char* eventId,const char* deviceId,const char* localPaths,\
-		const char* bizData,const char* description,const char* cmdName);
-//业务数据上传
-LIBIOTMQTT_EXPORT int SyncUploadBusinessFile(const char* eventId,const char* deviceId,const char* localPaths,\
-		const char* bizData,const char* description,const char* cmdName);
+    LIBIOTMQTT_EXPORT void SendCmdReply(const char* eventId, const char* reply);
+
+/***
+* 发送普通指令回复
+* eventId： 接收平台命令的事件ID（必须）
+* data：Json格式的字符串（必须）
+**/
+    LIBIOTMQTT_EXPORT void SendCommonCmdReply(const char* eventId, const char* reply);
+    
+/**
+ * 发送设备属性
+ * eventID：接收平台命令的时间ID, 主动上传为空
+ * hardwareId：如果为空，表示当前登陆设备，否则为子设备
+ * properties：jsonArray字符串
+ **/
+    LIBIOTMQTT_EXPORT void PostProperties(const char*eventId, const char* hardwareId, const char* properties);
+
 #ifdef __cplusplus
 }
 #endif

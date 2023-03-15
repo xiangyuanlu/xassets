@@ -9,7 +9,10 @@
 
 using json = nlohmann::json;
 
+#include <XAssets/Biz/Monitor/MetricManager.h>
+
 #include "iot-mqtt-sdk.h"
+using namespace xassets::biz;
 
 namespace xassets {
 namespace north {
@@ -30,6 +33,11 @@ class CCBIOT {
   IOTState state = IOTInitSDK;
   void SDKLoop();
   void ProcessEvent(struct AsyncEvent* event);
+
+  void initSdk();
+  std::thread threadSend;
+  void SendLoop();
+  shared_ptr<MetricQueue> mq;
 
  private:
   CCBIOT();

@@ -21,7 +21,7 @@ mkdir -p ./symbols/xassets/${SYMBOS_PATH}
 mv xassets.sym ./symbols/xassets/${SYMBOS_PATH}
 
 arm-linux-strip xassets
-arm-linux-gnueabi-strip xassets
+#arm-linux-gnueabi-strip xassets
 cd ../
 cp -rf build-arm/xassets ${DIST}
 cp -rf www ${DIST}

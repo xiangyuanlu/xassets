@@ -40,7 +40,7 @@ NorthManager::NorthManager() {
     }
   }
 
-  // auto& ccbIOT = CCBIOT::GetInstance();
+  auto& ccbIOT = CCBIOT::GetInstance();
 }
 
 NorthManager::~NorthManager() {}

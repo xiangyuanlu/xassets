@@ -147,8 +147,12 @@ void CCBIOT::SendLoop() {
     SPDLOG_ERROR("ccb_iot mq get error");
     return;
   }
-  // while (_login_success) {
   while (true) {
+    if (!_login_success) {
+      std::this_thread::sleep_for(2000ms);
+      continue;
+    }
+    // while (true) {
     std::this_thread::sleep_for(5ms);
     auto metrics = mq->GetMetrics();
     if (metrics.empty()) {
@@ -156,17 +160,21 @@ void CCBIOT::SendLoop() {
       continue;
     }
     cJSON* request = cJSON_CreateObject();
+    cJSON_AddStringToObject(request, "cmdName", "dummyname");
+    cJSON* arr = cJSON_CreateObject();
+
     for (auto m : metrics) {
       cJSON* met = cJSON_CreateObject();
       cJSON_AddStringToObject(met, "id", m->ID().c_str());
       cJSON_AddStringToObject(met, "time", std::to_string(m->Time()).c_str());
       cJSON_AddStringToObject(met, "state", std::to_string(m->State()).c_str());
       cJSON_AddStringToObject(met, "id", m->ValueTxt().c_str());
-      cJSON_AddItemToArray(request, met);
+      cJSON_AddItemToArray(arr, met);
     }
+    cJSON_AddItemToObject(request, "Data", arr);
     char* tmp = cJSON_Print(request);
-    // SendMeasureMessage(tmp);
-    SPDLOG_INFO("ccb_iot send to iot len:{}", strlen(tmp));
+    SendMeasureMessage(tmp);
+    SPDLOG_INFO("ccb_iot send to iot len:{}  msg:{}", strlen(tmp), tmp);
   }
 }
 

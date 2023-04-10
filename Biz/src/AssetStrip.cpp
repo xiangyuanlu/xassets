@@ -90,7 +90,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(0); });
 
-  AddTelemetry("1_2_0", "内置温度(中)", "float", "°C",
+  AddTelemetry("1_2_0", "内置温度(中  )", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(1); });
   AddTelemetry("1_3_0", "内置温度(下)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(2); });
@@ -1397,11 +1397,12 @@ int AssetStrip::DoUpgrade() {
   return 0;
 }
 
+static int zero_string = 0;
+
 int AssetStrip::DO() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
   // auto& eLedMng = ETagLedManager::GetInstance();
-
   if (LedDone() == false) {
     char args[256];
 
@@ -1477,6 +1478,14 @@ int AssetStrip::DO() {
       if (resp != nullptr) {
         timeout = 0;
         esn = resp->GetCString();
+        //如果读到esn为空,则多读几次
+        if ("" == esn && zero_string < tryCnt) {
+          state = QueryESN;
+          zero_string++;
+          break;
+        }
+        zero_string = 0;
+
         if (resetNum == 0) {
           state = QueryRID;
         } else {

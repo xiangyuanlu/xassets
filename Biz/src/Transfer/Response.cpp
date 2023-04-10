@@ -23,10 +23,23 @@ Response::~Response() {
 }
 
 int Response::SplitData() {
-  std::vector<char> buff(frame, frame + length - 2);
+  std::vector<char> buff;
+  int bad_c = 0;
+  for (int i = 0; i < length - 2;) {
+    if (0x7f == frame[i] && 0xff == frame[i + 1]) {
+      i += 2;
+      bad_c += 2;
+    } else {
+      buff.push_back(frame[i]);
+      i += 1;
+    }
+  }
+  //修正lenght,减去非法长度
+  length = length - bad_c;
+  if (buff.size() >= 3) {
+    buff[2] = length;
+  }
 
-  buff.erase(remove(buff.begin(), buff.end(), 0x7f), buff.end());
-  buff.erase(remove(buff.begin(), buff.end(), (char)0xff), buff.end());
   for (int i = 0; i < buff.size(); i++) {
     frame[i] = buff[i];
   }

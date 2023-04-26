@@ -285,7 +285,7 @@ void PairChannel::workLoop() {
           stran->DO();
           lstPeriod.push_back(tran);
         }
-
+        std::this_thread::sleep_for(15ms);
         continue;
       }
     }

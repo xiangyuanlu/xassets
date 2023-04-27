@@ -154,11 +154,14 @@ int HwAgent::CheckSN() {
     }
     snLen--;
   }
-  // SN = string(((char *)decryptMsg), snLen);
+#ifdef RAINBOW_C
   GetRainbowCSN(SN);
-  // if (SN.empty() == false) {
-  //   SN = SN.substr(4);
-  // }
+#else
+  SN = string(((char *)decryptMsg), snLen);
+  if (SN.empty() == false) {
+    SN = SN.substr(4);
+  }
+#endif
 
   char macBuf[32];
 

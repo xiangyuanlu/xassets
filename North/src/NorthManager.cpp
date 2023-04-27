@@ -25,6 +25,7 @@ NorthManager::NorthManager() {
       auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
       hw.GetRainbowCSN(sn);
+      // sn = "99999999";   云机柜镜像部署要求使用统一的sn
 #else
       hw.GetSN(sn);
 #endif

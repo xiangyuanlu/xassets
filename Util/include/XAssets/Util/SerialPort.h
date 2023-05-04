@@ -23,7 +23,7 @@ class SerialPort {
   int Read(char *buffer, int length);
 
   int Write(const char *buffer, int length);
-
+  bool poll(int timeout, int mode);
   int SetPortEvent(shared_ptr<SerialPortEvent> event);
 
  private:
@@ -33,6 +33,8 @@ class SerialPort {
   int readTimeout;
   long lastSendTime = 0;
   std::weak_ptr<SerialPortEvent> pEvent;
+
+  enum SelectMode { SELECT_READ = 1, SELECT_WRITE = 2, SELECT_ERROR = 4 };
 };
 }  // namespace util
 }  // namespace xassets

@@ -150,6 +150,14 @@ void PairChannel::recvLoop(int index) {
       continue;
     }
     int length = serialPorts[index]->Read(buffer, 128);
+    // if (length > 0) {
+    //   std::array<char, 1024> hex1;
+
+    //   std::memcpy(hex1.data(), buffer, length);
+    //   SPDLOG_ERROR("{0} {1:n}", index ? port2 : port1,
+    //                spdlog::to_hex(std::begin(hex1), std::begin(hex1) +
+    //                length));
+    // }
 
     if (workPortIndex != index) continue;
     if (length <= 0) {
@@ -178,6 +186,7 @@ void PairChannel::recvLoop(int index) {
     if (disposed.load()) {
       return;
     }
+    int find_frame = 0;
     for (int i = 0; i < length; i++) {
       frm[frmLen++] = buffer[i];
 
@@ -185,37 +194,65 @@ void PairChannel::recvLoop(int index) {
         frmLen = 0;
       }
 
-      if (frmLen >= 5) {
-        if (frmLen - 5 < frm[2]) {
-          continue;
-        }
-        if ((frmLen < 8) && ((frm[1] & 0x80) == 0)) {  // to small
-          continue;
-        }
-        auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen - 2);
+      if (frmLen < 5) continue;
 
-        if ((frm[frmLen - 2] == (char)(crc & 0xff)) &&
-            (frm[frmLen - 1] == (char)((crc >> 8) & 0xff))) {
-          if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-            std::array<char, 256> hex;
+      if ((frm[1] <= 4) || (frm[1] == 0x41)) {  //功能码为  1,2,3,4 或则 为0x41
 
-            std::memcpy(hex.data(), frm, frmLen);
-
-            SPDLOG_TRACE(
-                "{0} {1:n}", index ? port2 : port1,
-                spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+        if (frm[2] + 5 == frmLen) {  //数据长度满足
+          auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen);
+          if (crc == 0) {
+            find_frame = 1;
+          } else {
+            find_frame = 0;
+            frmLen = 0;
           }
-          auto req = getReq(frm[0]);
-          if (req != nullptr) {
-            req->Ack(frm, frmLen);
-          }
-          auto req0 = getReq(0);
-          if (req0 != nullptr) {
-            req0->Ack(frm, frmLen);
-            setReq(0, nullptr);
-          }
-          frmLen = 0;
         }
+      } else if (frm[1] <= 0x10) {  // 0x05 0x06 0x10
+
+        if (frmLen == 8) {
+          auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen);
+          if (crc == 0) {
+            find_frame = 1;
+          } else {
+            find_frame = 0;
+            frmLen = 0;
+          }
+        }
+
+      } else if (frm[1] & 0x80) {  //异常功能码
+
+        if (frmLen == 5) {
+          auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen);
+          if (crc == 0) {
+            find_frame = 1;
+          } else {
+            find_frame = 0;
+            frmLen = 0;
+          }
+        }
+      }
+
+      if (find_frame) {
+        find_frame = 0;
+        if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+          std::array<char, 256> hex;
+
+          std::memcpy(hex.data(), frm, frmLen);
+
+          SPDLOG_TRACE(
+              "{0} {1:n}", index ? port2 : port1,
+              spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
+        }
+        auto req = getReq(frm[0]);
+        if (req != nullptr) {
+          req->Ack(frm, frmLen);
+        }
+        auto req0 = getReq(0);
+        if (req0 != nullptr) {
+          req0->Ack(frm, frmLen);
+          setReq(0, nullptr);
+        }
+        frmLen = 0;
       }
     }
   }

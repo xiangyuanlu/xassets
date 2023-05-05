@@ -196,7 +196,8 @@ void PairChannel::recvLoop(int index) {
 
       if (frmLen < 5) continue;
 
-      if ((frm[1] <= 4) || (frm[1] == 0x41)) {  //功能码为  1,2,3,4 或则 为0x41
+      if ((frm[1] <= 4) || (frm[1] == 0x41) ||
+          (frm[1] == 0x43)) {  //功能码为  1,2,3,4 或则 为0x41
 
         if (frm[2] + 5 == frmLen) {  //数据长度满足
           auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen);

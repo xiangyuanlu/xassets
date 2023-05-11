@@ -40,6 +40,7 @@ int FirmwareManager::Reload() {
   file.seekg(0, std::ios::beg);
 
   if (file.read(buffer, size)) {
+    fileType = buffer[3];
     fileSize = size;
     for (int i = 0; i < 10; i++) {
       frameNum[i] = fileSize / FrameSize[i];

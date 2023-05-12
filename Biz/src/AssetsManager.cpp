@@ -238,7 +238,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     if (req == nullptr) {
       return -2;
     }
-    auto res = req->Wait(300);
+    auto res = req->Wait(1000);
     if (res == nullptr) return -3;
 
     if (mapChannel.count(channel->ID()) == 0) {

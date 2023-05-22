@@ -446,35 +446,148 @@ int StripTest::AutoAddress(const string& master, const string& slave, int addr) 
 
 //读取机柜信息
 int StripTest::ReadStripInfo(const string& master, const string& slave, int addr, int u_pos, string& info, int status) {
-  if (!CheckPort(master, slave)) return -1;
-  if (!CheckPort(master, slave)) return -1;
-  int reg = 0x0300 + (u_pos - 1) * 5;
-  int cmd = 03;
-  if (status > 0) {
-    reg = 0x2000 + (u_pos - 1) * 5;
-    cmd = 04;
-  }
-  auto req = channel->QueryAsync(addr, cmd, reg, 5);
-  if (req == nullptr) {
-    return -2;
-  }
+  if (65 == u_pos) {
+    //不需要停止采集,继续
+    AssetsManager& asMg = AssetsManager::GetInstance();
+    //查询AssetsManager map中是否有对应Pair
+    channel = asMg.GetPairChannel(master, slave);
+    if (channel == nullptr) {
+      return -2;
+    }
+    port1 = master;
+    port2 = slave;
 
-  auto resp = req->Wait(500);
-  if (resp == nullptr) {
-    return -3;
-  }
+    //条子一次只读20U,因此64U分4次读,么次读16个
+    int reg = 0x0300;
+    int step = 4;
+    int step_len = 16;
+    int cmd = 03;
+    //读取真实EIC
+    if (status > 0) {
+      reg = 0x2000;
+      cmd = 04;
+    }
 
-  int idLen = 4;
-  uint16_t idArr[idLen];
-  for (int i = 0; i < idLen; i++) {
-    idArr[i] = resp->GetUint16(i);
-  }
+    int reg_realtime = 0x2000;
+    int cmd_realtime = 04;
+    auto status_switch = [](int sts)->string{
+        string status_str = "空闲(1)";
+        switch (sts) {
+          case 0:
+            status_str = "告警(0)";
+            break;
+          case 2:
+            status_str = "占用(2)";
+            break;
+          case 3:
+            status_str = "预占用(3)";
+            break;
+          case 4:
+            status_str = "定位(4)";
+            break;
+          case 5:
+            status_str = "上架(5)";
+            break;
+          case 6:
+            status_str = "下架(6)";
+            break;
+          case 7:
+            status_str = "维修(7)";
+            break;
+          default:
+            break;
+        }
+      return status_str;
+    };
 
-  json js;
-  js["id"] = UtilString::IntArrayToString(idArr, idLen);
-  js["u_len"] = (resp->GetUint16(4) >> 8) & 0xff;
-  js["status"] = resp->GetUint16(4) & 0xff;
-  info = js.dump();
+    json jsList;
+
+    int idLen = 4;
+    uint16_t idArr[idLen];
+    uint16_t idRealTimeArr[idLen];
+    for (int i = 0; i < step; i++) {
+      // for(int ii = 0; ii < 2; ii++) 
+      auto req = channel->QueryAsync(addr, cmd, reg, 5 * step_len);
+      if (req == nullptr) {
+        return -2;
+      }
+
+      auto resp = req->Wait(500);
+      if (resp == nullptr) {
+        return -3;
+      }
+
+      auto req_realtime = channel->QueryAsync(addr, cmd_realtime, reg_realtime, 5 * step_len);
+      if (req_realtime == nullptr) {
+        return -2;
+      }
+
+      auto resp_realtime = req_realtime->Wait(500);
+      if (resp_realtime == nullptr) {
+        return -3;
+      }
+
+
+      //解16个信息表出来
+      for (int k = 0; k < step_len; k++) {
+        for (int j = 0; j < idLen; j++) {
+          idArr[j] = resp->GetUint16(j + k * 5);
+          idRealTimeArr[j] = resp_realtime->GetUint16(j + k * 5);
+        }
+
+        json jsu;
+        jsu["index"] = 1 + i * step_len + k;
+        jsu["id"] = UtilString::IntArrayToString(idArr, idLen);
+        jsu["u_len"] = (resp->GetUint16(4 + k * 5) >> 8) & 0xff;
+        int status_int = resp->GetUint16(4 + k * 5) & 0xff;
+        jsu["status"] = status_switch(status_int);
+
+        jsu["id_realtime"] = UtilString::IntArrayToString(idRealTimeArr, idLen);
+        int status_realtime_int = resp_realtime->GetUint16(4 + k * 5) & 0xff;
+        jsu["status_realtime"] = status_switch(status_realtime_int);
+        jsList.push_back(jsu);
+      }
+      reg = reg + 5 * step_len;
+      reg_realtime = reg_realtime + 5 * step_len;
+    }
+
+    json js;
+    // js["data"]["list"] = jsList;
+    info = jsList.dump();
+    //恢复,避免对原有业务造成影响
+    channel = nullptr;
+    port1 = "";
+    port2 = "";
+  } else {
+    if (!CheckPort(master, slave)) return -1;
+    int reg = 0x0300 + (u_pos - 1) * 5;
+    int cmd = 03;
+    if (status > 0) {
+      reg = 0x2000 + (u_pos - 1) * 5;
+      cmd = 04;
+    }
+    auto req = channel->QueryAsync(addr, cmd, reg, 5);
+    if (req == nullptr) {
+      return -2;
+    }
+
+    auto resp = req->Wait(500);
+    if (resp == nullptr) {
+      return -3;
+    }
+
+    int idLen = 4;
+    uint16_t idArr[idLen];
+    for (int i = 0; i < idLen; i++) {
+      idArr[i] = resp->GetUint16(i);
+    }
+
+    json js;
+    js["id"] = UtilString::IntArrayToString(idArr, idLen);
+    js["u_len"] = (resp->GetUint16(4) >> 8) & 0xff;
+    js["status"] = resp->GetUint16(4) & 0xff;
+    info = js.dump();
+  }
   return 0;
 }
 

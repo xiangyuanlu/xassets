@@ -621,6 +621,75 @@ void handleOrderDebug(request& req, response& res) {
   res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
 }
 
+void handleOrderRackInfo(request& req, response& res) {
+    json js;
+    int addr = -1;
+
+    auto addr_req = req.get_query_value("addr");
+    if(!addr_req.empty()) {
+        addr = std::stoi(string(addr_req));
+    }
+ 
+    string pPort = string( req.get_query_value("p_port"));
+    string sPort = string( req.get_query_value("s_port"));
+
+    if (addr <=0 || addr > 254 || "" == pPort) {
+        setRetParam(res, 99);
+        return;
+    }
+
+    if (req.get_method() == method_name(GET)) {
+        string info;
+        // param 65 to get all, param -1 to get rack info but realtime
+        int iRet = StripTest::GetInstance().ReadStripInfo(pPort, sPort, addr, 65, info, -1);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+        json data;
+        data["info"] = json::parse(info);
+        js["data"] = data;
+    } else if (req.get_method() == method_name(POST)) {
+        int addr = getIntParam(req, "addr");
+        int u_pos = getIntParam(req, "u_pos");
+        int u_len = getIntParam(req, "u_len");
+        int bus_status = getIntParam(req, "bus_status");
+        string e_tag = getStringParam(req, "e_tag");
+
+        //check param
+        if (e_tag.size() != 16 || (addr <=0 || addr > 254) || (u_pos + u_len > 64 + 1)) {
+            setRetParam(res, 99);
+            return;
+        }
+        int iRet = StripTest::GetInstance().SetStripInfo(pPort, sPort, addr, u_pos, e_tag, u_len, bus_status);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+    } else {
+        int addr = getIntParam(req, "addr");
+        int u_pos = getIntParam(req, "u_pos");
+        int u_len = getIntParam(req, "u_len");
+        int bus_status = getIntParam(req, "bus_status");
+        string e_tag = getStringParam(req, "e_tag");
+
+        //check param
+        if (e_tag.size() != 16 || (addr <=0 || addr > 254) || (u_pos + u_len > 64)) {
+            setRetParam(res, 99);
+            return;
+        }
+        int iRet = StripTest::GetInstance().SetUStripInfo(pPort, sPort, addr, u_pos, e_tag, u_len, bus_status);
+        if (iRet < 0) {
+            setRetParam(res, iRet);
+            return;
+        }
+    }
+
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+    res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+}
+
 void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<POST>("/api/v1/order/start", handleOrderStart, check_m{}, log_m{});
     server->set_http_handler<POST>("/api/v1/order/stop", handleOrderStop, check_m{}, log_m{});
@@ -637,4 +706,5 @@ void InitHttpOrderTest(std::shared_ptr<cinatra::http_server> server) {
     server->set_http_handler<GET, PUT, POST>("/api/v1/order/s_info", handleOrderStripInfo, check_m{}, log_m{});
     server->set_http_handler<GET, POST>("/api/v1/order/tag_info", handleOrderTagInfo, check_m{}, log_m{});
     server->set_http_handler<GET, POST>("/api/v1/order/debug", handleOrderDebug, check_m{}, log_m{});
+    server->set_http_handler<GET, PUT, POST>("/api/v1/order/rack_info", handleOrderRackInfo, check_m{}, log_m{});
 }

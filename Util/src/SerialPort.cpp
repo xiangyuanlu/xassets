@@ -226,11 +226,19 @@ int SerialPort::Read(char *buffer, int length) {
   nRead = poll(1000, SerialPort::SELECT_READ);
 
   if (-1 == nRead) {
+    auto evt = pEvent.lock();
+    if (evt != nullptr) {
+      evt->OnReceive(const_cast<char *>(buffer), nRead);
+    }
     return -1;
   }
 
   //超时
   if (0 == nRead) {
+    auto evt = pEvent.lock();
+    if (evt != nullptr) {
+      evt->OnReceive(const_cast<char *>(buffer), nRead);
+    }
     return -2;
   }
   nRead = read(fdSp, buffer, length);

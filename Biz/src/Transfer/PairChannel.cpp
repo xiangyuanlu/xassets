@@ -199,7 +199,7 @@ void PairChannel::recvLoop(int index) {
       if ((frm[1] <= 4) || (frm[1] == 0x41) ||
           (frm[1] == 0x43)) {  //功能码为  1,2,3,4 或则 为0x41
 
-        if (frm[2] + 5 == frmLen) {  //数据长度满足
+        if ((frm[2] + 5) == frmLen) {  //数据长度满足
           auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen);
           if (crc == 0) {
             find_frame = 1;
@@ -241,7 +241,7 @@ void PairChannel::recvLoop(int index) {
           std::memcpy(hex.data(), frm, frmLen);
 
           SPDLOG_TRACE(
-              "{0} {1:n}", index ? port2 : port1,
+              "RX {0} {1:n}", index ? port2 : port1,
               spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
         }
         auto req = getReq(frm[0]);
@@ -254,6 +254,8 @@ void PairChannel::recvLoop(int index) {
           setReq(0, nullptr);
         }
         frmLen = 0;
+        //从frm中匹配到完整的数据包后,丢弃余下的数据,不考虑粘包s
+        break;
       }
     }
   }
@@ -348,7 +350,7 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
     std::memcpy(hex.data(), req->frm, req->frmLen);
 
     SPDLOG_TRACE(
-        "{0} {1:n}", workPortIndex ? port2 : port1,
+        "TX {0} {1:n}", workPortIndex ? port2 : port1,
         spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
   }
 

@@ -778,7 +778,7 @@ int AssetStrip::UpdateAsset(const string& trid) {
       channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), 20);
   if (req == nullptr) return 1;
 
-  auto res = req->Wait(500);
+  auto res = req->Wait(1000);
   if (res == nullptr) {
     return 2;
   }
@@ -816,7 +816,7 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
     if (req == nullptr) {
       return -1;
     }
-    auto res = req->Wait(500);
+    auto res = req->Wait(1000);
     if (res == nullptr) {
       return -2;
     }
@@ -896,7 +896,7 @@ int AssetStrip::SetLedTac(const string& info) {
       channel->SetAsync(this->addr, 0x10, 0x280, 2, const_cast<char*>(args), 4);
   if (req == nullptr) return -1;
 
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(1000);
   if (resp == nullptr) return -2;
   if (resp->OK() == false) {
     return -3;
@@ -1916,7 +1916,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
         char settings[] = {0x00, 0x01};
         auto req = zc->SetAsync(addr, 0x10, 0x0010, 1, settings, 2);
 
-        auto resp = req->Wait(500);
+        auto resp = req->Wait(1000);
         if (resp == nullptr) {
           return 0;
         }
@@ -1926,7 +1926,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
         char settings[] = {0x00, 0x00};  // stop
         auto req = zc->SetAsync(addr, 0x10, 0x0010, 1, settings, 2);
 
-        auto resp = req->Wait(500);
+        auto resp = req->Wait(1000);
         if (resp == nullptr) {
           return 0;
         }

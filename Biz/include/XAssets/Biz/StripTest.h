@@ -5,6 +5,8 @@
 #pragma once
 
 #include <XAssets/Biz/Transfer/Channel.h>
+#include <cinatra/nlohmann_json.hpp>
+using json = nlohmann::json;
 
 using namespace std;
 
@@ -58,6 +60,13 @@ public:
   int SetUserTag(const string& master, const string& slave, int addr, int u_pos, string& info);
 
   int SetDebug(const string& master, int addr, int action);
+
+  //设置机柜信息表,可以一次设置多个,tags是jsonlist
+  int SetRackInfo(const string& master, const string& slave, int addr,  const json& tags);
+
+  int ReadLedRules(const string& master, const string& slave, int addr, string& info);
+
+  int WriteLedRules(const string& master, const string& slave, int addr, string& info);
 
 private:
   shared_ptr<transfer::Channel> channel;

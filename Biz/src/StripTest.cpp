@@ -130,7 +130,15 @@ int StripTest::SetULen(const string& master, const string& slave, int addr, int 
 }
 
 int StripTest::ReadESN(const string& master, const string& slave, int addr, string& esn) {
-  if (!CheckPort(master, slave)) return -1;
+  AssetsManager& asMg = AssetsManager::GetInstance();
+  //查询AssetsManager map中是否有对应Pair
+  channel = asMg.GetPairChannel(master, slave);
+  if (channel == nullptr) {
+    return -2;
+  }
+  port1 = master;
+  port2 = slave;
+
   auto req = channel->QueryAsync(addr, ModbusReadBytes, 0x200, 10);
   if (req == nullptr) {
     return -1;
@@ -142,6 +150,10 @@ int StripTest::ReadESN(const string& master, const string& slave, int addr, stri
   }
 
   esn = resp->GetCString();
+
+  channel = nullptr;
+  port1 = "";
+  port2 = "";
   return 0;
 }
 
@@ -540,11 +552,14 @@ int StripTest::ReadStripInfo(const string& master, const string& slave, int addr
         jsu["id"] = UtilString::IntArrayToString(idArr, idLen);
         jsu["u_len"] = (resp->GetUint16(4 + k * 5) >> 8) & 0xff;
         int status_int = resp->GetUint16(4 + k * 5) & 0xff;
-        jsu["status"] = status_switch(status_int);
+        // jsu["status"] = status_switch(status_int);
+        jsu["status"] = status_int;
 
         jsu["id_realtime"] = UtilString::IntArrayToString(idRealTimeArr, idLen);
+        jsu["u_len_realtime"] = (resp_realtime->GetUint16(4 + k * 5) >> 8) & 0xff;
         int status_realtime_int = resp_realtime->GetUint16(4 + k * 5) & 0xff;
-        jsu["status_realtime"] = status_switch(status_realtime_int);
+        // jsu["status_realtime"] = status_switch(status_realtime_int);
+        jsu["status_realtime"] = (status_realtime_int);
         jsList.push_back(jsu);
       }
       reg = reg + 5 * step_len;
@@ -773,6 +788,249 @@ int StripTest::SetDebug(const string& master,  int addr, int action) {
   if (resp == nullptr) {
     return -2;
   }
+
+  return 0;
+}
+// (const string& master, const string& slave, int addr, int u_pos, const string& e_tag, int u_len, int bus_status) {
+
+
+int StripTest::SetRackInfo(const string& master, const string& slave, int addr,  const json& tags_json) {
+
+    //不需要停止采集,继续
+  AssetsManager& asMg = AssetsManager::GetInstance();
+  //查询AssetsManager map中是否有对应Pair
+  channel = asMg.GetPairChannel(master, slave);
+  if (channel == nullptr) {
+    return -2;
+  }
+  port1 = master;
+  port2 = slave;
+
+  struct TagInfo{
+    int pos;
+    string id;
+    int len;
+    int sts;
+    TagInfo(int p, string d, int l, int s):pos(p),id(d),len(l),sts(s){}
+  };
+
+  std::vector<std::shared_ptr<struct TagInfo>> tags;
+  if(tags_json.empty()) {
+    for(int i = 1; i <= 64;i++){
+        auto tag = std::make_shared<struct TagInfo>(i, "FFFFFFFFFFFFFFFF", 1, 2);
+        tags.push_back(tag);
+    }
+  }else if(tags_json.is_array()) {
+    for( auto &elem: tags_json){
+      auto tag = std::make_shared<struct TagInfo>(elem["index"], elem["id"], elem["u_len"], elem["status"]);
+      tags.push_back(tag);
+    }
+  }
+
+  int len = 0;
+  int reg = 0x0300;
+  char buf[255] = {0};
+  for (int ii = 0; ii < tags.size(); ii++) {
+    auto tag = tags[ii];
+    //最大限度复用已有代码,暂时用同名变量作为中转
+    int u_pos = tag->pos;
+    string e_tag = tag->id;
+    int u_len = tag->len;
+    int bus_status = tag->sts;
+
+    for (int i = 0; i < 64; i++) {
+      int uLen;
+      int status;
+      string id = "ffffffffffffffff";
+      if (i == u_pos - 1) {
+        id = e_tag;
+        uLen = u_len;
+        status = bus_status;
+      } else if ((i > u_pos - 1) && (i < u_pos + u_len - 1)) {
+        uLen = 0;
+        status = 2;
+      } else {
+        uLen = 1;
+        status = 1;
+      }
+      char args[10] = {0};
+      UtilString::StringToHexIntArray(id, args, 8);
+
+      args[8] = uLen;
+      args[9] = status;
+
+      memcpy(buf + len, args, 10);
+      len += 10;
+
+      if (port1 == "COM9" || port1 == "COM10") {
+          if (len >= 50 || i == 63) {
+              auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+              if (req == nullptr) return -2;
+              auto res = req->Wait(500);
+              if (res == nullptr) return -3;
+              reg += len / 2;
+              len = 0;
+              memset(buf, 0, 255);
+              std::this_thread::sleep_for(5ms);
+          }
+      } else {
+          if (len >= 100 || i == 63) {
+              auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+              if (req == nullptr) return -2;
+              auto res = req->Wait(500);
+              if (res == nullptr) return -3;
+              reg += len / 2;
+              len = 0;
+              memset(buf, 0, 255);
+          }
+      }
+    }
+  }
+
+  channel = nullptr;
+  port1 = master;
+  port2 = slave;
+
+  return 0;
+}
+
+int StripTest::ReadLedRules(const string& master, const string& slave, int addr, string& info)
+{
+    AssetsManager& asMg = AssetsManager::GetInstance();
+    //查询AssetsManager map中是否有对应Pair
+    channel = asMg.GetPairChannel(master, slave);
+    if (channel == nullptr) {
+      return -2;
+    }
+    port1 = master;
+    port2 = slave;
+
+    //条子一次只读20U,因此64U分4次读,么次读16个
+    int reg = 0x0280;
+    const int BIZ_COUNT = 8;
+    string led_mode_arr[BIZ_COUNT] = {"灭", "蓝色常亮", "蓝色闪烁","红色闪烁", "红紫闪烁", "蓝紫闪烁", "紫色常亮","紫色闪烁" };
+    string biz_mod_arr[BIZ_COUNT] = {"空闲","占用","预占用","查找","上架","下架","维修", "未定义"};
+    int biz_mod_get[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
+
+    json rule;
+
+    json js_option;
+    int i = 0;
+    for (i=0; i< BIZ_COUNT; i++) {
+      js_option[i] = led_mode_arr[i];
+    }
+    rule["option"] = js_option;
+    //读指示灯闪烁逻辑
+    auto req = channel->QueryAsync(addr, 03, 0x280, 2);
+    if (req == nullptr) {
+      return -2;
+    }
+    auto rsp = req->Wait(500);
+    if (rsp == nullptr) {
+      return -3;
+    }
+    char biz_bytes[4] = {0,0,0,0};
+    int len = rsp->GetBytes(3,biz_bytes,4);
+
+    for(int i=0;i<4;i++){
+      biz_mod_get[2* i] =( biz_bytes[i] & 0xf0) >> 4;
+      biz_mod_get[2* i + 1] = biz_bytes[i] & 0x0f;
+    }
+    //i代表业务编号,返回结果以业务为基准,顺序固定
+    for(int i=0;i<BIZ_COUNT;i++){
+        json js_item;
+        js_item["label"] = biz_mod_arr[i];
+        for(int j=0;j<BIZ_COUNT;j++){
+          //当前业务在返回结果找到,那么j就是led的亮灯编号
+          if(biz_mod_get[j] == i + 1){
+            js_item["value"] =j;
+          }
+        }
+        js_item["default"] = i;
+        rule["items"].push_back(js_item);
+    }
+  info = rule.dump();
+
+  channel = nullptr;
+  port1 = "";
+  port2 = "";
+
+  return 0;
+}
+
+int StripTest::WriteLedRules(const string& master, const string& slave, int addr, string& info)
+{
+    AssetsManager& asMg = AssetsManager::GetInstance();
+    //查询AssetsManager map中是否有对应Pair
+    channel = asMg.GetPairChannel(master, slave);
+    if (channel == nullptr) {
+      return -2;
+    }
+    port1 = master;
+    port2 = slave;
+
+
+
+    //条子一次只读20U,因此64U分4次读,么次读16个
+    int reg = 0x0280;
+    const int BIZ_COUNT = 8;
+    string led_mode_arr[BIZ_COUNT] = {"灭", "蓝色常亮", "蓝色闪烁","红色闪烁", "红紫闪烁", "蓝紫闪烁", "紫色常亮","紫色闪烁" };
+    string biz_mod_arr[BIZ_COUNT] = {"空闲","占用","预占用","查找","上架","下架","维修", "未定义"};
+    //最终设置业务编号
+    int biz_mod_set[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
+    int led_mod_set[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
+
+    if(info.empty()){
+      return 99;
+    }
+    json rule = json::parse(info);
+    json items = rule["items"];
+    
+    //设置必须有info
+    if (items.size() == 0){
+      return 99;
+    }
+    //<<资产终端modbus协议>>规定亮灯规则就是2个寄存器,8种业务
+    if (items.size() != 8){
+      return 99;
+    }
+  
+    string set_key = "value";
+    if (items[1].contains("default")){
+      set_key = "default";
+    }
+    //
+    for(int i=0; i<items.size(); i++){
+      json it = items[i];
+      led_mod_set[i] = it[set_key];
+    }
+
+    //i 代表灯闪烁方式,查找业务编号,j代表业务编号
+    for(int i=0;i< BIZ_COUNT;i++){
+      for(int j=0;j< BIZ_COUNT;j++){
+        if(i == led_mod_set[j]){
+          biz_mod_set[i] = j + 1;
+        }
+      }
+    }
+    char biz_bytes[4] = {0,0,0,0};
+    for(int i=0;i< BIZ_COUNT / 2;i++){
+      biz_bytes[i] = (biz_mod_set[2*i] << 4) | biz_mod_set[2*i+1];
+    }
+
+
+  auto req = channel->SetAsync(addr, 0x10, reg, 2, const_cast<char*>(biz_bytes), 4);
+  if (req == nullptr) return -2;
+
+  auto res = req->Wait(500);
+  if (res == nullptr) {
+    return -2;
+  }
+  return 0;
+
+  channel = nullptr;
+  port1 = "";
+  port2 = "";
 
   return 0;
 }

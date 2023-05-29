@@ -728,7 +728,7 @@ void handleOrderLedRules(request& req, response& res) {
         }
         string info_str = info.dump();
         int iRet = StripTest::GetInstance().WriteLedRules(pPort, sPort, addr,info_str );
-        if (iRet < 0) {
+        if (iRet < 0 || 99 == iRet) {
             setRetParam(res, iRet);
             return;
         }

@@ -9,6 +9,8 @@
 #include <thread>
 #include <iostream>
 #include <sstream>
+#include <set>
+#include <spdlog/spdlog.h>
 
 using namespace xassets::util;
 
@@ -979,17 +981,15 @@ int StripTest::WriteLedRules(const string& master, const string& slave, int addr
     //最终设置业务编号
     int biz_mod_set[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
     int led_mod_set[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
+    std::set<int> led_mod_collect;
 
+    //99参数不足
     if(info.empty()){
       return 99;
     }
     json rule = json::parse(info);
     json items = rule["items"];
-    
-    //设置必须有info
-    if (items.size() == 0){
-      return 99;
-    }
+
     //<<资产终端modbus协议>>规定亮灯规则就是2个寄存器,8种业务
     if (items.size() != 8){
       return 99;
@@ -1002,7 +1002,15 @@ int StripTest::WriteLedRules(const string& master, const string& slave, int addr
     //
     for(int i=0; i<items.size(); i++){
       json it = items[i];
-      led_mod_set[i] = it[set_key];
+      if(it[set_key].is_number_integer()){
+        led_mod_set[i] = it[set_key];
+        led_mod_collect.insert(led_mod_set[i]);
+      }
+    }
+
+    //check if led single
+    if (led_mod_collect.size() != 8){
+      return 99;
     }
 
     //i 代表灯闪烁方式,查找业务编号,j代表业务编号

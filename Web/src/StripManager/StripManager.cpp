@@ -143,7 +143,7 @@ void handleStrip(request& req, response& res) {
           if (rc == 0) {
             addOK++;
           } else {
-                       addFaild++;
+            addFaild++;
           }
           addProgress =
               ((addr - addrStart) + 1.0f) * 100 / (addrEnd - addrStart + 1);
@@ -304,6 +304,7 @@ void handleStripFirmware(request& req, response& res) {
 void handleStripUpgrade(request& req, response& res) {
   auto method = req.get_method();
   json js;
+  int rc = 0;
 
   if (method == method_name(GET)) {
     auto progress = FirmwareManager::GetInstance().UpgradeSts();
@@ -318,11 +319,17 @@ void handleStripUpgrade(request& req, response& res) {
       vecESN.push_back(jsesn.get<string>());
     }
 
-    FirmwareManager::GetInstance().Upgrade(vecESN);
+    rc = FirmwareManager::GetInstance().Upgrade(vecESN);
   }
-
-  js["error_code"] = "00";
-  js["error_msg"] = "Okay";
+  // rc less than zero means upgrade illegal
+  if (0 == rc) {
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+  } else {
+    js["error_code"] = "99";
+    js["error_msg"] = "assets do not suport current firmware version, rc=" +
+                      std::to_string(rc);
+  }
   res.set_status_and_content(status_type::ok, js.dump(),
                              req_content_type::json);
 }

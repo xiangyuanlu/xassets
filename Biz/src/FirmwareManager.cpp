@@ -41,6 +41,7 @@ int FirmwareManager::Reload() {
 
   if (file.read(buffer, size)) {
     fileType = buffer[3];
+    version = ((unsigned)(buffer[4])) << 8 | (unsigned)(buffer[5]);
     fileSize = size;
     for (int i = 0; i < 10; i++) {
       frameNum[i] = fileSize / FrameSize[i];
@@ -56,6 +57,16 @@ int FirmwareManager::Reload() {
 
 int FirmwareManager::Upgrade(vector<string>& esns) {
   upgradeSN = esns;
+
+  // first check if upgrade logic is legal
+  for (auto esn : upgradeSN) {
+    auto strip = AssetsManager::GetInstance().GetStrip(string(esn));
+    if (strip != nullptr) {
+      if (false == strip->CheckUpgrade()) {
+        return -1;
+      }
+    }
+  }
 
   for (auto esn : upgradeSN) {
     auto strip = AssetsManager::GetInstance().GetStrip(string(esn));

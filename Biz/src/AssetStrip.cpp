@@ -1139,6 +1139,28 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
   }
   return 0;
 }
+
+bool AssetStrip::CheckUpgrade() {
+  auto& fm = FirmwareManager::GetInstance();
+  auto verNum = fm.GetVersion();
+  int  frmVerSub = verNum & 0xff;
+
+  std::string assVerStr = version.substr(version.rfind('.')+1);
+
+  try{
+    int assVerSub = stoi(assVerStr );
+    if(((frmVerSub >= 20) && (assVerSub >=20)) ||
+        ((frmVerSub < 20) && (assVerSub < 20))){
+          return true;
+        }else{
+          return false;
+        }
+  }catch(...){
+    SPDLOG_ERROR("asset version:{0} sub:{1} trans to int failed", version, assVerStr);
+  }
+  return false;
+}
+
 int AssetStrip::Upgrade(int state) {
   if (state < 0) {
     return upgradeSts;

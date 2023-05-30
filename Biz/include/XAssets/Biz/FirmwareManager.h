@@ -26,6 +26,7 @@ class FirmwareManager {
   char fileType = 0x01;
 
   vector<string> upgradeSN;
+  uint16_t version;
 
  public:
   static FirmwareManager& GetInstance();
@@ -37,6 +38,8 @@ class FirmwareManager {
   tuple<char*, int> GetData(int index);
   tuple<char*, int> GetFinish(int index);
   tuple<char*, int> GetActive(int index);
+  uint16_t GetVersion() { return version; };
+  uint8_t GetFileType() { return (uint8_t)fileType; };
 };
 }  // namespace biz
 }  // namespace xassets

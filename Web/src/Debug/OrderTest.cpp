@@ -632,12 +632,6 @@ void handleOrderRackInfo(request& req, response& res) {
     
     string pPort = string( req.get_query_value("p_port"));
     string sPort = string( req.get_query_value("s_port"));
-    //0 设置    1 恢复出厂
-    int factory_restore = -1;
-    auto f_r_str = req.get_query_value("factory_restore");
-    if(!f_r_str.empty()) {
-        factory_restore = std::stoi(string(f_r_str));
-    }
 
     if (addr <=0 || addr > 254 || "" == pPort) {
         setRetParam(res, 99);

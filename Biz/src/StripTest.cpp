@@ -815,11 +815,11 @@ int StripTest::SetRackInfo(const string& master, const string& slave, int addr, 
     int sts;
     TagInfo(int p, string d, int l, int s):pos(p),id(d),len(l),sts(s){}
   };
-
+  SPDLOG_DEBUG("rack json empty:{0}", tags_json.empty());
   std::vector<std::shared_ptr<struct TagInfo>> tags;
   if(tags_json.empty()) {
     for(int i = 1; i <= 64;i++){
-        auto tag = std::make_shared<struct TagInfo>(i, "FFFFFFFFFFFFFFFF", 1, 2);
+        auto tag = std::make_shared<struct TagInfo>(i, "FFFFFFFFFFFFFFFF", 1, 1);
         tags.push_back(tag);
     }
   }else if(tags_json.is_array()) {
@@ -832,60 +832,60 @@ int StripTest::SetRackInfo(const string& master, const string& slave, int addr, 
   int len = 0;
   int reg = 0x0300;
   char buf[255] = {0};
-  for (int ii = 0; ii < tags.size(); ii++) {
-    auto tag = tags[ii];
-    //最大限度复用已有代码,暂时用同名变量作为中转
-    int u_pos = tag->pos;
-    string e_tag = tag->id;
-    int u_len = tag->len;
-    int bus_status = tag->sts;
 
-    for (int i = 0; i < 64; i++) {
-      int uLen;
-      int status;
-      string id = "ffffffffffffffff";
+  for(int i = 0; i < 64;i++){
+    int uLen = 1;
+    int status = 1;
+    string id = "ffffffffffffffff";
+
+    for(int j = 0; j < tags.size(); j++){
+      auto tag = tags[j];
+      //最大限度复用已有代码,暂时用同名变量作为中转
+      int u_pos = tag->pos;
+      string e_tag = tag->id;
+      int u_len = tag->len;
+      int bus_status = tag->sts;
+      //将 tag[j]放到指定位置
       if (i == u_pos - 1) {
         id = e_tag;
         uLen = u_len;
         status = bus_status;
       } else if ((i > u_pos - 1) && (i < u_pos + u_len - 1)) {
         uLen = 0;
-        status = 2;
-      } else {
-        uLen = 1;
-        status = 1;
+        status = bus_status;
       }
-      char args[10] = {0};
-      UtilString::StringToHexIntArray(id, args, 8);
+    }
 
-      args[8] = uLen;
-      args[9] = status;
+    char args[10] = {0};
+    UtilString::StringToHexIntArray(id, args, 8);
 
-      memcpy(buf + len, args, 10);
-      len += 10;
+    args[8] = uLen;
+    args[9] = status;
 
-      if (port1 == "COM9" || port1 == "COM10") {
-          if (len >= 50 || i == 63) {
-              auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
-              if (req == nullptr) return -2;
-              auto res = req->Wait(500);
-              if (res == nullptr) return -3;
-              reg += len / 2;
-              len = 0;
-              memset(buf, 0, 255);
-              std::this_thread::sleep_for(5ms);
-          }
-      } else {
-          if (len >= 100 || i == 63) {
-              auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
-              if (req == nullptr) return -2;
-              auto res = req->Wait(500);
-              if (res == nullptr) return -3;
-              reg += len / 2;
-              len = 0;
-              memset(buf, 0, 255);
-          }
-      }
+    memcpy(buf + len, args, 10);
+    len += 10;
+
+    if (port1 == "COM9" || port1 == "COM10") {
+        if (len >= 50 || i == 63) {
+            auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr) return -3;
+            reg += len / 2;
+            len = 0;
+            memset(buf, 0, 255);
+            std::this_thread::sleep_for(5ms);
+        }
+    } else {
+        if (len >= 100 || i == 63) {
+            auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr) return -3;
+            reg += len / 2;
+            len = 0;
+            memset(buf, 0, 255);
+        }
     }
   }
 

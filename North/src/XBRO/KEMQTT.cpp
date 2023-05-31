@@ -146,8 +146,8 @@ void KEMQTT::MetricPublish() {
         r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
         r->set_attributes(t->Attribute());
-        SPDLOG_INFO("rid:{0}  , pid:{1} , attr:{2}", t->ID(), t->PID(),
-                    t->Attribute());
+        // SPDLOG_INFO("rid:{0}  , pid:{1} , attr:{2}", t->ID(), t->PID(),
+        //             t->Attribute());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);
@@ -243,10 +243,10 @@ void KEMQTT::MetricPublish() {
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
-      if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-        SPDLOG_TRACE("Mqtt send metric：{0} value:{1} state:{2} time:{3}",
-                     m->ID(), m->ValueTxt(), m->State(), m->Time());
-      }
+      // if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+      //   SPDLOG_TRACE("Mqtt send metric：{0} value:{1} state:{2} time:{3}",
+      //                m->ID(), m->ValueTxt(), m->State(), m->Time());
+      // }
       num++;
       if (num > 1000) {
         auto size = vb.ByteSize();

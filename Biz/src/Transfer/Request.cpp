@@ -157,10 +157,9 @@ Request::Request(char mode, const char *args, int length) {
 }
 
 shared_ptr<Response> Request::Wait(int to) {
-  std::unique_lock<std::mutex> lk(mtx);
 
-  cond.wait_for(lk, to * 1ms, [this] { return resp != nullptr; });
-
+  notif_tx.WaitForNotificationWithTimeout(absl::Milliseconds(1000));
+  notif.WaitForNotificationWithTimeout(absl::Milliseconds(to));
   return resp;
 }
 
@@ -177,10 +176,8 @@ int Request::FuncCode(){
     return funcCode;
 }
 void Request::Ack(char *frm, int num) {
-  std::lock_guard<std::mutex> lk(mtx);
   resp = make_shared<Response>(frm, num);
-
-  cond.notify_all();
+  notif.Notify();
 }
 }  // namespace transfer
 

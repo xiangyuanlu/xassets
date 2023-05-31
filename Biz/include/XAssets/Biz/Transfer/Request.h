@@ -5,6 +5,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <absl/synchronization/notification.h>
 
 using namespace std;
 namespace xassets {
@@ -43,9 +44,8 @@ class Request {
   int address;
   int funcCode;
   shared_ptr<Response> resp;
-
-  std::mutex mtx;
-  std::condition_variable cond;
+    absl::Notification notif_tx;
+  absl::Notification notif;
 };
 }  // namespace transfer
 }  // namespace biz

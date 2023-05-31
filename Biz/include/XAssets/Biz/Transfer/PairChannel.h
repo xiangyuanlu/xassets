@@ -15,6 +15,9 @@
 #include <mutex>
 #include <queue>
 #include <vector>
+#include <absl/synchronization/mutex.h>
+#include <array>
+#include <thread>
 
 using namespace xassets::util;
 using namespace xassets::biz::transfer;
@@ -36,6 +39,10 @@ class PairChannel : public Channel {
   int Match(const string& com1, const string& com2) override;
   tuple<string, string, string> PortInfo() override;
 
+  //对返回rsp的请求,要写返回req的fun来辅助
+  shared_ptr<Request> QuerySync(int addr, int cmd, int reg, int num);
+  shared_ptr<Request> SetSync(int addr, int cmd, char* args, int len);
+
   shared_ptr<Response> Query(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, int reg, int num) override;
   shared_ptr<Request> QueryAsync(int addr, int cmd, char* args,
@@ -53,10 +60,10 @@ class PairChannel : public Channel {
   std::string port1;
   std::string port2;
   std::string id;
-  vector<pthread_t> vcTrdHandle;
+  vector<std::thread> vcTrdHandle;
 
-  int running = -1;  //
-  std::atomic<bool> disposed{false};
+  std::atomic_bool running = true;  //
+  bool port_is_open = false;
   std::shared_ptr<SerialPort> serialPorts[2];
 
   int portNice[256];
@@ -73,11 +80,21 @@ class PairChannel : public Channel {
 
   std::atomic<int> threadRunning{0};
 
+  absl::Mutex mutex_low;
+  std::queue<std::weak_ptr<Request>> prio_low;
+  absl::Mutex mutex_hig;
+  std::queue<std::weak_ptr<Request>> prio_hig;
+  absl::Mutex mutex_reqs;
+  std::array<std::weak_ptr<Request>, 256> req_all;
+  
+
  private:
   shared_ptr<Request> getReq(int addr);
   int setReq(int addr, shared_ptr<Request> reqNew);
   void recvLoop(int index);
   void workLoop();
+  void workPeriod();
+
 };
 }  // namespace transfer
 }  // namespace biz

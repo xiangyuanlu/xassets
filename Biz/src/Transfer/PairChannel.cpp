@@ -197,11 +197,10 @@ void PairChannel::recvLoop(int index) {
       std::memcpy(hex.data(), buffer, length);
 
       SPDLOG_TRACE(
-          "RX buffer length {0} {1:n}", length,
+          "RX buffer pre_decode {0} len:{1} {2:n}",workPortIndex ? port2 : port1, length,
           spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
     }
     //收到一包数据,重新处理
-    frmLen = 0;
     int find_frame = 0;
     for (int i = 0; i < length; i++) {
       frm[frmLen++] = buffer[i];

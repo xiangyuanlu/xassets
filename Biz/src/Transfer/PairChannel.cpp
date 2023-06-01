@@ -331,7 +331,7 @@ void PairChannel::workLoop() {
                                       std::begin(hex) + req->frmLen));
         }
 
-        int tWait = 200;
+        int tWait = 500;
         if (req->frm[1] == 0x43) {
           if (req->frm[3] == 0x02) {  // read custom info
             tWait = 3000;

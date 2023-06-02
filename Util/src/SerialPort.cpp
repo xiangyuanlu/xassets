@@ -198,29 +198,6 @@ int SerialPort::Read(char *buffer, int length) {
     if (ret < 0) return -1;
   }
 
-  // ssize_t readN = read(fdSp, buffer, length);
-  // if (readN > 0) {
-  //   auto evt = pEvent.lock();
-  //   if (evt != nullptr) {
-  //     evt->OnReceive(const_cast<char *>(buffer), readN);
-  //   }
-  //   return readN;
-  // }
-
-  // int poll_ret = poll(1000, SerialPort::SELECT_READ);
-  // //如果poll出错
-  // if (-1 == poll_ret) {
-  //   return -1;
-  // }
-  // //超时
-  // if (0 == poll_ret) {
-  //   return -2;
-  // }
-  // auto evt = pEvent.lock();
-  // if (evt != nullptr) {
-  //   evt->OnReceive(const_cast<char *>(buffer), readN);
-  // }
-  // return readN;
   ssize_t nRead;
   int len = length;
   nRead = poll(1000, SerialPort::SELECT_READ);

@@ -1806,7 +1806,7 @@ int AssetStrip::DO() {
           }
 
           if (tagChNum >= 10) {
-            stateNext = CheckUChange;
+            stateNext = QueryULed;
             state = QueryUStatus;
           } else {
             for (int index = 0; index < UNum; index++) {

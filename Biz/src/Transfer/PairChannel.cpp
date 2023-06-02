@@ -177,7 +177,8 @@ void PairChannel::recvLoop(int index) {
   char buffer[128];
   char frm[256];
   int frmLen = 0;
- 
+  int lenExpect = 0;
+
   while (running) {
     if (false == port_is_open) {
       std::this_thread::sleep_for(10ms);
@@ -191,37 +192,50 @@ void PairChannel::recvLoop(int index) {
       return;
     }
 
-    if (length > 0 &&  spdlog::default_logger()->level() <= spdlog::level::trace) {
-      std::array<char, 256> hex;
+    // if (length > 0 &&  spdlog::default_logger()->level() <= spdlog::level::trace) {
+    //   std::array<char, 256> hex;
 
-      std::memcpy(hex.data(), buffer, length);
+    //   std::memcpy(hex.data(), buffer, length);
 
-      SPDLOG_TRACE(
-          "RX buffer pre_decode {0} len:{1} {2:n}",workPortIndex ? port2 : port1, length,
-          spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
-    }
+    //   SPDLOG_TRACE(
+    //       "RX buffer pre decode {0} rcvLen:{1} frmLen:{2} {3:n}",workPortIndex ? port2 : port1, length,frmLen,
+    //       spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
+    // }
+    auto resetIter = [&]() {
+      frmLen = 0;
+      lenExpect = 0;
+    };
     //收到一包数据,重新处理
     int find_frame = 0;
+    //已收到的包 + 新收到的包大于期待包
+    if(frmLen + length > lenExpect){
+      resetIter();
+    }
     for (int i = 0; i < length; i++) {
       frm[frmLen++] = buffer[i];
       if (frmLen >= sizeof(frm)) {
-        frmLen = 0;
+        resetIter();
+        break;  //整包丢弃,尽快修正
       }
 
       if (frmLen < 5) continue;
 
-      if ((frm[1] <= 4) || (frm[1] == 0x41) ||
-          (frm[1] == 0x43)) {  //功能码为  1,2,3,4 或则 为0x41
-
-        if ((frm[2] + 5) == frmLen) {  //数据长度满足
+      if ((frm[1] <= 4) || (frm[1] == 0x41) || (frm[1] == 0x43)) {  //功能码为  1,2,3,4 或则 为0x41
+        lenExpect = (unsigned char)frm[2] + 5;
+        if (lenExpect == frmLen) {  //数据长度满足
           auto crc = util::CRC16::ComputeCRC((const uint8_t *)(frm), frmLen);
           if (crc == 0) {
             find_frame = 1;
           } else {
             find_frame = 0;
-            frmLen = 0;
+            resetIter();
+            break;  //非法的,就整个包都不要了
           }
-        }
+        }else if(lenExpect < frmLen ){   //数据已经非法了,就不要再累积错误了,实用于包前部有多余的数据
+          SPDLOG_ERROR("frm is illegal,frmLen bigger than len want,len_want:{0} len_real:{1}, discard", frm[2]+5, frmLen);
+          resetIter();
+          break;
+         }
       } else if (frm[1] <= 0x10) {  // 0x05 0x06 0x10
 
         if (frmLen == 8) {
@@ -242,7 +256,8 @@ void PairChannel::recvLoop(int index) {
             find_frame = 1;
           } else {
             find_frame = 0;
-            frmLen = 0;
+            resetIter();
+            break;  //异常功能,整包丢弃,尽快恢复
           }
         }
       }
@@ -274,7 +289,7 @@ void PairChannel::recvLoop(int index) {
             req->Ack(frm, frmLen);
           }
         }
-        frmLen = 0;
+        resetIter();
         //从frm中匹配到完整的数据包后,丢弃余下的数据,不考虑粘包s
         break;
       }

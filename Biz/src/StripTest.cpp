@@ -895,6 +895,9 @@ int StripTest::SetRackInfo(const string& master, const string& slave, int addr, 
 
   return 0;
 }
+  static const int BIZ_COUNT = 8;
+  static const string led_mode_arr[BIZ_COUNT] = {"灭", "蓝色常亮", "蓝色闪烁","红色闪烁", "红紫闪烁", "蓝紫闪烁", "紫色常亮","紫色闪烁" };
+  static const string biz_mod_arr[BIZ_COUNT] = {"空闲","占用","预占用","查找","下架","上架","维修", "未定义"};
 
 int StripTest::ReadLedRules(const string& master, const string& slave, int addr, string& info)
 {
@@ -909,9 +912,6 @@ int StripTest::ReadLedRules(const string& master, const string& slave, int addr,
 
     //条子一次只读20U,因此64U分4次读,么次读16个
     int reg = 0x0280;
-    const int BIZ_COUNT = 8;
-    string led_mode_arr[BIZ_COUNT] = {"灭", "蓝色常亮", "蓝色闪烁","红色闪烁", "红紫闪烁", "蓝紫闪烁", "紫色常亮","紫色闪烁" };
-    string biz_mod_arr[BIZ_COUNT] = {"空闲","占用","预占用","查找","上架","下架","维修", "未定义"};
     int biz_mod_get[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
 
     json rule;
@@ -971,13 +971,8 @@ int StripTest::WriteLedRules(const string& master, const string& slave, int addr
     port1 = master;
     port2 = slave;
 
-
-
     //条子一次只读20U,因此64U分4次读,么次读16个
     int reg = 0x0280;
-    const int BIZ_COUNT = 8;
-    string led_mode_arr[BIZ_COUNT] = {"灭", "蓝色常亮", "蓝色闪烁","红色闪烁", "红紫闪烁", "蓝紫闪烁", "紫色常亮","紫色闪烁" };
-    string biz_mod_arr[BIZ_COUNT] = {"空闲","占用","预占用","查找","上架","下架","维修", "未定义"};
     //最终设置业务编号
     int biz_mod_set[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};
     int led_mod_set[BIZ_COUNT] ={0,0,0,0,  0,0,0,0};

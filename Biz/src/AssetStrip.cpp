@@ -425,6 +425,9 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
           // ReadLedTac();
           led_tac = args;
           Invalidate(0);
+          //兼容4.8.5,led灯控制策略更改,4.8.5不返回u位变化,强制模拟U位状态变化
+          stateNext = QueryULed;
+          state = QueryUStatus;
         }
         return rc;
       });

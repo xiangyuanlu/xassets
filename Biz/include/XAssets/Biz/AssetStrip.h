@@ -10,6 +10,7 @@
 #include <map>
 #include <memory>
 #include <vector>
+#include <atomic>
 
 #include "XAssets/Biz/Monitor/Telemetry.h"
 
@@ -124,8 +125,8 @@ class AssetStrip : public Transaction {
 
  private:
   int stripChannelType = 1;  // 1=wire 2=wireless
-  StripState state = QueryESN;
-  StripState stateNext = QueryESN;
+  atomic<StripState> state = QueryESN;
+  atomic<StripState> stateNext = QueryESN;
   int resetNum = 0;
   int UNum = -1;  // U number
   int timeout = 0;

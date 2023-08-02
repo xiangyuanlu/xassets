@@ -89,5 +89,16 @@ string UtilString::IntArrayToString(const uint16_t *input, int len) {
     return ss.str();
 }
 
+string UtilString::LTrimToString(const string &str){
+  return std::regex_replace(str, std::regex("^\\s+"), std::string(""));
+}
+
+string UtilString::RTrimToString(const string &str){
+  return std::regex_replace(str, std::regex("^\\s+$"), std::string(""));
+}
+string UtilString::TrimString(const string &str){
+  return LTrimToString(RTrimToString(str));
+}
+
 }  // namespace util
 }  // namespace xassets

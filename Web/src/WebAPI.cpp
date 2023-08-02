@@ -32,6 +32,15 @@ WebAPI::WebAPI() {
   server->set_static_dir(confGbl.GetWWWPath());
   server->set_upload_dir(confGbl.GetUploadPath());
 
+  server->set_download_check([](request &req, response &res) -> bool {
+      //下载文件根据不同url，先生成对应文件
+      auto url = string(req.get_url());
+      if (url.find("abnormal_dev.csv") != string::npos) {
+          handleStripAbnormal(req, res);
+      }
+      return true;
+  });
+
   server->set_upload_check([](request& req, response& res) -> bool {
     auto url = req.get_url();
 

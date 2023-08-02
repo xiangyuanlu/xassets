@@ -51,6 +51,15 @@ class AssetsManager {
 
   json ToTxJson();
   json ToGjJson();
+  //get all abnormals
+  vector<shared_ptr<AbnormalDev>> GetAbnornalDevs();
+  //filte accord
+  vector<shared_ptr<AbnormalDev>> SelectAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,
+        AbnormalType abnormal_type, long t_b, long t_e);
+  json GetAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,AbnormalType abnormal_type,
+       long t_b, long t_e);
+  void GetAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,AbnormalType abnormal_type,
+       long t_b, long t_e, string &fileName);
 
  private:
   mutex mtxChannel;

@@ -369,6 +369,29 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
 
   tID = ss.str();
+  switch ( index) {
+    case 1:
+        tID = "FFFFFFFFFFFFFFE1";
+      break;
+    case 2:
+        tID = "FFFFFFFFFFFFFFEA";
+      break;
+    case 3:
+        tID = "FFFFFFFFFFFFFFEB";
+      break;
+    case 4:
+        tID = "FFFFFFFFFFFFFFEC";
+      break;
+    case 5:
+        tID = "FFFFFFFFFFFFFFEE";
+      break;
+    case 6:
+        tID = "FFFFFFFFFFFFFFFF";
+      break;
+    default:
+      break;
+  }
+
   uStat = status & 0xff;
   uNum = (status >> 8) & 0xff;
 
@@ -388,6 +411,7 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   paramChg[1] = 1;
   paramChg[2] = 1;
   Invalidate(0);
+  timeAbnormalLatest = std::time(nullptr);
 }
 
 void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
@@ -426,6 +450,36 @@ void ETag::SetVersion(string version) {
   } else {
     version48 = true;
   }
+}
+
+AbnormalType ETag::GetAbnormalType(){
+  if (tID.empty()){
+    return AbnormalType::MaxType;
+  }
+  //16 FFFFFFFFFFFFFFFF  //占用 实际Ulen !=0 FFFF
+  if (2 == uStat && 0 !=uNum && true == allFF){
+    return AbnormalType::TagReadAbnormal;
+  }
+
+  string prefix = tID.substr(0, tID.length() -1);
+  const char * suffix_p = tID.substr(tID.length() -1,1).c_str();
+  char suffix = suffix_p[0];
+  if (0 == prefix.compare("FFFFFFFFFFFFFFE")){
+    if ('0' == suffix){
+      return AbnormalType::TagIdShortCircuit;
+    }else if ('0' < suffix && suffix < '9'){
+      return AbnormalType::TagIdInComplete;
+    }else if ('A' == suffix){
+      return AbnormalType::TagIdCheckFailed;
+    }else if ('B' == suffix){
+      return AbnormalType::TagIdDataFormatFailed;
+    }else if ('C' == suffix){
+      return AbnormalType::TagIdULenCheckFailed;
+    }else if ('E' == suffix){
+      return AbnormalType::TagIdDisMatch;
+    }
+  }
+  return AbnormalType::MaxType;
 }
 
 }  // namespace biz

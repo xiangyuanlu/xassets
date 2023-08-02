@@ -3,6 +3,7 @@
 #include <XAssets/Config/ConfigGpio.h>
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Web/StripManager/StripManager.h>
+#include <XAssets/Config/Config.h>
 
 #include <cinatra/nlohmann_json.hpp>
 
@@ -154,6 +155,95 @@ void handleStripUinfo(request& req, response& res) {
   }
 }
 
+void handleStripAbnormal(request& req, response& res) {
+  auto method = req.get_method();
+  if (method == method_name(GET)) {
+    json js;
+    js["error_code"] = "00";
+    js["error_msg"] = "Okay";
+
+    //get req param
+    string esn = "";
+    string name = "";
+    string dev = "";
+    uint8_t dev_type = 0;
+    string ab_str="";
+    uint8_t ab_type = 0;
+    long t_b = 0;
+    long t_e = 0;
+
+    auto esn_a = req.get_query_value("esn");
+    if ("" != esn_a){
+      esn = string(esn_a);
+    }
+    auto name_a = req.get_query_value("name");
+    if ("" != name_a){
+      name = string(name_a);
+    }
+    auto ab_a = req.get_query_value("type");
+    if ("" != ab_a){
+      ab_str = string(ab_a);
+    }
+    auto dev_a = req.get_query_value("dev");
+    if ("" != dev_a){
+      dev = string(dev_a);
+    }
+    if(!dev.empty()){
+      if (0!= dev.compare("strip") && 0!= dev.compare("u")) {
+        js["error_code"] = "99";
+        js["error_msg"] = "Device type illegal";
+        res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+        return;
+      }
+      dev_type = (0 == dev.compare("u"))? AbnormalDevType::Tag:AbnormalDevType::Strip;
+    }
+
+    if(! ab_str.empty()){
+      auto ab_i = std::atoi(ab_str.c_str());
+      if (ab_i > -1 && ab_i < AbnormalType::MaxType){
+        ab_type = AbnormalType(ab_i);
+      }else{
+        js["error_code"] = "99";
+        js["error_msg"] = "abnormal type illegal";
+        res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+        return;     
+      }
+    }    
+    if (!req.get_query_value("time_start").empty()) {
+        t_b = req.get_query_value<long>("time_start");
+    }
+    if (!req.get_query_value("time_end").empty()) {
+        t_e = req.get_query_value<long>("time_end");
+    }
+
+    if (t_e < t_b) {
+        js["error_code"] = "99";
+        js["error_msg"] = "Time param error";
+        res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+        return;
+    }
+
+      auto url = string(req.get_url());
+      if (url.find("abnormal_dev.csv") != string::npos) {
+        string file_export = Config::CurrentDir() + "/www/download/";
+        if (access(file_export.c_str(), F_OK) != 0) {
+            mkdir(file_export.c_str(), S_IRWXU | S_IRWXG | S_IRWXO);
+        }
+        file_export += "abnormal_dev.csv";
+        if (access(file_export.c_str(), F_OK) == 0) {
+            remove(file_export.c_str());
+        }
+        AssetsManager::GetInstance().GetAbnornalDevs(esn, name, (AbnormalDevType)dev_type, (AbnormalType)ab_type, t_b, t_e, file_export);
+        res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+      }else{
+        auto js_devs = AssetsManager::GetInstance().GetAbnornalDevs(esn,name, (AbnormalDevType)dev_type, (AbnormalType)ab_type, t_b, t_e);
+        js["data"]["list"] = js_devs;
+        js["data"]["totoal"] = js_devs.size();
+        res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+      }
+  }
+}
+
 void InitRealtime(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET>("/api/v1/realtime/dev_status", handleDevStatus);
   server->set_http_handler<GET>("/api/v1/realtime/strip/summary",
@@ -161,4 +251,5 @@ void InitRealtime(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET>("/api/v1/realtime/strip/detail",
                                 handleStripDetial);
   server->set_http_handler<GET>("/api/v1/realtime/u/detail", handleStripUinfo);
+  server->set_http_handler<GET>("/api/v1/realtime/strip/abnormal", handleStripAbnormal);
 }

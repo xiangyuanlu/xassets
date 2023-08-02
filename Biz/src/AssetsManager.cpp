@@ -5,10 +5,11 @@
 #include <XAssets/Biz/ZigbeeManager.h>
 #include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Config/ConfigStrip.h>
+#include <XAssets/Util/Time.h>
 #include <spdlog/spdlog.h>
 
 #include <thread>
-
+#include <fstream>
 #include "spdlog/fmt/bin_to_hex.h"
 
 using namespace xassets::biz::transfer;
@@ -455,5 +456,86 @@ int AssetsManager::Invalidate(int mod) {
   }
   return 0;
 }
+
+  //get all abnormals
+vector<shared_ptr<AbnormalDev>> AssetsManager::GetAbnornalDevs(){
+  auto strips = GetStrips();
+  vector<shared_ptr<AbnormalDev>> vec;
+  for(auto& s : strips){
+    auto s_d = s->GetAbnormalDevs();
+    vec.insert(vec.end(),s_d.begin(),s_d.end());
+  }
+  return vec;
+}
+
+vector<shared_ptr<AbnormalDev>> AssetsManager::SelectAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,AbnormalType ab_type,
+      long t_b, long t_e){
+  vector<shared_ptr<AbnormalDev>> vec;
+  SPDLOG_DEBUG("--abnormal dev esn_p:{0} name_p:{1} dev_type:{2} ab_type:{3} t_b:{4} t_e:{5}", esn_p,name_p,dev_type,ab_type,t_b,t_e);
+  auto devs = GetAbnornalDevs();
+  for (auto &dev : devs) {
+    if(! esn_p.empty() && 0 != esn_p.compare(dev->esn)){continue;}
+    if(! name_p.empty() && 0 != name_p.compare(dev->name)){continue;}
+    if(dev_type != AbnormalDevType::AllDev && dev_type != dev->dev){continue;}
+    if(ab_type != AbnormalType::AllType && ab_type != dev->ab_type){continue;}
+    if(t_b > 0 && t_b > dev->tm){continue;}
+    if(t_e > 0 && t_e < dev->tm){continue;}
+    vec.push_back(dev);
+  }
+  return vec;
+}
+  //filte accord params niming
+json AssetsManager::GetAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,AbnormalType ab_type,long t_b, long t_e){
+  auto dev2Json = [](std::shared_ptr<AbnormalDev> dev) {
+    json j;
+    j["esn"] = dev->esn;
+    j["name"] = dev->name;
+    j["device"] = dev->dev == AbnormalDevType::Strip? "资产条" : "U位";
+    j["uindex"] = dev->dev == AbnormalDevType::Strip? "-" : std::to_string( dev->uindex);
+    j["type"] = TAG_ABNORMAL_MSG[dev->ab_type];
+    j["error_code"] = dev->err_code;
+    j["time"] = dev->tm;  // std::time(nullptr);
+    return j;
+  };
+  json js;
+
+  auto ab_devs = SelectAbnornalDevs(esn_p, name_p, dev_type, ab_type, t_b, t_e);
+  for (auto &dev : ab_devs) {
+    auto j = dev2Json(dev);
+    js.push_back(j);
+  }
+  return js;
+}
+
+void AssetsManager::GetAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type, AbnormalType ab_type, long t_b, long t_e, string &file_path){
+  auto ab_devs = SelectAbnornalDevs(esn_p, name_p, dev_type, ab_type, t_b, t_e);
+  string content =
+      "资产条ESN号,资产条名称,设备类型,所在U位,异常类型,错误代码,创建时间\n";
+
+  for(auto & dev:ab_devs){
+    string dev_str = dev->dev == AbnormalDevType::Strip? "资产条": "U位";
+    string u_str = dev->uindex == 0? "-" : std::to_string(dev->uindex);
+    content += dev->esn + "," + dev->name+ "," + dev_str+ "," + u_str+ "," + TAG_ABNORMAL_MSG[dev->ab_type] + "," + dev->err_code+ "," + CTime::TimestampToString(dev->tm, 0) +"\n";
+    if (content.size() > 65536) {  // 64k
+      fstream out(file_path, ios::out | ios::binary | ios::app);
+      if (out.is_open()) {
+        out.write(content.c_str(), content.size());
+        out.close();
+        content.clear();
+        content.shrink_to_fit();
+      }
+    }
+  }
+
+  if (content.size() > 0) {
+    fstream out(file_path, ios::out | ios::binary | ios::app);
+    if (out.is_open()) {
+      out.write(content.c_str(), content.size());
+      out.close();
+      content = "";
+    }
+  }
+}
+
 }  // namespace biz
 }  // namespace xassets

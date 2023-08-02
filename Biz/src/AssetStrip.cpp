@@ -11,6 +11,7 @@
 #include <XAssets/Config/ConfigStrip.h>
 #include <XAssets/Util/Base64.h>
 #include <spdlog/spdlog.h>
+#include <XAssets/Util/UtilString.h>
 
 #include <array>
 #include <chrono>
@@ -23,6 +24,7 @@ using namespace xassets::config;
 
 namespace xassets {
 namespace biz {
+
 
 AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                        string name, string ver,
@@ -479,6 +481,40 @@ json AssetStrip::ToJson() {
   ss << std::put_time(std::localtime(&timeUpdate), "%H:%M:%S");
   j["time"] = ss.str();  // std::time(nullptr);
   return j;
+}
+
+vector<shared_ptr<AbnormalDev>> AssetStrip::GetAbnormalDevs(){
+  vector<shared_ptr<AbnormalDev>> vec;
+  //self_status = "告警，通信异常，U位不匹配，温度异常，EIC异常";
+  auto abnormals = xassets::util::UtilString::splitString(self_status, ",");
+  bool skp_flg = true;  //跳过告警字符串
+  for(auto &ab : abnormals){
+    auto ab_trim  = xassets::util::UtilString::TrimString(ab);
+    SPDLOG_DEBUG("--abnormal esn:{0}  ab:{1}", esn, ab_trim);
+    if(true != skp_flg){
+      AbnormalType ab_t = AbnormalType::MaxType;
+      for(int i=0; i< TAG_ERR_COUNT; i++){
+        if (0 == ab_trim.compare(TAG_ABNORMAL_MSG[i])){
+          ab_t = (AbnormalType)i;
+          break;
+        }
+      }
+      auto ab_dev= std::make_shared<AbnormalDev>(AbnormalDev{esn, name, AbnormalDevType::Strip,ab_t, 0,"7FF",timeAbnormalLatest});
+      vec.push_back(ab_dev);
+    }
+    skp_flg = false;
+  }
+
+  SPDLOG_DEBUG("--abnormal unum:{0}", UNum);
+  for (int i = 0; i < UNum; i++) {
+    auto ab_type = etags[i]->GetAbnormalType();
+    if (etags[i] != nullptr && ab_type != AbnormalType::MaxType) {
+      SPDLOG_DEBUG("--abnormal idx:{0}  id:{1}  type:{2}  ",i,etags[i]->ID(), etags[i]->GetAbnormalType());
+      auto ab_dev= std::make_shared<AbnormalDev>(AbnormalDev{esn, name, AbnormalDevType::Tag,ab_type, i+1,TAG_ABNORMAL_CODE[ab_type],timeAbnormalLatest});
+      vec.push_back(ab_dev);
+    }
+  } // todo add tags
+  return vec;
 }
 
 json AssetStrip::ToGjJson() {
@@ -1649,14 +1685,16 @@ int AssetStrip::DO() {
         timeout = 0;
         self_status = "";
         for (int index = 0; index < 8; index++) {
-          if (resp->GetBit(index)) {
+          if (1 || resp->GetBit(index)) {
+          // if (resp->GetBit(index)) {
             if (self_status.size() == 0) {
               self_status += "告警";
+              timeAbnormalLatest = std::time(nullptr);
             }
-            self_status += index == 0 ? "，通信异常" : "";
-            self_status += index == 1 ? "，U位不匹配，" : "";
-            self_status += index == 2 ? "，温度异常" : "";
-            self_status += index == 3 ? "，EIC异常" : "";
+            self_status += index == 0 ? ", 通信异常" : "";
+            self_status += index == 1 ? ", U位不匹配" : "";
+            self_status += index == 2 ? ", 温度异常" : "";
+            self_status += index == 3 ? ", EIC异常" : "";
           }
         }
         if (self_status.size() == 0) {
@@ -2310,7 +2348,7 @@ void AssetStrip::QuerySelfStatus() {
           self_status += "告警";
         }
         self_status += index == 0 ? "，通信异常" : "";
-        self_status += index == 1 ? "，U位不匹配，" : "";
+        self_status += index == 1 ? "，U位不匹配" : "";
         self_status += index == 2 ? "，温度异常" : "";
         self_status += index == 3 ? "，EIC异常" : "";
       }

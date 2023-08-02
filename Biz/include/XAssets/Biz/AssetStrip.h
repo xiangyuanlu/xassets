@@ -53,6 +53,8 @@ class AssetStrip : public Transaction {
   json JsonDetial();
   jsonF JsonThTX(int i, int& err);  //腾讯格式的温湿度json
   jsonF JsonThGJ(int i, int& err);  //共济格式的温湿度json
+  vector<string> GetAbnormalTypes();
+  vector<shared_ptr<AbnormalDev>> GetAbnormalDevs();
   vector<shared_ptr<ETag>> GetTags();
   string ESN();
   string RID();
@@ -159,6 +161,7 @@ class AssetStrip : public Transaction {
       "", "", "", "", "", "", "", "", "", "",
   };
   time_t timeEnvUpdate = 0;
+  time_t timeAbnormalLatest = 0;
 
  private:
   string EnvTxt(int val);

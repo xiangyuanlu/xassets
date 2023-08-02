@@ -2,6 +2,7 @@
 
 #include <string>
 #include <vector>
+#include <regex>
 
 using namespace std;
 namespace xassets {
@@ -19,6 +20,10 @@ class UtilString {
   static void StringToHexIntArray(const string &inputHexStr, char *output, int len);
 
   static string IntArrayToString(const uint16_t *input, int len);
+
+  static string LTrimToString(const string &str);
+  static string RTrimToString(const string &str);
+  static string TrimString(const string &str);
 };
 }  // namespace util
 }  // namespace xassets

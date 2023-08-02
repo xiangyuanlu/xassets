@@ -17,6 +17,49 @@ namespace xassets {
 
 namespace biz {
 
+enum AbnormalType : uint8_t{
+  AllType,
+  UMissMatch,           //1 U位不匹配
+  CommAbnormal,         //2 通讯异常
+  TAbnormal,            //3 温度传感器异常
+  HAbnormal,            //4 湿度传感器异常
+  EICAbnormal,          //5 EIC异常
+  TagIdDisMatch,        //6 标签不匹配
+  TagReadAbnormal,      //7 标签无法识别占位,但FFFF
+  TagIdShortCircuit,    //8 标签短路
+  TagIdInComplete,      // 9 标签读取ID不完整
+  TagIdCheckFailed,     //10 标签ID校验不通过
+  TagIdDataFormatFailed,
+  TagIdULenCheckFailed,
+  MaxType,
+};
+
+enum AbnormalDevType : uint8_t {
+  AllDev,
+  Strip,
+  Tag,
+  MaxDev,
+};
+
+const int TAG_ERR_COUNT = 13;
+const std::string TAG_ABNORMAL_MSG[TAG_ERR_COUNT] = {
+ "占位","U位不匹配","通信异常","温度异常","湿度异常","EIC异常",
+ "标签不匹配","标签无法识别","标签短路","标签读取ID不完整", "标签ID校验不通过","标签ID数据格式不正确", "标签U高校验不通过"};
+const std::string TAG_ABNORMAL_CODE[TAG_ERR_COUNT] = {
+  "-","-","-","7FF","7FF", "-",
+  "FFFFFFFFFFFFFFEE", "FFFFFFFFFFFFFFFF", "FFFFFFFFFFFFFFE0","FFFFFFFFFFFFFFE1~E8",
+ "FFFFFFFFFFFFFFEA", "FFFFFFFFFFFFFFEB", "FFFFFFFFFFFFFFEC"};
+
+struct AbnormalDev{
+  string esn;
+  string name;
+  AbnormalDevType dev;
+  AbnormalType ab_type;
+  uint8_t uindex;
+  string err_code;
+  time_t tm;
+};
+
 class ETag {
  public:
   ETag(string esn, string pid, int index);
@@ -39,6 +82,9 @@ class ETag {
   int Invalidate(int mod);
 
   void SetVersion(string version);
+  AbnormalType GetAbnormalType();
+  int GetIndex(){return index;}
+  time_t GetAbnormalTime(){return timeAbnormalLatest;}
 
  private:
   static const string UStatus[];
@@ -68,6 +114,7 @@ class ETag {
 
   bool version48 = true;  // version is 4.8 ?
   bool dummy = false;
+  time_t timeAbnormalLatest = 0;
 
  private:
 //  void AddTelemetry();

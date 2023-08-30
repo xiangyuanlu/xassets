@@ -1,0 +1,8 @@
+version: 1.0
+
+gpios:
+  - { name: DO-LE, num: 141, dir: low }
+  - { name: DO1, num: 139, dir: high }
+  - { name: DO2, num: 140, dir: high }
+  - { name: PWR-DET1, num: 36, dir: in }
+  - { name: PWR-DET2, num: 37, dir: in }

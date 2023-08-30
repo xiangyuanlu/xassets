@@ -1,13 +1,19 @@
 
 #include <XAssets/Config/ConfigGpio.h>
+#include <unistd.h>
 
 namespace xassets {
 
 namespace config {
 
 ConfigGpio::ConfigGpio() {
-  PeelFile("gpio.yaml");
-  fullPath = CurrentDir() + "/config/gpio.yaml";
+  if(0 == access("/dev/i2c-2",F_OK)){
+    fullPath = CurrentDir() + "/config/gpio_a3000.yaml";
+    PeelFile("gpio_a3000.yaml");
+  }else{
+    PeelFile("gpio.yaml");
+    fullPath = CurrentDir() + "/config/gpio.yaml";
+  }
   nodeYml = YAML::LoadFile(fullPath);
 
   if (auto nodeIOs = nodeYml["gpios"]) {

@@ -57,6 +57,7 @@ cmrc_add_resource_library(
   "yaml/north.yaml"
   "yaml/zigbee.yaml"
   "yaml/zigbeenode.yaml"
+  "yaml/gpio_a3000.yaml"
   )
 
   cmrc_add_resource_library(

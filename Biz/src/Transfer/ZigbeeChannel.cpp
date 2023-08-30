@@ -35,12 +35,15 @@ ZigbeeChannel::ZigbeeChannel(
     } else if (master == "COM10") {
       cfgGpio.OUT("SW2", 0);
     }
-    std::thread trdMaster(&ZigbeeChannel::recvLoop, this);
-    threadIDs.push_back(trdMaster.native_handle());
-    trdMaster.detach();
-    std::thread trdWork(&ZigbeeChannel::workLoop, this);
-    threadIDs.push_back(trdWork.native_handle());
-    trdWork.detach();
+    //兼容国产化网关,如果没有/dev/ttyS9和/dev/ttyS10设备,就不要启动线程
+    if (( 0 == access ("/dev/ttyS9", F_OK)) && ( 0 == access ("/dev/ttyS10", F_OK))) {
+      std::thread trdMaster(&ZigbeeChannel::recvLoop, this);
+      threadIDs.push_back(trdMaster.native_handle());
+      trdMaster.detach();
+      std::thread trdWork(&ZigbeeChannel::workLoop, this);
+      threadIDs.push_back(trdWork.native_handle());
+      trdWork.detach();
+    }
   }
 }
 ZigbeeChannel::~ZigbeeChannel() {

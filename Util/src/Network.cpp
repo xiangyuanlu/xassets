@@ -265,7 +265,10 @@ bool Network::SetNetwork(const string &name, const string &ip,
     if (gateway.size() >= 7) {
       content += "gateway " + gateway + "\n";
     }
-    content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
+    // only for chinese product dev
+    if (0 != access("/dev/i2c-2", F_OK)) {
+      content += "hwaddress bond0 " + GetMacByName("eth0") + "\n";
+    }
 
     Exec::Run("echo \"" + content + "\" > /etc/network/interfaces_bond");
     if (GetBondStatus()) {
@@ -388,8 +391,12 @@ bool Network::SetNetwork(const string &name, const string &ip,
 }
 
 int Network::GetBondStatus() {  // 0 normal, 1 bond
-  return Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1
-                                                                         : 0;
+  if (0 == access("/dev/i2c-2", F_OK)) {
+    return Exec::Run("ip r s").find("bond") != string::npos ? 1 : 0;
+  } else {
+    return Exec::Run("ip r s | grep default").find("bond") != string::npos ? 1
+                                                                           : 0;
+  }
 }
 
 bool Network::SetBondStatus(int status) {

@@ -822,7 +822,7 @@ int AssetStrip::UpdateAsset(const string& trid) {
     return 2;
   }
   if (res->OK()) {
-    if (this->esn.compare(trid) == 0) {
+    if (this->esn.compare(trid) == 0 && trid.length() >= 6) {
       this->rid = "PMS" + trid.substr(7);
     } else {
       this->rid = trid;
@@ -1565,7 +1565,7 @@ int AssetStrip::DO() {
         timeout = 0;
         auto trid = resp->GetCString();
 
-        if (esn == trid) {
+        if (esn == trid && trid.length() >= 6) {
           rid = "PMS" + trid.substr(7);
         } else {
           rid = trid;
@@ -2030,7 +2030,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           timeout = 0;
           auto trid = resp->GetCString();
 
-          if (esn == trid) {
+          if (esn == trid && trid.length() >=6 ) {
             rid = "PMS" + trid.substr(7);
           } else {
             rid = trid;

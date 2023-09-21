@@ -369,28 +369,29 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
 
   tID = ss.str();
-  switch ( index) {
-    case 1:
-        tID = "FFFFFFFFFFFFFFE1";
-      break;
-    case 2:
-        tID = "FFFFFFFFFFFFFFEA";
-      break;
-    case 3:
-        tID = "FFFFFFFFFFFFFFEB";
-      break;
-    case 4:
-        tID = "FFFFFFFFFFFFFFEC";
-      break;
-    case 5:
-        tID = "FFFFFFFFFFFFFFEE";
-      break;
-    case 6:
-        tID = "FFFFFFFFFFFFFFFF";
-      break;
-    default:
-      break;
-  }
+  //just for abnormal test
+  // switch ( index) {
+  //   case 1:
+  //       tID = "FFFFFFFFFFFFFFE1";
+  //     break;
+  //   case 2:
+  //       tID = "FFFFFFFFFFFFFFEA";
+  //     break;
+  //   case 3:
+  //       tID = "FFFFFFFFFFFFFFEB";
+  //     break;
+  //   case 4:
+  //       tID = "FFFFFFFFFFFFFFEC";
+  //     break;
+  //   case 5:
+  //       tID = "FFFFFFFFFFFFFFEE";
+  //     break;
+  //   case 6:
+  //       tID = "FFFFFFFFFFFFFFFF";
+  //     break;
+  //   default:
+  //     break;
+  // }
 
   uStat = status & 0xff;
   uNum = (status >> 8) & 0xff;

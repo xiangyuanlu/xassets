@@ -1685,8 +1685,9 @@ int AssetStrip::DO() {
         timeout = 0;
         self_status = "";
         for (int index = 0; index < 8; index++) {
-          if (1 || resp->GetBit(index)) {
-          // if (resp->GetBit(index)) {
+          //just for abnormal test
+          // if (1 || resp->GetBit(index)) {
+          if (resp->GetBit(index)) {
             if (self_status.size() == 0) {
               self_status += "告警";
               timeAbnormalLatest = std::time(nullptr);

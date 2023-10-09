@@ -16,6 +16,7 @@ using namespace xassets::util;
 
 namespace xassets {
 namespace biz {
+const int T_OUT = 1500;
 StripTest::StripTest() {
   port1 = "";
   port2 = "";
@@ -86,9 +87,19 @@ bool StripTest::Stop() {
   return true;
 }
 
+// bool StripTest::CheckPort(const string& master, const string& slave) {
+//   LastTestTime = CTime::GetSystemTimeCount();
+//   if (channel == nullptr || master != port1 || slave != port2) {
+//     return false;
+//   }
+//   return true;
+// }
+
 bool StripTest::CheckPort(const string& master, const string& slave) {
-  LastTestTime = CTime::GetSystemTimeCount();
-  if (channel == nullptr || master != port1 || slave != port2) {
+  AssetsManager& asMg = AssetsManager::GetInstance();
+  //查询AssetsManager map中是否有对应Pair
+  channel = asMg.GetPairChannel(master, slave);
+  if (channel == nullptr) {
     return false;
   }
   return true;
@@ -100,7 +111,7 @@ int StripTest::ReadULen(const string& master, const string& slave, int addr) {
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(800);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -124,7 +135,7 @@ int StripTest::SetULen(const string& master, const string& slave, int addr, int 
     return -1;
   }
 
-  auto resp = req->Wait(800);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -146,7 +157,7 @@ int StripTest::ReadESN(const string& master, const string& slave, int addr, stri
     return -1;
   }
 
-  auto resp = req->Wait(800);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -165,7 +176,7 @@ int StripTest::ReadInsMode(const string& master, const string& slave, int addr) 
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(800);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -188,7 +199,7 @@ int StripTest::SetInsMode(const string& master, const string& slave, int addr, i
     return -1;
   }
 
-  auto resp = req->Wait(800);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -204,7 +215,7 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
     if (req_v == nullptr) {
       return -1;
     }
-    auto resp_v = req_v->Wait(500);
+    auto resp_v = req_v->Wait(T_OUT);
     if (resp_v == nullptr) {
       return -2;
     }
@@ -234,7 +245,7 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
     if (req == nullptr) {
       return -3;
     }
-    auto resp = req->Wait(500);
+    auto resp = req->Wait(T_OUT);
     if (resp == nullptr) {
       return -4;
     }
@@ -246,7 +257,7 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
     if (req == nullptr) {
       return -3;
     }
-    auto resp = req->Wait(500);
+    auto resp = req->Wait(T_OUT);
     if (resp == nullptr) {
       return -4;
     }
@@ -277,7 +288,7 @@ int StripTest::SetLed(const string& master, const string& slave, int addr, int u
   auto req = channel->SetAsync(addr, 0x10, reg, 1, const_cast<char*>(buf), len);
   if (req == nullptr) return -2;
 
-  auto res = req->Wait(500);
+  auto res = req->Wait(T_OUT);
   if (res == nullptr) {
     return -2;
   }
@@ -296,7 +307,7 @@ int StripTest::SetTopLed(const string& master, const string& slave, int addr, ch
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -310,7 +321,7 @@ int StripTest::ReadTH(const string& master, const string& slave, int addr, vecto
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -346,7 +357,7 @@ int StripTest::Cali(const string& master, const string& slave, int addr, int typ
     if (req == nullptr) {
       return -3;
     }
-    auto resp = req->Wait(500);
+    auto resp = req->Wait(T_OUT);
     if (resp == nullptr) {
       return -4;
     }
@@ -362,7 +373,7 @@ int StripTest::Cali(const string& master, const string& slave, int addr, int typ
     if (req_v == nullptr) {
       return -5;
     }
-    auto resp_v = req_v->Wait(500);
+    auto resp_v = req_v->Wait(T_OUT);
     if (resp_v == nullptr) {
       return -6;
     }
@@ -410,7 +421,7 @@ int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -432,7 +443,7 @@ int StripTest::SetAddr(const string& master, const string& slave, int addr_old, 
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -526,7 +537,7 @@ int StripTest::ReadStripInfo(const string& master, const string& slave, int addr
         return -2;
       }
 
-      auto resp = req->Wait(500);
+      auto resp = req->Wait(T_OUT);
       if (resp == nullptr) {
         return -3;
       }
@@ -588,7 +599,7 @@ int StripTest::ReadStripInfo(const string& master, const string& slave, int addr
       return -2;
     }
 
-    auto resp = req->Wait(500);
+    auto resp = req->Wait(T_OUT);
     if (resp == nullptr) {
       return -3;
     }
@@ -654,7 +665,7 @@ int StripTest::SetStripInfo(const string& master, const string& slave, int addr,
         if (len >= 100 || i == 63) {
             auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
             if (req == nullptr) return -2;
-            auto res = req->Wait(500);
+            auto res = req->Wait(T_OUT);
             if (res == nullptr) return -3;
             reg += len / 2;
             len = 0;
@@ -677,7 +688,7 @@ int StripTest::SetUStripInfo(const string& master, const string& slave, int addr
 
   auto req = channel->SetAsync(addr, 0x10, reg, 5, const_cast<char*>(args), 10);
   if (req == nullptr) return -2;
-  auto res = req->Wait(500);
+  auto res = req->Wait(T_OUT);
   if (res == nullptr) {
     return -2;
   }
@@ -786,7 +797,7 @@ int StripTest::SetDebug(const string& master,  int addr, int action) {
   if (req == nullptr) {
     return -1;
   }
-  auto resp = req->Wait(500);
+  auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
     return -2;
   }
@@ -1025,7 +1036,7 @@ int StripTest::WriteLedRules(const string& master, const string& slave, int addr
   auto req = channel->SetAsync(addr, 0x10, reg, 2, const_cast<char*>(biz_bytes), 4);
   if (req == nullptr) return -2;
 
-  auto res = req->Wait(500);
+  auto res = req->Wait(T_OUT);
   if (res == nullptr) {
     return -2;
   }

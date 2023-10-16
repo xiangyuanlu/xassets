@@ -484,6 +484,7 @@ json AssetStrip::ToJson() {
 }
 
 vector<shared_ptr<AbnormalDev>> AssetStrip::GetAbnormalDevs(){
+  //GetStatusComm,这也是错误类型.
   vector<shared_ptr<AbnormalDev>> vec;
   //self_status = "告警，通信异常，U位不匹配，温度异常，EIC异常";
   auto abnormals = xassets::util::UtilString::splitString(self_status, ",");

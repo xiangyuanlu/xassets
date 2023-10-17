@@ -474,8 +474,8 @@ vector<shared_ptr<AbnormalDev>> AssetsManager::SelectAbnornalDevs(const string &
   SPDLOG_DEBUG("--abnormal dev esn_p:{0} name_p:{1} dev_type:{2} ab_type:{3} t_b:{4} t_e:{5}", esn_p,name_p,dev_type,ab_type,t_b,t_e);
   auto devs = GetAbnornalDevs();
   for (auto &dev : devs) {
-    if(! esn_p.empty() && 0 != esn_p.compare(dev->esn)){continue;}
-    if(! name_p.empty() && 0 != name_p.compare(dev->name)){continue;}
+    if(! esn_p.empty() && (string::npos == dev->esn.find(esn_p)) ){continue;}
+    if(! name_p.empty() && (string::npos == dev->name.find(name_p))){continue;}
     if(dev_type != AbnormalDevType::AllDev && dev_type != dev->dev){continue;}
     if(ab_type != AbnormalType::AllType && ab_type != dev->ab_type){continue;}
     if(t_b > 0 && t_b > dev->tm){continue;}

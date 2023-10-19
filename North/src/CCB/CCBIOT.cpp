@@ -110,6 +110,8 @@ void CCBIOT::SDKLoop() {
           SPDLOG_ERROR("ccb_iot init failed: {}", ret);
           return;
         }
+        const char *cv = CurrentVersion();
+        SPDLOG_INFO("ccb_iot verion: {}", cv);
       } break;
       case IOTAutoRegister: {
         struct IoTDeviceLogin login_req;
@@ -165,10 +167,9 @@ void CCBIOT::SendLoop() {
 
     for (auto m : metrics) {
       cJSON* met = cJSON_CreateObject();
-      cJSON_AddStringToObject(met, "id", m->ID().c_str());
       cJSON_AddStringToObject(met, "time", std::to_string(m->Time()).c_str());
       cJSON_AddStringToObject(met, "state", std::to_string(m->State()).c_str());
-      cJSON_AddStringToObject(met, "id", m->ValueTxt().c_str());
+      cJSON_AddStringToObject(met, "value", m->ValueTxt().c_str());
       cJSON_AddItemToArray(arr, met);
     }
     cJSON_AddItemToObject(request, "Data", arr);

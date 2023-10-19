@@ -105,13 +105,13 @@ void CCBIOT::SDKLoop() {
       case IOTInitSDK: {
         int ret = InitialSDK("f5", XUTILS_ENCRYPT_MODE, _on_resp_message);
         state = IOTAutoRegister;
-        SPDLOG_TRACE("ccb_iot init ret {}", ret);
+        SPDLOG_TRACE("ccb_iot_sdk init ret {}", ret);
         if (0 != ret) {
-          SPDLOG_ERROR("ccb_iot init failed: {}", ret);
+          SPDLOG_ERROR("ccb_iot_sdk init failed: {}", ret);
           return;
         }
         const char *cv = CurrentVersion();
-        SPDLOG_INFO("ccb_iot verion: {}", cv);
+        SPDLOG_INFO("ccb_iot_sdk verion: {}", cv);
       } break;
       case IOTAutoRegister: {
         struct IoTDeviceLogin login_req;
@@ -121,10 +121,10 @@ void CCBIOT::SDKLoop() {
         strncpy(login_req.uniqueId, _unique_id, 5);
         Login(login_req);
         sleep(2);
-        SPDLOG_ERROR("ccb_iot init login_flag:{}  login_success:{}  isBind:{}",
+        SPDLOG_ERROR("ccb_iot_sdk init login_flag:{}  login_success:{}  isBind:{}",
                      _login_flag, _login_success, isBinded);
         while (!_login_flag) {
-          SPDLOG_TRACE("ccb_iot init _login_flag is false");
+          SPDLOG_TRACE("ccb_iot_sdk init _login_flag is false");
           std::this_thread::sleep_for(1000ms);
         }
 
@@ -146,7 +146,7 @@ void CCBIOT::SDKLoop() {
 void CCBIOT::SendLoop() {
   mq = MetricManager::GetInstance().AddMetricQueue();
   if (mq == nullptr) {
-    SPDLOG_ERROR("ccb_iot mq get error");
+    SPDLOG_ERROR("ccb_iot_sdk mq get error");
     return;
   }
   while (true) {
@@ -175,7 +175,7 @@ void CCBIOT::SendLoop() {
     cJSON_AddItemToObject(request, "Data", arr);
     char* tmp = cJSON_Print(request);
     SendMeasureMessage(tmp);
-    SPDLOG_INFO("ccb_iot send to iot len:{}  msg:{}", strlen(tmp), tmp);
+    SPDLOG_INFO("ccb_iot_sdk send to iot len:{}  msg:{}", strlen(tmp), tmp);
   }
 }
 

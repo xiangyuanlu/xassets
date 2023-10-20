@@ -11,7 +11,7 @@ namespace north {
 class NorthManager {
  public:
   static NorthManager& GetInstance();
-  void UpdateNorth(const string& key, int index);
+  void UpdateNorth(const string& key, int index, int protocol = 1);
 
  private:
   map<string, shared_ptr<KEMQTT>> mpKEMqtt;

@@ -4,9 +4,9 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <functional>
+#include <mutex>
 #include <string>
 #include <thread>
-
 using json = nlohmann::json;
 
 #include <XAssets/Biz/Monitor/MetricManager.h>
@@ -27,6 +27,11 @@ class CCBIOT {
   static CCBIOT& GetInstance();
   void UpdatePoint(std::string ip, int port);
 
+  void Start(const string& a_id, const string& u_id, const string& e_p);
+  void Stop();
+  bool GetRunning();
+  void SetRunning(bool r);
+
  private:
   bool isRunning = false;
   std::thread threadSDK;
@@ -38,6 +43,12 @@ class CCBIOT {
   std::thread threadSend;
   void SendLoop();
   shared_ptr<MetricQueue> mq;
+
+  std::mutex mtxRun;
+
+  string app_id = "iot_bcc1234567890";
+  string unique_id = "ztest";
+  string env_plat = "f5";
 
  private:
   CCBIOT();

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include <tuple>
+
 using namespace std;
 namespace xassets {
 namespace biz {
@@ -22,6 +24,10 @@ class Metric {
 
  public:
   string ID();
+
+  //ccb iot need name, offset
+  std::tuple<string, string> Description();
+
   string ValueTxt();
   int State();
   uint Time();

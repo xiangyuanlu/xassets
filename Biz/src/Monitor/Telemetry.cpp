@@ -107,7 +107,8 @@ int Telemetry::Invalidate() {
   auto m = getter();
 
   if (m != nullptr) {
-    m->id = tid;
+//    m->id = tid;
+    m->id = tid + ";" + name;   //jianhang iot need metric name
     MetricManager::GetInstance().AddMetric(m);
   }
   return 0;

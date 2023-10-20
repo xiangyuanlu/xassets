@@ -92,7 +92,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
   AddTelemetry("1_1_0", "内置温度(上)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(0); });
 
-  AddTelemetry("1_2_0", "内置温度(中  )", "float", "°C",
+  AddTelemetry("1_2_0", "内置温度(中)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(1); });
   AddTelemetry("1_3_0", "内置温度(下)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(2); });

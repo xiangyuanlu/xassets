@@ -9,38 +9,43 @@ namespace north {
 
 NorthManager::NorthManager() {
   auto& cfg = ConfigNorth::GetInstance();
-  auto num = cfg.GetMqttNum();
-  for (int i = 0; i < num; i++) {
-    auto cfgMqtt = cfg.GetMqtt(i);
+  auto protocol = cfg.GetLastSetPro();
+  if (1 == protocol) {
+    auto num = cfg.GetMqttNum();
+    for (int i = 0; i < num; i++) {
+      auto cfgMqtt = cfg.GetMqtt(i);
 
-    auto ip = std::get<0>(cfgMqtt);
-    if (ip.empty()) continue;
+      auto ip = std::get<0>(cfgMqtt);
+      if (ip.empty()) continue;
 
-    auto port = std::get<1>(cfgMqtt);
-    if (port.empty()) continue;
+      auto port = std::get<1>(cfgMqtt);
+      if (port.empty()) continue;
 
-    string key = ip + ":" + port;
-    if (mpKEMqtt.count(key) <= 0) {
-      string sn;
-      auto& hw = xassets::util::HwAgent::GetInstance();
+      string key = ip + ":" + port;
+      if (mpKEMqtt.count(key) <= 0) {
+        string sn;
+        auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
-      hw.GetRainbowCSN(sn);
-      // sn = "99999999";   云机柜镜像部署要求使用统一的sn
+        hw.GetRainbowCSN(sn);
+        // sn = "99999999";   云机柜镜像部署要求使用统一的sn
 #else
-      hw.GetSN(sn);
+        hw.GetSN(sn);
 #endif
 
-      auto name = std::get<2>(cfgMqtt);
-      if (sn.empty()) {
-        sn = "88888888";
+        auto name = std::get<2>(cfgMqtt);
+        if (sn.empty()) {
+          sn = "88888888";
+        }
+        auto kemqtt =
+            make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
+        mpKEMqtt[key] = kemqtt;
       }
-      auto kemqtt =
-          make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
-      mpKEMqtt[key] = kemqtt;
     }
+  } else if (3 == protocol) {
+    auto& ccbIOT = CCBIOT::GetInstance();
+    auto cfgSdk = cfg.GetSDK();
+    ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
-
-  auto& ccbIOT = CCBIOT::GetInstance();
 }
 
 NorthManager::~NorthManager() {}
@@ -48,42 +53,50 @@ NorthManager& NorthManager::GetInstance() {
   static NorthManager mng;
   return mng;
 }
-void NorthManager::UpdateNorth(const string& key, int inedx) {
-  auto kemqtt = mpKEMqtt.find(key);
-  if (kemqtt != mpKEMqtt.end()) {
-    kemqtt->second = nullptr;
-    mpKEMqtt.erase(kemqtt);
-  }
-
+void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
   auto& cfg = ConfigNorth::GetInstance();
-  auto num = cfg.GetMqttNum();
-  if (inedx >= num) {
-    return;
-  }
-  auto cfgMqtt = cfg.GetMqtt(inedx);
 
-  auto ip = std::get<0>(cfgMqtt);
-  if (ip.empty()) return;
+  if (1 == protocol) {
+    auto kemqtt = mpKEMqtt.find(key);
+    if (kemqtt != mpKEMqtt.end()) {
+      kemqtt->second = nullptr;
+      mpKEMqtt.erase(kemqtt);
+    }
 
-  auto port = std::get<1>(cfgMqtt);
-  if (port.empty()) return;
+    auto num = cfg.GetMqttNum();
+    if (inedx >= num) {
+      return;
+    }
+    auto cfgMqtt = cfg.GetMqtt(inedx);
 
-  auto name = std::get<2>(cfgMqtt);
-  if (name.empty()) return;
+    auto ip = std::get<0>(cfgMqtt);
+    if (ip.empty()) return;
 
-  string sn;
-  auto& hw = xassets::util::HwAgent::GetInstance();
+    auto port = std::get<1>(cfgMqtt);
+    if (port.empty()) return;
+
+    auto name = std::get<2>(cfgMqtt);
+    if (name.empty()) return;
+
+    string sn;
+    auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
-  hw.GetRainbowCSN(sn);
+    hw.GetRainbowCSN(sn);
 #else
-  hw.GetSN(sn);
+    hw.GetSN(sn);
 #endif
 
-  string newKey = ip + ":" + port;
-  if (mpKEMqtt.count(newKey) <= 0) {
-    auto kemqtt =
-        make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
-    mpKEMqtt[newKey] = kemqtt;
+    string newKey = ip + ":" + port;
+    if (mpKEMqtt.count(newKey) <= 0) {
+      auto kemqtt =
+          make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
+      mpKEMqtt[newKey] = kemqtt;
+    }
+  } else if (3 == protocol) {
+    auto& ccbIOT = CCBIOT::GetInstance();
+    ccbIOT.Stop();
+    auto cfgSdk = cfg.GetSDK();
+    ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
 }
 }  // namespace north

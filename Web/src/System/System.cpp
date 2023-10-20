@@ -460,6 +460,8 @@ void handleNorth(request &req, response &res) {
         north.SetSDK(ip, port);
         data["ip"] = ip;
         data["port"] = port;
+        auto &northMang = xassets::north::NorthManager::GetInstance();
+        northMang.UpdateNorth("DUMMY", 0, 3);
         break;
       }
       default:

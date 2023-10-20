@@ -71,6 +71,16 @@ void ConfigNorth::GetSDK(string& ip, int& port) {
   }
 }
 
+std::tuple<string, string, string, string> ConfigNorth::GetSDK() {
+  auto pNode = nodeYml["SDK"];
+
+  if (pNode.IsDefined()) {
+    return {pNode["app_id"].as<string>(), pNode["unique_id"].as<string>(),
+            pNode["platform"].as<string>(), "ASSIST"};
+  }
+  return {"", "", "", ""};
+}
+
 bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
   nodeYml["LastSetPro"] = 1;
   auto pNode = nodeYml["Mqtt"][0];
@@ -81,7 +91,9 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
     string sn;
     auto& hw = xassets::util::HwAgent::GetInstance();
     hw.GetSN(sn);
-    pNode["id"] = sn + "@xassets";  //上层根据标识@xassets判断为资产条链接数据，进行其他业务判断
+    pNode["id"] =
+        sn +
+        "@xassets";  //上层根据标识@xassets判断为资产条链接数据，进行其他业务判断
     FileChange();
     Save();
     return true;

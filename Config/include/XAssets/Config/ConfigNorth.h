@@ -21,6 +21,7 @@ class ConfigNorth : public Config {
   void GetHttp(string& user, string& password);
   void GetSDK(string& ip, int& port);
   string GetSDK(const string& field);
+  std::tuple<string, string, string, string> GetSDK();
   bool SetMqtt(const string& ip, int port, const string& sys_name);
   bool SetHttp(const string& user, const string& password);
   bool SetSDK(const string& ip, int port);

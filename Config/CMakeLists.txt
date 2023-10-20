@@ -14,6 +14,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/ConfigNorth.cpp"
 "src/ConfigZigbee.cpp"
 "src/ConfigZigbeeNode.cpp"
+"src/ConfigCcbIot.cpp"
 )
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 

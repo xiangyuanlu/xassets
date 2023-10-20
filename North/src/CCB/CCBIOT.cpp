@@ -1,3 +1,4 @@
+#include <XAssets/Config/ConfigCcbIot.h>
 #include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/North/CCB/CCBIOT.h>
 #include <locale.h>
@@ -8,24 +9,16 @@
 
 #include "cJSON.h"
 
-static const char* _app_id = "iot_bcc1234567890";
-static const char* _unique_id = "ztest";
 static int _login_flag = 0;
 static int _login_success = 0;
 static int isBinded = 0;
-static const char* _prog_name = "c-sdk-demo";
 
 using namespace std::chrono_literals;
 using namespace xassets::config;
 namespace xassets {
 namespace north {
 
-CCBIOT::CCBIOT() {
-  setlocale(LC_ALL, "en_US.utf8");
-  isRunning = true;
-  threadSDK = std::thread(&CCBIOT::SDKLoop, this);
-  threadSend = std::thread(&CCBIOT::SendLoop, this);
-}
+CCBIOT::CCBIOT() { setlocale(LC_ALL, "en_US.utf8"); }
 CCBIOT::~CCBIOT() {}
 CCBIOT& CCBIOT::GetInstance() {
   static CCBIOT mng;
@@ -39,15 +32,14 @@ void _on_resp_message(struct AsyncEvent event) {
   cJSON* bind_success_json;
 
   SPDLOG_TRACE(
-      "ccb_iot on rsp _prog_name:{}  EventId:{}  EventName:{}  EventTime:{}  "
+      "ccb_iot on rsp  EventId:{}  EventName:{}  EventTime:{}  "
       "EventData:{}  UserAppId:{}",
-      _prog_name, event.EventId, event.EventName, event.EventTime,
-      event.EventData, event.UserAppId);
+      event.EventId, event.EventName, event.EventTime, event.EventData,
+      event.UserAppId);
 
   in_json = cJSON_Parse(event.EventData);
   if (in_json == NULL) {
-    SPDLOG_ERROR("ccb_iot invalid sdk msg pro_name:{}  EventData:{}",
-                 _prog_name, event.EventData);
+    SPDLOG_ERROR("ccb_iot invalid sdk msg EventData:{}", event.EventData);
     return;
   }
 
@@ -98,31 +90,33 @@ void _on_resp_message(struct AsyncEvent event) {
 }
 
 void CCBIOT::SDKLoop() {
-  while (isRunning) {
+  while (GetRunning()) {
     std::this_thread::sleep_for(20ms);
 
     switch (state) {
       case IOTInitSDK: {
-        int ret = InitialSDK("f5", XUTILS_ENCRYPT_MODE, _on_resp_message);
+        int ret =
+            InitialSDK(env_plat.c_str(), XUTILS_ENCRYPT_MODE, _on_resp_message);
         state = IOTAutoRegister;
         SPDLOG_TRACE("ccb_iot_sdk init ret {}", ret);
         if (0 != ret) {
           SPDLOG_ERROR("ccb_iot_sdk init failed: {}", ret);
           return;
         }
-        const char *cv = CurrentVersion();
+        const char* cv = CurrentVersion();
         SPDLOG_INFO("ccb_iot_sdk verion: {}", cv);
       } break;
       case IOTAutoRegister: {
         struct IoTDeviceLogin login_req;
         memset(&login_req, 0, sizeof(IoTDeviceLogin));
         int max_len = 64 - 1;
-        strncpy(login_req.appId, _app_id, 17);
-        strncpy(login_req.uniqueId, _unique_id, 5);
+        strncpy(login_req.appId, app_id.c_str(), app_id.length());
+        strncpy(login_req.uniqueId, unique_id.c_str(), unique_id.length());
         Login(login_req);
-        sleep(2);
-        SPDLOG_ERROR("ccb_iot_sdk init login_flag:{}  login_success:{}  isBind:{}",
-                     _login_flag, _login_success, isBinded);
+        std::this_thread::sleep_for(1000ms);
+        SPDLOG_ERROR(
+            "ccb_iot_sdk init login_flag:{}  login_success:{}  isBind:{}",
+            _login_flag, _login_success, isBinded);
         while (!_login_flag) {
           SPDLOG_TRACE("ccb_iot_sdk init _login_flag is false");
           std::this_thread::sleep_for(1000ms);
@@ -135,12 +129,13 @@ void CCBIOT::SDKLoop() {
         state = IOTLogIn;
       } break;
       case IOTLogIn: {
-        std::this_thread::sleep_for(2000ms);
+        std::this_thread::sleep_for(1000ms);
       } break;
       default:
         break;
     }
   }
+  return;
 }
 
 void CCBIOT::SendLoop() {
@@ -149,9 +144,10 @@ void CCBIOT::SendLoop() {
     SPDLOG_ERROR("ccb_iot_sdk mq get error");
     return;
   }
-  while (true) {
+  auto& cfgCcbModel = ConfigCcbIot::GetInstance();
+  while (GetRunning()) {
     if (!_login_success) {
-      std::this_thread::sleep_for(2000ms);
+      std::this_thread::sleep_for(1000ms);
       continue;
     }
     // while (true) {
@@ -164,14 +160,21 @@ void CCBIOT::SendLoop() {
     cJSON* request = cJSON_CreateObject();
     cJSON_AddStringToObject(request, "cmdName", "dummyname");
     cJSON* arr = cJSON_CreateObject();
-
+    //  auto ip = std::get<0>(cfgMqtt);
     for (auto m : metrics) {
+      auto dspt = m->Description();
       cJSON* met = cJSON_CreateObject();
-      cJSON_AddStringToObject(met, "time", std::to_string(m->Time()).c_str());
+      auto mc = cfgCcbModel.GetModel(std::get<1>(dspt)).c_str();
+      cJSON_AddStringToObject(met, "metric", mc);
+      cJSON_AddStringToObject(met, "id", (std::get<0>(dspt)).c_str());
       cJSON_AddStringToObject(met, "state", std::to_string(m->State()).c_str());
       cJSON_AddStringToObject(met, "value", m->ValueTxt().c_str());
+      cJSON_AddStringToObject(met, "time", std::to_string(m->Time()).c_str());
       cJSON_AddItemToArray(arr, met);
+      SPDLOG_TRACE("ccb_iot_sdk m:{} id:{} st:{} v:{}", mc, std::get<0>(dspt),
+                   m->State(), m->ValueTxt());
     }
+
     cJSON_AddItemToObject(request, "Data", arr);
     char* tmp = cJSON_Print(request);
     SendMeasureMessage(tmp);
@@ -179,85 +182,41 @@ void CCBIOT::SendLoop() {
   }
 }
 
-// void CCBIOT::SDKLoop() {
-//   while (isRunning) {
-//     std::this_thread::sleep_for(20ms);
+bool CCBIOT::GetRunning() {
+  std::unique_lock<mutex> lk(mtxRun);
+  return isRunning;
+}
+void CCBIOT::SetRunning(bool r) {
+  std::unique_lock<mutex> lk(mtxRun);
+  isRunning = r;
+}
 
-//     switch (state) {
-//       case IOTInitSDK: {
-//         SetCfgPath("/tmp/");
+void CCBIOT::Start(const string& a_id, const string& u_id, const string& e_p) {
+  if (a_id.empty() || u_id.empty() || e_p.empty()) {
+    SPDLOG_ERROR(
+        "ccb_iot_sdk param illegal, start failed! app_id:{} unique_id:{} "
+        "env_plat:{}",
+        a_id, u_id, e_p);
+    return;
+  }
+  app_id = a_id;
+  unique_id = u_id;
+  env_plat = e_p;
 
-//         bool cfgInvalid = true;
+  if (GetRunning()) {
+    SPDLOG_ERROR("ccb_iot_sdk already running, start failed");
+    return;
+  }
+  state = IOTInitSDK;
+  SetRunning(true);
+  threadSDK = std::thread(&CCBIOT::SDKLoop, this);
+  threadSend = std::thread(&CCBIOT::SendLoop, this);
+}
 
-//         std::string jsFields[] = {"version",  "security",  "unique_id",
-//                                   "app_id",   "device_id", "host_ip",
-//                                   "port_num", "tenant_id", "user",
-//                                   "password", "log_path",  "log_level"};
-//         json jsCfg;
-
-//         auto& cfgNorth = ConfigNorth::GetInstance();
-//         for (int i = 0; i < sizeof(jsFields) / sizeof(jsFields[0]); i++) {
-//           string cfgValue = cfgNorth.GetSDK(jsFields[i]);
-//           jsCfg[jsFields[i]] = cfgValue;
-//           if (cfgValue == "") {
-//             if (jsFields[i] == "host_ip") {
-//               cfgInvalid = false;
-//             } else if (jsFields[i] == "port_num") {
-//               cfgInvalid = false;
-//             }
-//           }
-//         }
-//         std::ofstream fJson("/tmp/iot-mqtt-sdk-conf.json.f5",
-//                             ios::out | ios::trunc);
-
-//         if (fJson.is_open()) {
-//           fJson << jsCfg << std::endl;
-
-//           fJson.close();
-//         }
-//         if (cfgInvalid == false) {
-//           SPDLOG_WARN("ccbiot [host_ip] or [port_num] empty");
-//           std::this_thread::sleep_for(3000ms);
-//           continue;
-//         }
-//         int rc = InitialSDK("f5", true, [](struct AsyncEvent event) {
-//           auto& mng = CCBIOT::GetInstance();
-//           mng.ProcessEvent(&event);
-//         });
-//         if (rc != IOT_ERR_SUCCESS) {
-//           SPDLOG_ERROR("ccbiot sdk init error:{0}", rc);
-//           std::this_thread::sleep_for(3000ms);
-//           continue;
-//         }
-//         SPDLOG_INFO("ccbiot [init]: success");
-
-//         state = IOTAutoRegister;
-//       } break;
-//       case IOTAutoRegister: {
-//         json jsReg;
-
-//         jsReg["Eqmt_Nm"] = "test_autoReg_dev_ldl1127";
-//         jsReg["Orig_Stm_ID"] = "test_autoReg_dev_ldl1127";
-//         jsReg["Eqmt_Modl"] = "XBRO";
-//         jsReg["Sys_TpCd"] = "01";
-//         jsReg["Eqmt_Seq_No"] = "test_autoReg_dev_ldl1127";
-//         jsReg["MAC_Addr"] = "68-EC-C5-55-74-5F";
-//         jsReg["Blng_InsID"] = "110763600";
-//         jsReg["IP_Addr"] = "192.168.5.249";
-
-//         bool rc = AutoRegisterAndAddDevice(jsReg.dump().c_str());
-//         if (rc) {
-//           SPDLOG_INFO("ccbiot [register]: success");
-//           state = IOTLogIn;
-//         }
-//       } break;
-//       case IOTLogIn: {
-//       } break;
-//       default:
-//         break;
-//     }
-//   }
-// }
+void CCBIOT::Stop() {
+  SetRunning(false);
+  std::this_thread::sleep_for(1000ms);
+}
 
 void CCBIOT::ProcessEvent(struct AsyncEvent* event) {
   SPDLOG_INFO("ccbiot [event]: Id:{0},Name:{1},Time:{2},AppId:{3}",
@@ -357,6 +316,86 @@ void CCBIOT::ProcessEvent(struct AsyncEvent* event) {
   //       }
   //   }
 }
+
+// void CCBIOT::SDKLoop() {
+//   while (isRunning) {
+//     std::this_thread::sleep_for(20ms);
+
+//     switch (state) {
+//       case IOTInitSDK: {
+//         SetCfgPath("/tmp/");
+
+//         bool cfgInvalid = true;
+
+//         std::string jsFields[] = {"version",  "security",  "unique_id",
+//                                   "app_id",   "device_id", "host_ip",
+//                                   "port_num", "tenant_id", "user",
+//                                   "password", "log_path",  "log_level"};
+//         json jsCfg;
+
+//         auto& cfgNorth = ConfigNorth::GetInstance();
+//         for (int i = 0; i < sizeof(jsFields) / sizeof(jsFields[0]); i++) {
+//           string cfgValue = cfgNorth.GetSDK(jsFields[i]);
+//           jsCfg[jsFields[i]] = cfgValue;
+//           if (cfgValue == "") {
+//             if (jsFields[i] == "host_ip") {
+//               cfgInvalid = false;
+//             } else if (jsFields[i] == "port_num") {
+//               cfgInvalid = false;
+//             }
+//           }
+//         }
+//         std::ofstream fJson("/tmp/iot-mqtt-sdk-conf.json.f5",
+//                             ios::out | ios::trunc);
+
+//         if (fJson.is_open()) {
+//           fJson << jsCfg << std::endl;
+
+//           fJson.close();
+//         }
+//         if (cfgInvalid == false) {
+//           SPDLOG_WARN("ccbiot [host_ip] or [port_num] empty");
+//           std::this_thread::sleep_for(3000ms);
+//           continue;
+//         }
+//         int rc = InitialSDK("f5", true, [](struct AsyncEvent event) {
+//           auto& mng = CCBIOT::GetInstance();
+//           mng.ProcessEvent(&event);
+//         });
+//         if (rc != IOT_ERR_SUCCESS) {
+//           SPDLOG_ERROR("ccbiot sdk init error:{0}", rc);
+//           std::this_thread::sleep_for(3000ms);
+//           continue;
+//         }
+//         SPDLOG_INFO("ccbiot [init]: success");
+
+//         state = IOTAutoRegister;
+//       } break;
+//       case IOTAutoRegister: {
+//         json jsReg;
+
+//         jsReg["Eqmt_Nm"] = "test_autoReg_dev_ldl1127";
+//         jsReg["Orig_Stm_ID"] = "test_autoReg_dev_ldl1127";
+//         jsReg["Eqmt_Modl"] = "XBRO";
+//         jsReg["Sys_TpCd"] = "01";
+//         jsReg["Eqmt_Seq_No"] = "test_autoReg_dev_ldl1127";
+//         jsReg["MAC_Addr"] = "68-EC-C5-55-74-5F";
+//         jsReg["Blng_InsID"] = "110763600";
+//         jsReg["IP_Addr"] = "192.168.5.249";
+
+//         bool rc = AutoRegisterAndAddDevice(jsReg.dump().c_str());
+//         if (rc) {
+//           SPDLOG_INFO("ccbiot [register]: success");
+//           state = IOTLogIn;
+//         }
+//       } break;
+//       case IOTLogIn: {
+//       } break;
+//       default:
+//         break;
+//     }
+//   }
+// }
 
 }  // namespace north
 }  // namespace xassets

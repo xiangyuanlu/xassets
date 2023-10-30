@@ -18,6 +18,8 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
     : mosqpp::mosquittopp(cid.c_str()), port(p), name(name) {
   trdMonitor = std::thread(&KEMQTT::Monitor, this);
   xassets::util::UtilString utilStr;
+  SPDLOG_INFO("north mqtt create cid:{} host:{} port:{} name:{}", cid, h, p,
+              name);
 
   auto hts = utilStr.splitString(h, ",");
 

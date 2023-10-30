@@ -192,10 +192,11 @@ void CCBIOT::SetRunning(bool r) {
 }
 
 void CCBIOT::Start(const string& a_id, const string& u_id, const string& e_p) {
+  SPDLOG_INFO("north ccbiot param app_id:{} unique_id:{} env_plat:{}", a_id,
+              u_id, e_p);
   if (a_id.empty() || u_id.empty() || e_p.empty()) {
     SPDLOG_ERROR(
-        "ccb_iot_sdk param illegal, start failed! app_id:{} unique_id:{} "
-        "env_plat:{}",
+        "ccbiot param illegal, start failed! app_id:{} unique_id:{} plat:{}",
         a_id, u_id, e_p);
     return;
   }
@@ -204,7 +205,7 @@ void CCBIOT::Start(const string& a_id, const string& u_id, const string& e_p) {
   env_plat = e_p;
 
   if (GetRunning()) {
-    SPDLOG_ERROR("ccb_iot_sdk already running, start failed");
+    SPDLOG_ERROR("ccbiot already running, start failed");
     return;
   }
   state = IOTInitSDK;

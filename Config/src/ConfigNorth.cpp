@@ -64,7 +64,12 @@ void ConfigNorth::GetSDK(string& ip, int& port) {
   auto pNode = nodeYml["SDK"];
   if (pNode.IsDefined()) {
     ip = pNode["host_ip"].as<string>();
-    port = std::stoi(pNode["port_num"].as<string>());
+    auto str_port = pNode["port_num"].as<string>();
+    if (str_port.empty()) {
+      port = 0;
+    } else {
+      port = std::stoi(pNode["port_num"].as<string>());
+    }
   } else {
     ip = "";
     port = 0;

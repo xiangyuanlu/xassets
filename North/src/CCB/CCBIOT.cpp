@@ -39,7 +39,7 @@ void _on_resp_message(struct AsyncEvent event) {
 
   in_json = cJSON_Parse(event.EventData);
   if (in_json == NULL) {
-    SPDLOG_ERROR("ccb_iot invalid sdk msg EventData:{}", event.EventData);
+    SPDLOG_ERROR("ccbiot invalid sdk msg EventData:{}", event.EventData);
     return;
   }
 
@@ -49,14 +49,14 @@ void _on_resp_message(struct AsyncEvent event) {
 
   if (login_success_json != NULL) { /* login ack */
     if (login_success_json->valueint == 1) {
-      SPDLOG_INFO("ccb_iot login success:{}", login_success_json->valueint);
+      SPDLOG_INFO("ccbiot login success:{}", login_success_json->valueint);
       _login_flag = 1;
       _login_success = 1;
     } else {
       if (desc_json != NULL)
-        SPDLOG_ERROR("ccb_iot login error:{}", desc_json->valueint);
+        SPDLOG_ERROR("ccbiot login error:{}", desc_json->valueint);
       else
-        SPDLOG_ERROR("ccb_iot login error ");
+        SPDLOG_ERROR("ccbiot login error ");
       return;
     }
   }
@@ -79,7 +79,7 @@ void _on_resp_message(struct AsyncEvent event) {
         request, "taskType",
         cJSON_GetObjectItem(in_json, "taskId")->valuestring);
     char* tmp = cJSON_Print(request);
-    SPDLOG_ERROR("ccb_iot DeliverUpdateTaskAck request:{}", tmp);
+    SPDLOG_ERROR("ccbiot DeliverUpdateTaskAck request:{}", tmp);
     SendUpgradeState(tmp);
     free(tmp);
     cJSON_Delete(request);
@@ -98,13 +98,13 @@ void CCBIOT::SDKLoop() {
         int ret =
             InitialSDK(env_plat.c_str(), XUTILS_ENCRYPT_MODE, _on_resp_message);
         state = IOTAutoRegister;
-        SPDLOG_TRACE("ccb_iot_sdk init ret {}", ret);
+        SPDLOG_TRACE("ccbiot init ret {}", ret);
         if (0 != ret) {
-          SPDLOG_ERROR("ccb_iot_sdk init failed: {}", ret);
+          SPDLOG_ERROR("ccbiot init failed: {}", ret);
           return;
         }
         const char* cv = CurrentVersion();
-        SPDLOG_INFO("ccb_iot_sdk verion: {}", cv);
+        SPDLOG_INFO("ccbiot verion: {}", cv);
       } break;
       case IOTAutoRegister: {
         struct IoTDeviceLogin login_req;
@@ -114,11 +114,10 @@ void CCBIOT::SDKLoop() {
         strncpy(login_req.uniqueId, unique_id.c_str(), unique_id.length());
         Login(login_req);
         std::this_thread::sleep_for(1000ms);
-        SPDLOG_ERROR(
-            "ccb_iot_sdk init login_flag:{}  login_success:{}  isBind:{}",
-            _login_flag, _login_success, isBinded);
+        SPDLOG_ERROR("ccbiot init login_flag:{}  login_success:{}  isBind:{}",
+                     _login_flag, _login_success, isBinded);
         while (!_login_flag) {
-          SPDLOG_TRACE("ccb_iot_sdk init _login_flag is false");
+          SPDLOG_TRACE("ccbiot init _login_flag is false");
           std::this_thread::sleep_for(1000ms);
         }
 
@@ -141,7 +140,7 @@ void CCBIOT::SDKLoop() {
 void CCBIOT::SendLoop() {
   mq = MetricManager::GetInstance().AddMetricQueue();
   if (mq == nullptr) {
-    SPDLOG_ERROR("ccb_iot_sdk mq get error");
+    SPDLOG_ERROR("ccbiot mq get error");
     return;
   }
   auto& cfgCcbModel = ConfigCcbIot::GetInstance();
@@ -171,14 +170,14 @@ void CCBIOT::SendLoop() {
       cJSON_AddStringToObject(met, "value", m->ValueTxt().c_str());
       cJSON_AddStringToObject(met, "time", std::to_string(m->Time()).c_str());
       cJSON_AddItemToArray(arr, met);
-      SPDLOG_TRACE("ccb_iot_sdk m:{} id:{} st:{} v:{}", mc, std::get<0>(dspt),
+      SPDLOG_TRACE("ccbiot m:{} id:{} st:{} v:{}", mc, std::get<0>(dspt),
                    m->State(), m->ValueTxt());
     }
 
     cJSON_AddItemToObject(request, "Data", arr);
     char* tmp = cJSON_Print(request);
     SendMeasureMessage(tmp);
-    SPDLOG_INFO("ccb_iot_sdk send to iot len:{}  msg:{}", strlen(tmp), tmp);
+    SPDLOG_INFO("ccbiot send to iot len:{}  msg:{}", strlen(tmp), tmp);
   }
 }
 
@@ -210,13 +209,13 @@ void CCBIOT::Start(const string& a_id, const string& u_id, const string& e_p) {
   }
   state = IOTInitSDK;
   SetRunning(true);
-  threadSDK = std::thread(&CCBIOT::SDKLoop, this);
-  threadSend = std::thread(&CCBIOT::SendLoop, this);
+  // threadSDK = std::thread(&CCBIOT::SDKLoop, this);
+  // threadSend = std::thread(&CCBIOT::SendLoop, this);
 }
 
 void CCBIOT::Stop() {
   SetRunning(false);
-  std::this_thread::sleep_for(1000ms);
+  std::this_thread::sleep_for(100ms);
 }
 
 void CCBIOT::ProcessEvent(struct AsyncEvent* event) {

@@ -91,19 +91,17 @@ void _on_resp_message(struct AsyncEvent event) {
 
 void CCBIOT::SDKLoop() {
   while (GetRunning()) {
-    std::this_thread::sleep_for(20ms);
-
     switch (state) {
       case IOTInitSDK: {
         int ret =
             InitialSDK(env_plat.c_str(), XUTILS_ENCRYPT_MODE, _on_resp_message);
-        state = IOTAutoRegister;
         SPDLOG_TRACE("ccbiot init ret {}", ret);
         if (0 != ret) {
           SPDLOG_ERROR("ccbiot init failed: {}", ret);
           return;
         }
         const char* cv = CurrentVersion();
+        state = IOTAutoRegister;
         SPDLOG_INFO("ccbiot verion: {}", cv);
       } break;
       case IOTAutoRegister: {
@@ -128,7 +126,7 @@ void CCBIOT::SDKLoop() {
         state = IOTLogIn;
       } break;
       case IOTLogIn: {
-        std::this_thread::sleep_for(1000ms);
+        std::this_thread::sleep_for(500ms);
       } break;
       default:
         break;
@@ -149,7 +147,7 @@ void CCBIOT::SendLoop() {
       std::this_thread::sleep_for(1000ms);
       continue;
     }
-    // while (true) {
+
     std::this_thread::sleep_for(5ms);
     auto metrics = mq->GetMetrics();
     if (metrics.empty()) {
@@ -209,8 +207,8 @@ void CCBIOT::Start(const string& a_id, const string& u_id, const string& e_p) {
   }
   state = IOTInitSDK;
   SetRunning(true);
-  // threadSDK = std::thread(&CCBIOT::SDKLoop, this);
-  // threadSend = std::thread(&CCBIOT::SendLoop, this);
+  threadSDK = std::thread(&CCBIOT::SDKLoop, this);
+  threadSend = std::thread(&CCBIOT::SendLoop, this);
 }
 
 void CCBIOT::Stop() {

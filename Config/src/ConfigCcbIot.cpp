@@ -9,16 +9,10 @@ ConfigCcbIot::ConfigCcbIot() {
   PeelFile("ccb_iot.yaml");
   fullPath = CurrentDir() + "/config/ccb_iot.yaml";
   nodeYml = YAML::LoadFile(fullPath);
-  // part match
-  auto itms = nodeYml["description"];
-  for (const auto& itm : itms) {
-    if (itm.IsMap()) {
-      const YAML::Node& key = itm.first;
-      const YAML::Node& val = itm.second;
-      kvs[key.Scalar()] = val.Scalar();
-    }
+  for (auto it = nodeYml.begin(); it != nodeYml.end(); it++) {
+    kvs[it->first.as<std::string>()] = it->second.as<std::string>();
   }
-}
+}  // namespace config
 ConfigCcbIot::~ConfigCcbIot() {}
 
 ConfigCcbIot& ConfigCcbIot::GetInstance() {
@@ -27,14 +21,9 @@ ConfigCcbIot& ConfigCcbIot::GetInstance() {
 }
 
 string ConfigCcbIot::GetModel(const string& key) {
-  auto itm = nodeYml["description"]["key"];
-  if (itm.IsDefined()) {
-    itm.as<string>();
-  } else {
-    for (const auto& pair : kvs) {
-      if (string::npos != pair.first.find(key)) {
-        return pair.second;
-      }
+  for (const auto& pair : kvs) {
+    if (string::npos != key.find(pair.first)) {
+      return pair.second;
     }
   }
   return key;

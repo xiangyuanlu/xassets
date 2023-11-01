@@ -148,7 +148,6 @@ void CCBIOT::SendLoop() {
       continue;
     }
 
-    std::this_thread::sleep_for(5ms);
     auto metrics = mq->GetMetrics();
     if (metrics.empty()) {
       std::this_thread::sleep_for(10ms);
@@ -161,21 +160,24 @@ void CCBIOT::SendLoop() {
     for (auto m : metrics) {
       auto dspt = m->Description();
       cJSON* met = cJSON_CreateObject();
-      auto mc = cfgCcbModel.GetModel(std::get<1>(dspt)).c_str();
-      cJSON_AddStringToObject(met, "metric", mc);
+      auto name = cfgCcbModel.GetModel(std::get<1>(dspt));
+      cJSON_AddStringToObject(met, "metric", name.c_str());
       cJSON_AddStringToObject(met, "id", (std::get<0>(dspt)).c_str());
       cJSON_AddStringToObject(met, "state", std::to_string(m->State()).c_str());
       cJSON_AddStringToObject(met, "value", m->ValueTxt().c_str());
       cJSON_AddStringToObject(met, "time", std::to_string(m->Time()).c_str());
       cJSON_AddItemToArray(arr, met);
-      SPDLOG_TRACE("ccbiot m:{} id:{} st:{} v:{}", mc, std::get<0>(dspt),
-                   m->State(), m->ValueTxt());
+      // SPDLOG_TRACE("ccbiot name:{} desc:{} id:{} st:{} v:{} fullid:{}",
+      //              std::get<1>(dspt), name, std::get<0>(dspt), m->State(),
+      //              m->ValueTxt(), m->GetFullId());
     }
 
     cJSON_AddItemToObject(request, "Data", arr);
     char* tmp = cJSON_Print(request);
+    // if (_login_success) {
     SendMeasureMessage(tmp);
-    SPDLOG_INFO("ccbiot send to iot len:{}  msg:{}", strlen(tmp), tmp);
+    // }
+    SPDLOG_TRACE("ccbiot send to iot len:{}  msg:{}", strlen(tmp), tmp);
   }
 }
 

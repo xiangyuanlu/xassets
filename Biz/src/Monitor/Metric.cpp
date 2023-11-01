@@ -20,13 +20,15 @@ string Metric::ID() {
 }
 
 std::tuple<string, string> Metric::Description() {
-  size_t offset = id.find(";");
+  size_t offset = id.find_first_of(";");
   if (std::string::npos == offset || id.length() == offset) {
     return {id, "NO_DESCRIPTION"};
   } else {
     return {id.substr(0, offset), id.substr(offset + 1)};
   }
 }
+
+std::string Metric::GetFullId() { return id; }
 
 string Metric::ValueTxt() { return valueTxt; }
 int Metric::State() { return state; }

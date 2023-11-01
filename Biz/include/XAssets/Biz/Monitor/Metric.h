@@ -25,8 +25,9 @@ class Metric {
  public:
   string ID();
 
-  //ccb iot need name, offset
+  // ccb iot need name, offset
   std::tuple<string, string> Description();
+  std::string GetFullId();
 
   string ValueTxt();
   int State();

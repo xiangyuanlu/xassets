@@ -1,5 +1,6 @@
 
 #include <XAssets/Config/ConfigCcbIot.h>
+#include <spdlog/spdlog.h>
 
 namespace xassets {
 
@@ -21,9 +22,16 @@ ConfigCcbIot& ConfigCcbIot::GetInstance() {
 }
 
 string ConfigCcbIot::GetModel(const string& key) {
-  for (const auto& pair : kvs) {
-    if (string::npos != key.find(pair.first)) {
-      return pair.second;
+  if (kvs.find(key) != kvs.end()) {
+    return kvs[key];
+  } else {
+    for (const auto& pair : kvs) {
+      SPDLOG_TRACE("ccbiot part match key:{}  first:{}  second:{}", key,
+                   pair.first, pair.second);
+      if (string::npos != key.find(pair.first)) {
+        kvs[key] = pair.second;
+        return pair.second;
+      }
     }
   }
   return key;

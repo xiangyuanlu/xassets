@@ -6,8 +6,10 @@ add_library(${TARGET_NAME})
 
 
 find_package(PkgConfig REQUIRED)
-pkg_search_module(PKG_MOSQUITTO REQUIRED  "libmosquittopp")
 
+# pkg_search_module(PKG_MOSQUITTO REQUIRED  "libmosquittopp")
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${PROJECT_SOURCE_DIR}/cmake)
+include(mosquittopp)
 
 target_include_directories(
   ${TARGET_NAME}
@@ -16,7 +18,8 @@ target_include_directories(
   "../"
   "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/cinatra/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/../CCB-SDK/include"
-  ${PKG_MOSQUITTO_INCLUDE_DIRS}
+  # ${PKG_MOSQUITTO_INCLUDE_DIRS}
+  # "${CMAKE_CURRENT_SOURCE_DIR}/../mosquitto/lib/cpp"
   )
 
 find_package(Protobuf REQUIRED)
@@ -36,7 +39,9 @@ target_link_libraries(
   spdlog
   iotmqttsdk
   iotsafe
-  ${PKG_MOSQUITTO_LIBRARIES}
+  # ${PKG_MOSQUITTO_LIBRARIES}
+  mosquittopp_static
+  libmosquitto_static
   ${Protobuf_LIBRARIES}
          pthread
          uuid

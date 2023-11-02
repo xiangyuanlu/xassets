@@ -25,7 +25,7 @@ SDK:
   app_id: "iot_bcc1234567890"
   unique_id: "c-sdk-test-ztest-ldl-0930"
   platform: "f5"
-  program_name : "c-sdk-demo";
+  program_name : "c-sdk-demo"
   device_id: "5AF2DD353653371AAAAE8030A57AFF73"
   host_ip: ""
   port_num: ""

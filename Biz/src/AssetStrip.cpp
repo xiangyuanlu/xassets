@@ -486,7 +486,14 @@ json AssetStrip::ToJson() {
 vector<shared_ptr<AbnormalDev>> AssetStrip::GetAbnormalDevs(){
   //GetStatusComm,这也是错误类型.
   vector<shared_ptr<AbnormalDev>> vec;
+
+  if (false == GetStatusComm()){
+      auto ab_dev= std::make_shared<AbnormalDev>(AbnormalDev{esn, name, AbnormalDevType::Strip,AbnormalType::StripCommBreak, 0,"7FF", std::time(nullptr)});
+      vec.push_back(ab_dev);
+  }
+
   //self_status = "告警，通信异常，U位不匹配，温度异常，EIC异常";
+  //self_status = "告警，资产条通信异常，U位不匹配，温度异常，EIC异常";
   auto abnormals = xassets::util::UtilString::splitString(self_status, ",");
   bool skp_flg = true;  //跳过告警字符串
   for(auto &ab : abnormals){

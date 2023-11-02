@@ -20,7 +20,7 @@ namespace biz {
 enum AbnormalType : uint8_t{
   AllType,
   UMissMatch,           //1 U位不匹配
-  CommAbnormal,         //2 通讯异常
+  CommAbnormal,         //2 资产条通信异常
   TAbnormal,            //3 温度传感器异常
   HAbnormal,            //4 湿度传感器异常
   EICAbnormal,          //5 EIC异常
@@ -31,6 +31,7 @@ enum AbnormalType : uint8_t{
   TagIdCheckFailed,     //10 标签ID校验不通过
   TagIdDataFormatFailed,
   TagIdULenCheckFailed,
+  StripCommBreak,       //通信中断
   MaxType,
 };
 
@@ -43,7 +44,7 @@ enum AbnormalDevType : uint8_t {
 
 const int TAG_ERR_COUNT = 13;
 const std::string TAG_ABNORMAL_MSG[TAG_ERR_COUNT] = {
- "占位","U位不匹配","通信异常","温度异常","湿度异常","EIC异常",
+ "占位","U位不匹配","资产条通信异常","温度异常","湿度异常","EIC异常",
  "标签不匹配","标签无法识别","标签短路","标签读取ID不完整", "标签ID校验不通过","标签ID数据格式不正确", "标签U高校验不通过"};
 const std::string TAG_ABNORMAL_CODE[TAG_ERR_COUNT] = {
   "-","-","-","7FF","7FF", "-",

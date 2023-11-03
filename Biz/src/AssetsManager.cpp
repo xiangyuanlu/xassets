@@ -471,7 +471,7 @@ vector<shared_ptr<AbnormalDev>> AssetsManager::GetAbnornalDevs(){
 vector<shared_ptr<AbnormalDev>> AssetsManager::SelectAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,AbnormalType ab_type,
       long t_b, long t_e){
   vector<shared_ptr<AbnormalDev>> vec;
-  SPDLOG_DEBUG("--abnormal dev esn_p:{0} name_p:{1} dev_type:{2} ab_type:{3} t_b:{4} t_e:{5}", esn_p,name_p,dev_type,ab_type,t_b,t_e);
+  SPDLOG_TRACE("--abnormal dev esn_p:{0} name_p:{1} dev_type:{2} ab_type:{3} t_b:{4} t_e:{5}", esn_p,name_p,dev_type,ab_type,t_b,t_e);
   auto devs = GetAbnornalDevs();
   for (auto &dev : devs) {
     if(! esn_p.empty() && (string::npos == dev->esn.find(esn_p)) ){continue;}
@@ -486,6 +486,7 @@ vector<shared_ptr<AbnormalDev>> AssetsManager::SelectAbnornalDevs(const string &
 }
   //filte accord params niming
 json AssetsManager::GetAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type,AbnormalType ab_type,long t_b, long t_e){
+  SPDLOG_TRACE("--abnormal get devs show");
   auto dev2Json = [](std::shared_ptr<AbnormalDev> dev) {
     json j;
     j["esn"] = dev->esn;
@@ -508,6 +509,7 @@ json AssetsManager::GetAbnornalDevs(const string &esn_p,const string &name_p, Ab
 }
 
 void AssetsManager::GetAbnornalDevs(const string &esn_p,const string &name_p, AbnormalDevType dev_type, AbnormalType ab_type, long t_b, long t_e, string &file_path){
+  SPDLOG_TRACE("--abnormal get devs download csv file");
   auto ab_devs = SelectAbnornalDevs(esn_p, name_p, dev_type, ab_type, t_b, t_e);
   string content =
       "资产条ESN号,资产条名称,设备类型,所在U位,异常类型,错误代码,创建时间\n";

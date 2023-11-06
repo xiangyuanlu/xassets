@@ -22,7 +22,7 @@ cmrc_add_resource_library(
   "rainbowC_yaml/north.yaml"
   "rainbowC_yaml/zigbee.yaml"
   "rainbowC_yaml/zigbeenode.yaml"
-  "yaml/ccb_iot_model.yaml"
+  "rainbowC_yaml/ccb_iot.yaml"
   )
   cmrc_add_resource_library(
     resource_misc

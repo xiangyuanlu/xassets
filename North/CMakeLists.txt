@@ -37,11 +37,11 @@ target_link_libraries(
   util
   biz
   spdlog
-  iotmqttsdk
   iotsafe
   # ${PKG_MOSQUITTO_LIBRARIES}
   mosquittopp_static
   libmosquitto_static
+  iotmqttsdk
   ${Protobuf_LIBRARIES}
          pthread
          uuid

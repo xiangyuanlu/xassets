@@ -6,6 +6,7 @@
 #include <XAssets/Config/Config.h>
 
 #include <cinatra/nlohmann_json.hpp>
+#include <spdlog/spdlog.h>
 
 using namespace cinatra;
 using namespace xassets::biz;
@@ -208,12 +209,12 @@ void handleStripAbnormal(request& req, response& res) {
         res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
         return;     
       }
-    }    
+    }
     if (!req.get_query_value("time_start").empty()) {
-        t_b = req.get_query_value<long>("time_start");
+        t_b = (long)(req.get_query_value<uint64_t>("time_start"));
     }
     if (!req.get_query_value("time_end").empty()) {
-        t_e = req.get_query_value<long>("time_end");
+        t_e = (long)(req.get_query_value<uint64_t>("time_end"));
     }
 
     if (t_e < t_b) {

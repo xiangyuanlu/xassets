@@ -21,7 +21,8 @@ target_link_libraries(
          pthread
          uuid
          -lstdc++fs
-         -latomic)
+         -latomic
+         spdlog)
 target_sources(${TARGET_NAME} PRIVATE 
 "src/WebAPI.cpp"
 "src/Debug/Debug.cpp"

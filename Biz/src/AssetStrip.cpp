@@ -224,7 +224,7 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         (nValue != prevValue[15])) {
       if (prevTime[15] == 0) {
         prevTime[15] = timeInvalid + rand() % ValuePushMax;
-      } else {
+    } else {
         prevTime[15] = timeInvalid;
       }
       prevValue[15] = nValue;
@@ -1700,7 +1700,7 @@ int AssetStrip::DO() {
               self_status += "告警";
               timeAbnormalLatest = std::time(nullptr);
             }
-            self_status += index == 0 ? ", 通信异常" : "";
+            self_status += index == 0 ? ", 资产条通信异常" : "";
             self_status += index == 1 ? ", U位不匹配" : "";
             self_status += index == 2 ? ", 温度异常" : "";
             self_status += index == 3 ? ", EIC异常" : "";
@@ -2156,7 +2156,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
               if (self_status.size() == 0) {
                 self_status += "告警";
               }
-              self_status += index == 0 ? ",通信异常" : "";
+              self_status += index == 0 ? ",资产条通信异常" : "";
               self_status += index == 1 ? ",U位不匹配" : "";
               self_status += index == 2 ? ",温度异常" : "";
               self_status += index == 3 ? ",EIC异常" : "";
@@ -2356,7 +2356,7 @@ void AssetStrip::QuerySelfStatus() {
         if (self_status.size() == 0) {
           self_status += "告警";
         }
-        self_status += index == 0 ? "，通信异常" : "";
+        self_status += index == 0 ? "，资产条通信异常" : "";
         self_status += index == 1 ? "，U位不匹配" : "";
         self_status += index == 2 ? "，温度异常" : "";
         self_status += index == 3 ? "，EIC异常" : "";

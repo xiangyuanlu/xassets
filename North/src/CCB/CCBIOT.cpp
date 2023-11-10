@@ -116,7 +116,7 @@ void CCBIOT::SDKLoop() {
         SPDLOG_ERROR("ccbiot init login_flag:{}  login_success:{}  isBind:{}",
                      _login_flag, _login_success, isBinded);
         while (!_login_flag) {
-          SPDLOG_TRACE("ccbiot init _login_flag is false");
+          SPDLOG_DEBUG("ccbiot init _login_flag is false");
           std::this_thread::sleep_for(1000ms);
         }
 
@@ -178,7 +178,7 @@ void CCBIOT::SendLoop() {
     // if (_login_success) {
     SendMeasureMessage(tmp);
     // }
-    SPDLOG_TRACE("ccbiot send to iot len:{}  msg:{}", strlen(tmp), tmp);
+    SPDLOG_DEBUG("ccbiot send to iot len:{}  msg:{}", strlen(tmp), tmp);
   }
 }
 

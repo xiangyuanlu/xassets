@@ -517,7 +517,7 @@ void AssetsManager::GetAbnornalDevs(const string &esn_p,const string &name_p, Ab
   for(auto & dev:ab_devs){
     string dev_str = dev->dev == AbnormalDevType::Strip? "资产条": "U位";
     string u_str = dev->uindex == 0? "-" : std::to_string(dev->uindex);
-    content += dev->esn + "," + dev->name+ "," + dev_str+ "," + u_str+ "," + TAG_ABNORMAL_MSG[dev->ab_type] + "," + dev->err_code+ "," + CTime::TimestampToString(dev->tm, 0) +"\n";
+    content +="'" + dev->esn + "," + + "'" + dev->name+ "," + dev_str+ "," + u_str+ "," + TAG_ABNORMAL_MSG[dev->ab_type] + "," + dev->err_code+ "," + CTime::TimestampToString(dev->tm, 0) +"\n";
     if (content.size() > 65536) {  // 64k
       fstream out(file_path, ios::out | ios::binary | ios::app);
       if (out.is_open()) {

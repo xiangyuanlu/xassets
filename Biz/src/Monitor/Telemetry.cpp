@@ -51,7 +51,7 @@ string Telemetry::IDV3r5() {return idv3r5;}
 string Telemetry::StdID() {return id;}
 
 string Telemetry::Attribute(std::string idn) {
-  if(!idv3r5.empty()){
+  if(!idn.empty()){
     idv3r5 = pid + "_" + idn;
   }
   if (attrMod == 0) {

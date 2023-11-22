@@ -157,15 +157,15 @@ void KEMQTT::MetricPublish() {
         auto r = rb.add_resources();
         r->set_parent_id(t->PID());
         if(4 == protocol){
-          r->set_resource_id(t->ID()+"_" +idx_id);
+          r->set_resource_id(t->PID()+"_" +idx_id);
           r->set_attributes(t->Attribute(idx_id));
         }else{
           r->set_resource_id(t->ID());
           r->set_attributes(t->Attribute());
         }
         r->set_version(std::time(nullptr));
-        // SPDLOG_INFO("rid:{0}  , pid:{1} , attr:{2}", t->ID(), t->PID(),
-        //             t->Attribute());
+        SPDLOG_TRACE("mqtt rid:{0}  , pid:{1} , attr:{2}", t->ID(), t->PID(),
+                    t->Attribute());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);
@@ -266,8 +266,12 @@ void KEMQTT::MetricPublish() {
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
       if (spdlog::default_logger()->level() <= spdlog::level::trace) {
+        if(1 == protocol)
         SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
                      m->ID(), m->ValueTxt(), m->State(), m->Time());
+                     else
+        SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
+                     m->ID(), m->ValueTxt(), m->State(), m->Time());    
       }
       num++;
       if (num > 1000) {

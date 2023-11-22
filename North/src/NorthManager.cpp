@@ -10,7 +10,7 @@ namespace north {
 NorthManager::NorthManager() {
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
-  if (1 == protocol) {
+  if (1 == protocol || 4 == protocol) {
     auto num = cfg.GetMqttNum();
     for (int i = 0; i < num; i++) {
       auto cfgMqtt = cfg.GetMqtt(i);

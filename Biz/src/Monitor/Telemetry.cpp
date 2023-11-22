@@ -48,6 +48,7 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
 string Telemetry::ID() { return tid; }
 string Telemetry::PID() { return pid; }
 string Telemetry::IDV3r5() {return idv3r5;}
+string Telemetry::StdID() {return id;}
 
 string Telemetry::Attribute(std::string idn) {
   if(!idv3r5.empty()){
@@ -123,6 +124,7 @@ int Telemetry::Invalidate() {
   if (m != nullptr) {
 //    m->id = tid;
     m->id = tid + ";" + name;   //jianhang iot need metric name
+    m->IndexId = idv3r5;
     MetricManager::GetInstance().AddMetric(m);
   }
   return 0;

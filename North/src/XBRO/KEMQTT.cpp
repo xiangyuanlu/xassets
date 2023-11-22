@@ -7,9 +7,13 @@
 #include <XAssets/Util/Network.h>
 #include <XAssets/Util/UtilString.h>
 #include <spdlog/spdlog.h>
+#include <XAssets/Config/ConfigMetricId.h>
+#include <XAssets/Config/ConfigNorth.h>
 
 #include <cinatra/nlohmann_json.hpp>
 using json = nlohmann::json;
+using namespace xassets::config;
+
 namespace xassets {
 
 namespace north {
@@ -138,16 +142,27 @@ void KEMQTT::Monitor() {
 }
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
+  auto& cfgCcbModel = ConfigMetricId::GetInstance();
+  //1 mqtt, 4 v3r5
+  auto protocol = ConfigNorth::GetInstance().GetLastSetPro();
+  auto name = cfgCcbModel.GetModel("");
+
   auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
       int num = 0;
       for (auto t : teles) {
+        auto idx_id = cfgCcbModel.GetModel(t->StdID());
         auto r = rb.add_resources();
-        r->set_resource_id(t->ID());
         r->set_parent_id(t->PID());
-        r->set_attributes(t->Attribute());
+        if(4 == protocol){
+          r->set_resource_id(t->ID()+"_" +idx_id);
+          r->set_attributes(t->Attribute(idx_id));
+        }else{
+          r->set_resource_id(t->ID());
+          r->set_attributes(t->Attribute());
+        }
         r->set_version(std::time(nullptr));
         // SPDLOG_INFO("rid:{0}  , pid:{1} , attr:{2}", t->ID(), t->PID(),
         //             t->Attribute());
@@ -242,7 +257,11 @@ void KEMQTT::MetricPublish() {
     int num = 0;
     for (auto m : metrics) {
       auto vp = vb.add_valpkgs();
-      vp->set_resource_id(m->ID());
+      if(4 == protocol){
+        vp->set_resource_id(m->GetIndexId());
+      }else{
+        vp->set_resource_id(m->ID());
+      }
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());

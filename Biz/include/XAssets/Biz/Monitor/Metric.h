@@ -17,6 +17,7 @@ class Metric {
   int state =
       1;  //测点（0-通讯中断，1-正常，2-过高报警，3-不正常值，4-过低报警，5-错误数据，6-确认事件，7-未知，8-cep故障，30-停止采集）
   uint time;
+  string IndexId;
 
  public:
   Metric(string val);
@@ -28,6 +29,7 @@ class Metric {
   // ccb iot need name, offset
   std::tuple<string, string> Description();
   std::string GetFullId();
+  std::string GetIndexId();
 
   string ValueTxt();
   int State();

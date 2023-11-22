@@ -19,6 +19,10 @@ string Metric::ID() {
   return std::string::npos == offset ? id : id.substr(0, offset);
 }
 
+std::string Metric::GetIndexId(){
+  return IndexId;
+}
+
 std::tuple<string, string> Metric::Description() {
   size_t offset = id.find_first_of(";");
   if (std::string::npos == offset || id.length() == offset) {

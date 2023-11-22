@@ -15,6 +15,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/ConfigZigbee.cpp"
 "src/ConfigZigbeeNode.cpp"
 "src/ConfigCcbIot.cpp"
+"src/ConfigMetricId.cpp"
 )
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 target_compile_definitions(${TARGET_NAME} PRIVATE SPDLOG_ACTIVE_LEVEL=0)

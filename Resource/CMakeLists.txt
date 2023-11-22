@@ -23,6 +23,7 @@ cmrc_add_resource_library(
   "rainbowC_yaml/zigbee.yaml"
   "rainbowC_yaml/zigbeenode.yaml"
   "rainbowC_yaml/ccb_iot.yaml"
+  "rainbowC_yaml/metricid.yaml"
   )
   cmrc_add_resource_library(
     resource_misc

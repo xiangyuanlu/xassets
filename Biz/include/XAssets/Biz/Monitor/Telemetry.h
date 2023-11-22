@@ -22,13 +22,14 @@ class Telemetry {
   int Invalidate();
   string ID();
   string PID();
-  string Attribute();
+  string Attribute(std::string idv3r5 = "");
   int IsDel();
 
   int Write(std::string args);
   void SetName(string tName);
   void SetDel();
   void SetBordType(const std::string type);
+  string IDV3r5();
 
  private:
   std::string tid;
@@ -42,6 +43,7 @@ class Telemetry {
   std::function<std::shared_ptr<Metric>()> getter;
   std::function<int(std::string)> setter;
   int isDel;
+  std::string idv3r5;
 };
 
 }  // namespace biz

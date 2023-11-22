@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "XAssets/Biz/Monitor/MetricManager.h"
+#include <unordered_map>
 using json = nlohmann::json;
 namespace xassets {
 namespace biz {
@@ -46,7 +47,12 @@ Telemetry::Telemetry(std::string pid, std::string tid, std::string id,
 
 string Telemetry::ID() { return tid; }
 string Telemetry::PID() { return pid; }
-string Telemetry::Attribute() {
+string Telemetry::IDV3r5() {return idv3r5;}
+
+string Telemetry::Attribute(std::string idn) {
+  if(!idv3r5.empty()){
+    idv3r5 = pid + "_" + idn;
+  }
   if (attrMod == 0) {
     json js;
     js["name"] = name;
@@ -66,6 +72,10 @@ string Telemetry::Attribute() {
     js["event_rules"] = json::array();
     js["id"] = id;
     js["map_ids"] = id;
+    if(!idv3r5.empty()){
+      js["id"] = idn;
+      js["map_ids"] = idn;
+    }
     js["precision"] = "";
     if (vType == "float") {
       js["precision"] = "2";
@@ -90,6 +100,10 @@ string Telemetry::Attribute() {
     js["event_rules"] = json::array();
     js["id"] = id;
     js["map_ids"] = id;
+    if(!idv3r5.empty()){
+      js["id"] = idn;
+      js["map_ids"] = idn;
+    }
     js["precision"] = "";
     if (vType == "float") {
       js["precision"] = "2";
@@ -123,7 +137,7 @@ int Telemetry::Write(std::string args) {
 void Telemetry::SetName(string tName) { name = tName; }
 
 void Telemetry::SetDel() { isDel = 1; }
-int Telemetry::IsDel() { return isDel; }
+int Telemetry:: IsDel() { return isDel; }
 
 void Telemetry::SetBordType(const std::string type) { brdType_ = type; }
 }  // namespace biz

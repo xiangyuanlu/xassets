@@ -77,6 +77,8 @@ class ETag {
               uint16_t status);
   void UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
                      uint16_t state);
+  void UpdateSn(std::string snTxt);
+
   string ID();
 
   bool IsDummy();
@@ -116,6 +118,7 @@ class ETag {
   bool version48 = true;  // version is 4.8 ?
   bool dummy = false;
   time_t timeAbnormalLatest = 0;
+  string sn ="";
 
  private:
 //  void AddTelemetry();

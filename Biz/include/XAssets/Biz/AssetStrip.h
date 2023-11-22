@@ -91,6 +91,9 @@ class AssetStrip : public Transaction {
 
   bool GetStatusComm();
 
+  string ReadTagUSn(int u_pos);
+  int SetTagUSn(int u_pos, const string& sn);
+
  protected:
   int DO() override;
   int DO(std::shared_ptr<Response> resp) override;

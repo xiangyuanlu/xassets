@@ -207,6 +207,39 @@ ETag::ETag(string esn, string pid, int idx)
         Invalidate(0);
         return rc;
       });
+  AddTelemetry(
+      "4", "标签U高(" + std::to_string(index + 1) + ")", "int", "",
+      [&]() -> shared_ptr<Metric> {
+        if (std::abs(timeInvalid - prevTime[10]) > ValuePushMax || paramChg[10]) {
+          paramChg[10] = 0;
+          if (prevTime[10] == 0) {
+            prevTime[10] = timeInvalid + rand() % ValuePushMax;
+          } else {
+            prevTime[10] = timeInvalid;
+          }
+          return make_shared<Metric>(sn);
+        }
+
+        return nullptr;
+      },
+      [&](string args) -> int {
+        auto &am = xassets::biz::AssetsManager::GetInstance();
+        auto strip = am.GetStrip(stripESN);
+        if (strip == nullptr) {
+          return 1;
+        }
+        if (!hasEic) {
+          return 2;
+        }
+        int rc = strip->SetTagUSn(index, args);
+        if (rc != 0) {
+          return rc;
+        }
+        sn = args;
+        paramChg[10] = 1;
+        Invalidate(0);
+        return rc;
+      });
 }
 
 //void ETag::AddTelemetry() {
@@ -443,6 +476,13 @@ void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   paramChg[8] = 1;
   Invalidate(0);
 }
+
+void ETag::UpdateSn(std::string snTxt) {
+  if (dummy) return;
+  this->sn = snTxt;
+  paramChg[10] = 1;
+}
+
 string ETag::ID() { return tID; }
 bool ETag::IsDummy() { return dummy; }
 void ETag::SetVersion(string version) {

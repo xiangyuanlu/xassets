@@ -1129,6 +1129,82 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
   return 0;
 }
 
+//01 43 09 03 02 16 80 00 01 00 01 31 2ffb
+//01 43 08 03 02 16 80 00 01 00 01 2ffb
+// interface u_pos from 0, actual begin from 1
+int AssetStrip::SetTagUSn(int u_pos, const string& info) {
+  if (stripChannelType == 2) {
+    return -11;
+  }
+  auto txtBuf = info.c_str();
+  int dataLen =  info.length();
+  if (dataLen > 30){
+      SPDLOG_ERROR("set tag_sn Fail esn:{0} u_pos:{1} sn:{2}", esn, u_pos, info);
+    return -12;
+  }
+  char args[39] = {0};
+  args[0] = 8+dataLen;
+  args[1] = 3;
+  args[2] = u_pos+1;
+  args[3] = 0x16;
+  args[4] = 0x80;
+  args[5] = dataLen >> 8;
+  args[6] = dataLen & 0xff;
+  args[7] = dataLen >> 8;
+  args[8] = dataLen & 0xff;
+  memcpy(args + 9, txtBuf, dataLen);
+
+  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(args), 39);
+  if (req == nullptr) {
+    return -1;
+  }
+
+  auto resp = req->Wait(2000);
+  if (resp == nullptr) {
+    return -2;
+  }
+
+  if (resp->OK() == false) {
+    SPDLOG_ERROR("set tag_sn Fail rsp not ok esn:{0} u_pos:{1} sn:{2} rsp:{4}", esn, u_pos, info,resp->OK());
+    return -3;
+  }
+
+  string argsstr(args, 9);
+  auto reqhead = argsstr.substr(1, 8);
+  auto rspbody = resp->GetString();
+  if(reqhead == rspbody){
+    SPDLOG_TRACE("set tag_sn Fail rsp not ok esn:{0} u_pos:{1} sn:{2} rsp:{4}", esn, u_pos, info,resp->OK());
+    return 0;
+  }
+  return -4;
+}
+
+string AssetStrip::ReadTagUSn(int u_pos) {
+  if (stripChannelType == 2) {
+    return "";
+  }
+  char buf[5] = {0};
+  string info = "";
+  buf[0] = 0x04;
+  buf[1] = 0x02;
+  buf[2] = u_pos+1;
+  buf[3] = 0x16;
+  buf[4] = 0x80;
+
+  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
+  if (req == nullptr) {
+    return "";
+  }
+
+  auto rsp = req->Wait(2000);
+  if ((rsp == nullptr )||( false == rsp->OK()) || (rsp->GetDataLen() <=8)) {
+    SPDLOG_ERROR("get tag_sn Fail rsp not ok esn:{0} u_pos:{1} ", esn, u_pos+1);
+    return "";
+  }
+
+  return rsp->GetString(8);
+}
+
 int AssetStrip::SetTagULen(int u_pos, int len) {
   if (stripChannelType == 2) {
     return -10;
@@ -1156,7 +1232,7 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
   }
 
   if (resp->OK() == false) {
-    SPDLOG_INFO("SetTagULen Fail:{0}", resp->Dump());
+    SPDLOG_ERROR("SetTagULen Fail:{0}", resp->Dump());
     return -3;
   }
 
@@ -1720,6 +1796,14 @@ int AssetStrip::DO() {
       // SPDLOG_DEBUG("strip status:{0}", channel->ID());
       int leftNum = UNum;
       int index = 0;
+
+      //query sn
+      for (int i = 0; i < UNum; i++){
+        if(nullptr != etags[i]){
+          etags[i]->UpdateSn(ReadTagUSn(i));
+        }
+      }
+
       while (leftNum > 0) {
         int qNum = BulkNum;
         if (qNum > leftNum) {
@@ -1863,6 +1947,9 @@ int AssetStrip::DO() {
               if (resp->GetBit(index) || ledSetFlag) {  // etag changed
                 auto tag = etags[index];
                 if (tag != nullptr) {
+                  //query sn first
+                  tag->UpdateSn(ReadTagUSn(index));
+
                   if (version.find("4.8") == 0) {
                     auto resp1 = pc->Query(addr, 4, 0x2000 + index * 5, 5);
                     if (resp1 != nullptr) {

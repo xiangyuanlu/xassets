@@ -26,14 +26,13 @@ string ConfigMetricId::GetModel(const string& key) {
     return kvs[key];
   } else {
     for (const auto& pair : kvs) {
-      SPDLOG_TRACE("metricid part match key:{}  first:{}  second:{}", key,
-                   pair.first, pair.second);
       if (string::npos != key.find(pair.first)) {
         kvs[key] = pair.second;
         return pair.second;
       }
     }
   }
+  SPDLOG_ERROR("metricid part match failed key:{}  ", key);
   return key;
 }
 

@@ -2,13 +2,13 @@
 #include <XAssets/Biz/AssetsManager.h>
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <XAssets/Biz/XDUDManager.h>
+#include <XAssets/Config/ConfigMetricId.h>
+#include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/North/XBRO/KEMQTT.h>
 #include <XAssets/Util/HwAgent.h>
 #include <XAssets/Util/Network.h>
 #include <XAssets/Util/UtilString.h>
 #include <spdlog/spdlog.h>
-#include <XAssets/Config/ConfigMetricId.h>
-#include <XAssets/Config/ConfigNorth.h>
 
 #include <cinatra/nlohmann_json.hpp>
 using json = nlohmann::json;
@@ -143,9 +143,8 @@ void KEMQTT::Monitor() {
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
   auto& cfgCcbModel = ConfigMetricId::GetInstance();
-  //1 mqtt, 4 v3r5
+  // 1 mqtt, 4 v3r5
   auto protocol = ConfigNorth::GetInstance().GetLastSetPro();
-  auto name = cfgCcbModel.GetModel("");
 
   auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles) {
     if (teles.empty() == false) {
@@ -153,19 +152,19 @@ void KEMQTT::MetricPublish() {
 
       int num = 0;
       for (auto t : teles) {
-        auto idx_id = cfgCcbModel.GetModel(t->StdID());
         auto r = rb.add_resources();
         r->set_parent_id(t->PID());
-        if(4 == protocol){
-          r->set_resource_id(t->PID()+"_" +idx_id);
+        if (4 == protocol) {
+          auto idx_id = cfgCcbModel.GetModel(t->StdID());
+          r->set_resource_id(t->PID() + "_" + idx_id);
           r->set_attributes(t->Attribute(idx_id));
-        }else{
+        } else {
           r->set_resource_id(t->ID());
           r->set_attributes(t->Attribute());
         }
         r->set_version(std::time(nullptr));
-        SPDLOG_TRACE("mqtt teleplate rid:{0}  , pid:{1} , v3r5id:{2} attr:{3}", t->ID(), t->PID(),t->IDV3r5(),
-                    t->Attribute());
+        SPDLOG_TRACE("mqtt teleplate rid:{0}  , pid:{1} , v3r5id:{2} attr:{3}",
+                     t->ID(), t->PID(), t->IDV3r5(), t->Attribute());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);
@@ -257,21 +256,21 @@ void KEMQTT::MetricPublish() {
     int num = 0;
     for (auto m : metrics) {
       auto vp = vb.add_valpkgs();
-      if(4 == protocol){
+      if (4 == protocol) {
         vp->set_resource_id(m->GetIndexId());
-      }else{
+      } else {
         vp->set_resource_id(m->ID());
       }
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
       if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-        if(1 == protocol)
-        SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
-                     m->ID(), m->ValueTxt(), m->State(), m->Time());
+        if (1 == protocol)
+          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
+                       m->ID(), m->ValueTxt(), m->State(), m->Time());
         else
-        SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
-                     m->GetIndexId() , m->ValueTxt(), m->State(), m->Time());
+          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
+                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time());
       }
       num++;
       if (num > 1000) {

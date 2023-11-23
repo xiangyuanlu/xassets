@@ -61,6 +61,7 @@ cmrc_add_resource_library(
   "yaml/zigbeenode.yaml"
   "yaml/gpio_a3000.yaml"
   "yaml/ccb_iot.yaml"
+  "yaml/metricid.yaml"
   )
 
   cmrc_add_resource_library(

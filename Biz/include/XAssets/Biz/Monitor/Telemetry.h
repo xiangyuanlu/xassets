@@ -44,7 +44,7 @@ class Telemetry {
   std::function<std::shared_ptr<Metric>()> getter;
   std::function<int(std::string)> setter;
   int isDel;
-  std::string idv3r5;
+  std::string idv3r5 = "";
 };
 
 }  // namespace biz

@@ -73,7 +73,7 @@ string Telemetry::Attribute(std::string idn) {
     js["event_rules"] = json::array();
     js["id"] = id;
     js["map_ids"] = id;
-    if(!idv3r5.empty()){
+    if(!idn.empty()){
       js["id"] = idn;
       js["map_ids"] = idn;
     }
@@ -101,7 +101,7 @@ string Telemetry::Attribute(std::string idn) {
     js["event_rules"] = json::array();
     js["id"] = id;
     js["map_ids"] = id;
-    if(!idv3r5.empty()){
+    if(!idn.empty()){
       js["id"] = idn;
       js["map_ids"] = idn;
     }

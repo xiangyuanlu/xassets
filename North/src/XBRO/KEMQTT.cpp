@@ -156,6 +156,9 @@ void KEMQTT::MetricPublish() {
         r->set_parent_id(t->PID());
         if (4 == protocol) {
           auto idx_id = cfgCcbModel.GetModel(t->StdID());
+          if(t->PID() == "0_001"){
+            idx_id = cfgCcbModel.GetModel(t->ID());
+          }
           r->set_resource_id(t->PID() + "_" + idx_id);
           r->set_attributes(t->Attribute(idx_id));
         } else {
@@ -163,8 +166,8 @@ void KEMQTT::MetricPublish() {
           r->set_attributes(t->Attribute());
         }
         r->set_version(std::time(nullptr));
-        SPDLOG_TRACE("mqtt teleplate rid:{0}  , pid:{1} , v3r5id:{2} attr:{3}",
-                     t->ID(), t->PID(), t->IDV3r5(), t->Attribute());
+        SPDLOG_TRACE("mqtt teleme rid:{0}  , pid:{1} , v3r5id:{2} ",
+                     t->ID(), t->PID(), t->IDV3r5());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);

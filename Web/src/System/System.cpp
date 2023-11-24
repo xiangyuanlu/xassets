@@ -361,6 +361,7 @@ void handleNorth(request &req, response &res) {
     data["protocol"] = protocol;
     switch (protocol) {
       case 1:  // Mqtt
+      case 4:
       {
         int port = 0;
         auto mqtt = north.GetMqtt(0);
@@ -406,6 +407,7 @@ void handleNorth(request &req, response &res) {
     }
     switch (protocol) {
       case 1:  // Mqtt
+      case 4:
       {
         string ip, sys_name;
         int port = 0;
@@ -422,7 +424,7 @@ void handleNorth(request &req, response &res) {
         }
         auto mqtt = north.GetMqtt(0);
         string key = std::get<0>(mqtt) + ":" + std::get<1>(mqtt);
-        north.SetMqtt(ip, port, sys_name);
+        north.SetMqtt(ip, port, sys_name, protocol);
         auto &northMang = xassets::north::NorthManager::GetInstance();
         northMang.UpdateNorth(key, 0);
         break;

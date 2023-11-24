@@ -155,9 +155,11 @@ void KEMQTT::MetricPublish() {
         auto r = rb.add_resources();
         r->set_parent_id(t->PID());
         if (4 == protocol) {
-          auto idx_id = cfgCcbModel.GetModel(t->StdID());
+          string idx_id = "";
           if(t->PID() == "0_001"){
             idx_id = cfgCcbModel.GetModel(t->ID());
+          }else{
+            idx_id = cfgCcbModel.GetModel(t->StdID());
           }
           r->set_resource_id(t->PID() + "_" + idx_id);
           r->set_attributes(t->Attribute(idx_id));

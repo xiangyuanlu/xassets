@@ -86,8 +86,8 @@ std::tuple<string, string, string, string> ConfigNorth::GetSDK() {
   return {"", "", "", ""};
 }
 
-bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name) {
-  nodeYml["LastSetPro"] = 1;
+bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name, int protocol) {
+  nodeYml["LastSetPro"] = protocol;
   auto pNode = nodeYml["Mqtt"][0];
   if (pNode) {
     pNode["ip"] = ip;

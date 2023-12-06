@@ -56,7 +56,7 @@ NorthManager& NorthManager::GetInstance() {
 void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
   auto& cfg = ConfigNorth::GetInstance();
 
-  if (1 == protocol) {
+  if (1 == protocol || 4 == protocol) {
     auto kemqtt = mpKEMqtt.find(key);
     if (kemqtt != mpKEMqtt.end()) {
       kemqtt->second = nullptr;

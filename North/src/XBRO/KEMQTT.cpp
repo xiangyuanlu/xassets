@@ -161,7 +161,11 @@ void KEMQTT::MetricPublish() {
           }else{
             idx_id = cfgCcbModel.GetModel(t->StdID());
           }
-          r->set_resource_id(t->PID() + "_" + idx_id);
+          if(t->PID() == "project_root"){
+            r->set_resource_id(t->ID());
+          }else{
+            r->set_resource_id(t->PID() + "_" + idx_id);
+          }
           r->set_attributes(t->Attribute(idx_id));
         } else {
           r->set_resource_id(t->ID());

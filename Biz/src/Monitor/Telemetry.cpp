@@ -54,6 +54,9 @@ string Telemetry::Attribute(std::string idn) {
   if(!idn.empty()){
     idv3r5 = pid + "_" + idn;
   }
+  if(pid == "project_root"){
+    idv3r5 = tid;
+  }
   if (attrMod == 0) {
     json js;
     js["name"] = name;

@@ -172,8 +172,8 @@ void KEMQTT::MetricPublish() {
           r->set_attributes(t->Attribute());
         }
         r->set_version(std::time(nullptr));
-        SPDLOG_TRACE("mqtt teleme rid:{0}  , pid:{1} , v3r5id:{2} ",
-                     t->ID(), t->PID(), t->IDV3r5());
+        SPDLOG_TRACE("mqtt teleme rid:{0}, pid:{1}, v3r5id:{2}, name:{3} ",
+                     t->ID(), t->PID(), t->IDV3r5(),t->Name());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);

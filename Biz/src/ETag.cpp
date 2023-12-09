@@ -208,7 +208,7 @@ ETag::ETag(string esn, string pid, int idx)
         return rc;
       });
   AddTelemetry(
-      "4", "标签U高(" + std::to_string(index + 1) + ")", "int", "",
+      "4", "标签序列号(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
         if (std::abs(timeInvalid - prevTime[10]) > ValuePushMax || paramChg[10]) {
           paramChg[10] = 0;

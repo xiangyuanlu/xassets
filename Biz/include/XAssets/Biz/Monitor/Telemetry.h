@@ -31,6 +31,7 @@ class Telemetry {
   void SetBordType(const std::string type);
   string IDV3r5();
   string StdID();
+  string Name();
 
  private:
   std::string tid;

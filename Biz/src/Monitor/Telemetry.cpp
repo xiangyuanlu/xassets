@@ -49,6 +49,7 @@ string Telemetry::ID() { return tid; }
 string Telemetry::PID() { return pid; }
 string Telemetry::IDV3r5() {return idv3r5;}
 string Telemetry::StdID() {return id;}
+string Telemetry::Name() {return name;}
 
 string Telemetry::Attribute(std::string idn) {
   if(!idn.empty()){

@@ -12,6 +12,7 @@ ConfigMetricId::ConfigMetricId() {
   nodeYml = YAML::LoadFile(fullPath);
   for (auto it = nodeYml.begin(); it != nodeYml.end(); it++) {
     kvs[it->first.as<std::string>()] = it->second.as<std::string>();
+    vks[it->first.as<std::string>()] = it->second.as<std::string>();
   }
 }  // namespace config
 ConfigMetricId::~ConfigMetricId() {}
@@ -33,6 +34,13 @@ string ConfigMetricId::GetModel(const string& key) {
     }
   }
   SPDLOG_ERROR("metricid part match failed key:{}  ", key);
+  return key;
+}
+
+string ConfigMetricId::GetReverse(const string& key) {
+  if (vks.find(key) != vks.end()) {
+    return vks[key];
+  }
   return key;
 }
 

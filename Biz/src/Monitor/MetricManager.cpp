@@ -69,7 +69,7 @@ int MetricManager::SetMetric(const std::string& tid, const std::string& args) {
   if (mpTelemetry.count(tid) > 0) {
     return mpTelemetry[tid]->Write(args);
   }
-  return 1;
+  return -99;
 }
 }  // namespace biz
 

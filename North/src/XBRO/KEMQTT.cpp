@@ -376,6 +376,18 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     auto& mm = xassets::biz::MetricManager::GetInstance();
 
     auto rc = mm.SetMetric(rid, sv);
+    //this case for v3r5
+    if(-99 == rc){
+      auto& cfgCcbModel = ConfigMetricId::GetInstance();
+      auto div = rid.find_last_of('_');
+      if(string::npos != div){
+        auto pid = rid.substr(0,div);
+        auto v3r5id = rid.substr(div+1);
+        auto stdid = cfgCcbModel.GetReverse(v3r5id);
+        auto tid = pid + "_" + stdid;
+        rc = mm.SetMetric(tid, sv);
+      }
+    }
     char payload[] = {rc};
     if (rc == 0) {
       publish(NULL, (topSetMetricResp + msgID + "/OK").c_str(), 1, payload, 0);

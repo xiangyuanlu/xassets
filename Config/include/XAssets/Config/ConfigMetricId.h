@@ -11,6 +11,7 @@ class ConfigMetricId : public Config {
   static ConfigMetricId& GetInstance();
 
   string GetModel(const string& key);
+  string GetReverse(const string& key);
 
  private:
   ConfigMetricId();
@@ -18,6 +19,7 @@ class ConfigMetricId : public Config {
   ConfigMetricId(const ConfigMetricId&) = delete;
   ConfigMetricId& operator=(const ConfigMetricId&) = delete;
   std::unordered_map<string, string> kvs;
+  std::unordered_map<string, string> vks;
 };
 
 }  // namespace config

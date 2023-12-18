@@ -386,6 +386,7 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
         auto stdid = cfgCcbModel.GetReverse(v3r5id);
         auto tid = pid + "_" + stdid;
         rc = mm.SetMetric(tid, sv);
+        SPDLOG_INFO("v3r5 pid:{0} v3rid:{1} stdid:{2} tid:{3} rc:{4}",pid,v3r5id,stdid,tid ,rc);
       }
     }
     char payload[] = {rc};

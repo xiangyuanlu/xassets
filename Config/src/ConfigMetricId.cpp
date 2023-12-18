@@ -12,7 +12,7 @@ ConfigMetricId::ConfigMetricId() {
   nodeYml = YAML::LoadFile(fullPath);
   for (auto it = nodeYml.begin(); it != nodeYml.end(); it++) {
     kvs[it->first.as<std::string>()] = it->second.as<std::string>();
-    vks[it->first.as<std::string>()] = it->second.as<std::string>();
+    vks[it->second.as<std::string>()] = it->first.as<std::string>();
   }
 }  // namespace config
 ConfigMetricId::~ConfigMetricId() {}

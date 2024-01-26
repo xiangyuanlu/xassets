@@ -396,7 +396,6 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
       publish(NULL, (topSetMetricResp + msgID + "/FAIL").c_str(), 1, payload,
               0);
     }
-    SPDLOG_INFO("onmessage rc:{0} ", rc);
   } else if (strncmp(msg->topic, topicGetTele.c_str(), topicGetTele.size()) ==
              0) {
     string topGetResource = msg->topic;

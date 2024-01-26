@@ -1169,11 +1169,10 @@ int AssetStrip::SetTagUSn(int u_pos, const string& info) {
     return -3;
   }
 
-  string argsstr(args, 9);
-  auto reqhead = argsstr.substr(1, 8);
-  auto rspbody = resp->GetString();
-  if(reqhead == rspbody){
-    SPDLOG_TRACE("set tag_sn Fail rsp not ok esn:{0} u_pos:{1} sn:{2} rsp:{4}", esn, u_pos, info,resp->OK());
+  string reqhead(args+1, 8);
+  char rsp_body[8] = {0};
+  if(8 == resp->GetBytes(3,rsp_body,8) && 0 == memcmp(args+1, rsp_body,8)) {
+    SPDLOG_DEBUG("set tag_sn rsp ok esn:{0} u_pos:{1} sn:{2} ", esn, u_pos, info);
     return 0;
   }
   return -4;

@@ -98,6 +98,7 @@ string Response::GetCString() {
 }
 
 int Response::GetBytes(int offset, char* buffer, int length) {
+  if(length > frame[2]) return 0;
   for (int i = 0; i < length; i++) {
     buffer[i] = frame[offset + i];
   }

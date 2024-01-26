@@ -1154,7 +1154,7 @@ int AssetStrip::SetTagUSn(int u_pos, const string& info) {
   args[8] = dataLen & 0xff;
   memcpy(args + 9, txtBuf, dataLen);
 
-  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(args), 39);
+  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(args), dataLen+9);
   if (req == nullptr) {
     return -1;
   }

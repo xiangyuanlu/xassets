@@ -1,0 +1,64 @@
+variables:
+  GIT_STRATEGY: none
+
+stages:
+  - build
+  - analysis
+  
+build-job:
+  stage: build
+  tags:
+    - xasset-build-check
+  script:
+    - echo "build code....."
+    - echo "current branch is ${CI_COMMIT_REF_NAME}"
+    - cd /root
+    - if [ -d "/root/xassets" ];then
+    -    cd /root/xassets
+    - else
+    -    git clone git@gitlab.yanfa.xbrother.com:cpp/xassets.git
+    -    cd /root/xassets
+    - fi
+    - git checkout .
+    - git checkout master
+    - git pull origin
+    - git checkout $CI_COMMIT_REF_NAME
+    - git pull origin $CI_COMMIT_REF_NAME
+    - if [ -d "/root/xassets" ];then
+    -    rm -rf build
+    -    mkdir build
+    - else
+    -    mkdir build
+    - fi
+    - cd build
+    - cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
+    - make -j8
+
+analysis-job:
+  stage: analysis
+  tags:
+    - xasset-build-check
+  script:
+    - echo "analysis code....."
+    - cd /root
+    - if [ -d "/root/xassets" ];then
+    -    cd /root/xassets
+    - else
+    -    git clone git@gitlab.yanfa.xbrother.com:cpp/xassets.git
+    -    cd /root/xassets
+    - fi
+    - git checkout .
+    - git pull origin
+    - git checkout $CI_COMMIT_REF_NAME
+    - git pull origin $CI_COMMIT_REF_NAME
+    - if [ -d "/root/xassets" ];then
+    -    rm -rf build
+    -    mkdir build
+    - else
+    -    mkdir build
+    - fi
+    - cd build
+    - cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=../toolchain-xbm.cmake ../
+    - build-wrapper-linux-x86-64 --out-dir bw-outputs make -j8
+    - cd ..
+    - sonar-scanner

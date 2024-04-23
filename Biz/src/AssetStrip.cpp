@@ -383,7 +383,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
         } catch (const exception& e) {
           rc = 3;
         }
-        state = QueryCabInfo;
+        // state = QueryCabInfo;
+        state = QueryULed;
         return rc;
       });
 

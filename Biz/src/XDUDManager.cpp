@@ -6,6 +6,7 @@
 #include <XAssets/Util/Exec.h>
 #include <XAssets/Util/Network.h>
 #include <XAssets/Util/Time.h>
+#include <XAssets/Util/HwAgent.h>
 
 #include <thread>
 
@@ -110,6 +111,33 @@ XDUDManager::XDUDManager() : syncThread(-1) {
     }
     return nullptr;
   });
+
+  AddTelemetry("1_6_0", "序列号", "string", "", [&]() -> shared_ptr<Metric> {
+    std::string nValue = "888888";
+    string sn;
+    auto& hw = xassets::util::HwAgent::GetInstance();
+    #ifdef RAINBOW_C
+      hw.GetRainbowCSN(sn);
+      // sn = "99999999";   云机柜镜像部署要求使用统一的sn
+    #else
+      hw.GetSN(sn);
+    #endif
+
+    if (std::abs(timeInvalid - prevTime[13]) > ValuePushMax ||
+        (nValue != prevTxtValue[13])) {
+      if (prevTime[13] == 0) {
+        prevTime[13] = timeInvalid + rand() % ValuePushMax;
+      } else {
+        prevTime[13] = timeInvalid;
+      }
+
+      prevTxtValue[13] = nValue;
+
+      return make_shared<Metric>(sn);
+    }
+    return nullptr;
+  });
+
 #ifndef RAINBOW_C
   AddTelemetry("1_5_0", "产品类型", "int", "", [&]() -> shared_ptr<Metric> {
     int nValue = 1;
@@ -265,6 +293,7 @@ XDUDManager::XDUDManager() : syncThread(-1) {
   SetTimeSync("", false, false);
 #endif
 }
+
 
 XDUDManager::~XDUDManager() {}
 XDUDManager& XDUDManager::GetInstance() {

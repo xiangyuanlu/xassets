@@ -319,7 +319,7 @@ void XDUDManager::AddTelemetry(string parentId) {
         }
         return nullptr;
       });
-  telem->SetBordType("2.3.1.1.1.18.1");
+  telem->SetBordType("2.3.1.1.1.17.1");
   mpTelemetry[cid] = telem;
 
   MetricManager::GetInstance().AddTelemetry(telem);

@@ -88,6 +88,7 @@ class ETag {
   AbnormalType GetAbnormalType();
   int GetIndex(){return index;}
   time_t GetAbnormalTime(){return timeAbnormalLatest;}
+  void Dispose();
 
  private:
   static const string UStatus[];

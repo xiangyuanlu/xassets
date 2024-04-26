@@ -523,5 +523,12 @@ AbnormalType ETag::GetAbnormalType(){
   return AbnormalType::MaxType;
 }
 
+
+void ETag::Dispose() {
+  for (auto tele : mpTelemetry) {
+    MetricManager::GetInstance().DelTelemetry(tele.second);
+  }
+}
+
 }  // namespace biz
 }  // namespace xassets

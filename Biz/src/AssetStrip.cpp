@@ -459,6 +459,12 @@ void AssetStrip::Dispose() {
 
   SPDLOG_DEBUG("strip delete: id:[{0}:{1}] esn:[{2}]", channel->ID(), addr,
                esn);
+  //delete etag template
+  for (int i = 0; i < UNum; i++) {
+    if ( nullptr != etags[i]){
+      etags[i]->Dispose();
+    }
+  }
 }
 
 json AssetStrip::ToJson() {

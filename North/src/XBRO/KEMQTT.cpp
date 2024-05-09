@@ -273,13 +273,37 @@ void KEMQTT::MetricPublish() {
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
+      string vtype = m->valueType();
+      if("float" == vtype){
+        double v = 0.0;
+        try {
+          v =std::stod(m->ValueTxt());
+        }
+        catch (...) {
+          SPDLOG_ERROR("metric trans value to float failed id：{0} value:{1} state:{2} time:{3} type:{4}",
+                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
+        }
+          vp->set_val(v);
+      }else if("int" == vtype){
+        int v = 0;
+        try {
+          v =std::stoi(m->ValueTxt());
+        }
+        catch (...) {
+          SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} state:{2} time:{3} type:{4}",
+                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
+        }
+          vp->set_val((double)v);
+      }else{
+          vp->set_str(m->ValueTxt());
+      }
       if (spdlog::default_logger()->level() <= spdlog::level::trace) {
         if (1 == protocol)
-          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
-                       m->ID(), m->ValueTxt(), m->State(), m->Time());
+          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
+                       m->ID(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
         else
-          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3}",
-                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time());
+          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
+                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
       }
       num++;
       if (num > 1000) {

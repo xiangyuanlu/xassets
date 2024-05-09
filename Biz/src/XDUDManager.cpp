@@ -123,12 +123,12 @@ XDUDManager::XDUDManager() : syncThread(-1) {
       hw.GetSN(sn);
     #endif
 
-    if (std::abs(timeInvalid - prevTime[13]) > ValuePushMax ||
+    if (std::abs(timeInvalid - prevTime[14]) > ValuePushMax ||
         (nValue != prevTxtValue[13])) {
-      if (prevTime[13] == 0) {
-        prevTime[13] = timeInvalid + rand() % ValuePushMax;
+      if (prevTime[14] == 0) {
+        prevTime[14] = timeInvalid + rand() % ValuePushMax;
       } else {
-        prevTime[13] = timeInvalid;
+        prevTime[14] = timeInvalid;
       }
 
       prevTxtValue[13] = nValue;

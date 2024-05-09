@@ -129,6 +129,7 @@ int Telemetry::Invalidate() {
 //    m->id = tid;
     m->id = tid + ";" + name;   //jianhang iot need metric name
     m->IndexId = idv3r5;
+    m->valType = vType;
     MetricManager::GetInstance().AddMetric(m);
   }
   return 0;

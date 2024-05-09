@@ -37,5 +37,7 @@ std::string Metric::GetFullId() { return id; }
 string Metric::ValueTxt() { return valueTxt; }
 int Metric::State() { return state; }
 uint Metric::Time() { return time; }
+string Metric::valueType() { return valType; }
+
 }  // namespace biz
 }  // namespace xassets

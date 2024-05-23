@@ -374,7 +374,7 @@ void PairChannel::workLoop() {
     if (running==false) {
       return;
     }
-    std::this_thread::sleep_for(10ms);
+    std::this_thread::sleep_for(20ms);
   }
 }
 

@@ -1,4 +1,5 @@
 #include <XAssets/Biz/Monitor/MetricManager.h>
+#include <mutex>
 
 namespace xassets {
 
@@ -6,12 +7,17 @@ namespace biz {
 
 MetricManager::MetricManager() {}
 MetricManager::~MetricManager() {}
-MetricManager& MetricManager::GetInstance() {
+MetricManager &MetricManager::GetInstance() {
   static MetricManager mm;
   return mm;
 }
 
 int MetricManager::AddMetric(shared_ptr<Metric> m) {
+  {
+    std::unique_lock<std::mutex> lock(mtxMetricsAll);
+    metricsAll[m->ID()] = m;
+  }
+
   for (int i = 0; i < 16; i++) {
     if (auto q = mqArray[i].lock()) {
       q->AddMetric(m);
@@ -21,9 +27,9 @@ int MetricManager::AddMetric(shared_ptr<Metric> m) {
 }
 
 int MetricManager::AddTelemetry(shared_ptr<Telemetry> t) {
-//  if (mpTelemetry.count(t->ID()) <= 0) {
-//    mpTelemetry[t->ID()] = t;
-//  }
+  //  if (mpTelemetry.count(t->ID()) <= 0) {
+  //    mpTelemetry[t->ID()] = t;
+  //  }
   mpTelemetry[t->ID()] = t;
   for (int i = 0; i < 16; i++) {
     if (auto q = mqArray[i].lock()) {
@@ -53,6 +59,15 @@ std::vector<shared_ptr<Telemetry>> MetricManager::GetAllTelemetry() {
   }
   return vec;
 }
+
+std::vector<std::shared_ptr<Metric>> MetricManager::GetAllMetric() {
+  std::vector<shared_ptr<Metric>> vec;
+
+  for (auto itm : metricsAll) {
+    vec.push_back(itm.second);
+  }
+  return vec;
+}
 shared_ptr<MetricQueue> MetricManager::AddMetricQueue() {
   std::unique_lock<std::mutex> lk(mtxMq);
   for (int i = 0; i < 16; i++) {
@@ -65,12 +80,12 @@ shared_ptr<MetricQueue> MetricManager::AddMetricQueue() {
   return nullptr;
 }
 
-int MetricManager::SetMetric(const std::string& tid, const std::string& args) {
+int MetricManager::SetMetric(const std::string &tid, const std::string &args) {
   if (mpTelemetry.count(tid) > 0) {
     return mpTelemetry[tid]->Write(args);
   }
   return -99;
 }
-}  // namespace biz
+} // namespace biz
 
-}  // namespace xassets
+} // namespace xassets

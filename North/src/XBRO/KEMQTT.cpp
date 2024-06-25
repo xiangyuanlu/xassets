@@ -34,7 +34,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
     }
   }
 
-  for (auto&& ip : hts) {
+  for (auto &&ip : hts) {
     if (!ip.empty()) {
       hosts.push_back(ip);
     }
@@ -72,7 +72,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
 #endif
 
   password = ra.SerializeAsString();
-  mosqpp::lib_init();  // Mandatory initialization for mosquitto library
+  mosqpp::lib_init(); // Mandatory initialization for mosquitto library
 
   // client_id
   username_pw_set("register", password.c_str());
@@ -89,8 +89,8 @@ KEMQTT::~KEMQTT() {
   if (tHandle != 0) {
     pthread_cancel(tHandle);
   }
-  loop_stop(true);        // Kill the thread
-  mosqpp::lib_cleanup();  // Mosquitto library cleanup
+  loop_stop(true);       // Kill the thread
+  mosqpp::lib_cleanup(); // Mosquitto library cleanup
 
 #ifdef MQTT_BREAKCACHE
   string filePath =
@@ -111,7 +111,7 @@ void KEMQTT::Monitor() {
       errNum++;
       reConnectNum++;
     }
-    if (errNum > 2 * 30) {  // 30 seconds
+    if (errNum > 2 * 30) { // 30 seconds
 
       if (hostIndex >= (hosts.size() - 1)) {
         hostIndex = 0;
@@ -122,7 +122,8 @@ void KEMQTT::Monitor() {
       SPDLOG_ERROR("mqtt reinitialise");
 
       int fdSock = socket();
-      if (fdSock >= 0) close(fdSock);
+      if (fdSock >= 0)
+        close(fdSock);
       disconnect();
       reinitialise(SN.c_str(), true);
       username_pw_set("register", password.c_str());
@@ -132,7 +133,7 @@ void KEMQTT::Monitor() {
       connect_async(hosts[hostIndex].c_str(), port, 10);
       errNum = 0;
 
-      if (reConnectNum > 7200) {  //一小时重连不上，重启进程
+      if (reConnectNum > 7200) { // 一小时重连不上，重启进程
         SPDLOG_ERROR("mqtt disconnect too long,reboot myself!");
         std::this_thread::sleep_for(10s);
         //        exit(0);
@@ -142,11 +143,11 @@ void KEMQTT::Monitor() {
 }
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
-  auto& cfgCcbModel = ConfigMetricId::GetInstance();
+  auto &cfgCcbModel = ConfigMetricId::GetInstance();
   // 1 mqtt, 4 v3r5
   auto protocol = ConfigNorth::GetInstance().GetLastSetPro();
 
-  auto sendTeles = [&](std::vector<shared_ptr<Telemetry>>& teles) {
+  auto sendTeles = [&](std::vector<shared_ptr<Telemetry>> &teles) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;
 
@@ -156,14 +157,14 @@ void KEMQTT::MetricPublish() {
         r->set_parent_id(t->PID());
         if (4 == protocol) {
           string idx_id = "";
-          if(t->PID() == "0_001"){
+          if (t->PID() == "0_001") {
             idx_id = cfgCcbModel.GetModel(t->ID());
-          }else{
+          } else {
             idx_id = cfgCcbModel.GetModel(t->StdID());
           }
-          if(t->PID() == "project_root"){
+          if (t->PID() == "project_root") {
             r->set_resource_id(t->ID());
-          }else{
+          } else {
             r->set_resource_id(t->PID() + "_" + idx_id);
           }
           r->set_attributes(t->Attribute(idx_id));
@@ -173,7 +174,7 @@ void KEMQTT::MetricPublish() {
         }
         r->set_version(std::time(nullptr));
         SPDLOG_TRACE("mqtt teleme rid:{0}, pid:{1}, v3r5id:{2}, name:{3} ",
-                     t->ID(), t->PID(), t->IDV3r5(),t->Name());
+                     t->ID(), t->PID(), t->IDV3r5(), t->Name());
         if (t->IsDel() == 1) {
           teleCount--;
           r->set_deleted(1);
@@ -241,8 +242,8 @@ void KEMQTT::MetricPublish() {
         publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
         isFirstSendAllTele = false;
         xassets::biz::AssetsManager::GetInstance().Invalidate(
-            1);                                                  // repush value
-        xassets::biz::XDUDManager::GetInstance().Invalidate(1);  // repush value
+            1);                                                 // repush value
+        xassets::biz::XDUDManager::GetInstance().Invalidate(1); // repush value
         SPDLOG_DEBUG("send all tele, tele num:{0}", teleCount);
 #ifdef MQTT_BREAKCACHE
         string filePath = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" +
@@ -250,6 +251,8 @@ void KEMQTT::MetricPublish() {
         unlink(filePath.c_str());
       }
 #endif
+
+      MetricManager::GetInstance().PushAllMetric();
     }
     auto teles = mq->GetTelemetry();
     sendTeles(teles);
@@ -258,7 +261,8 @@ void KEMQTT::MetricPublish() {
     if (regOK == false) {
       continue;
     }
-    if (metrics.empty()) continue;
+    if (metrics.empty())
+      continue;
 
     xassets::ValpkgBundle vb;
 
@@ -274,36 +278,41 @@ void KEMQTT::MetricPublish() {
       vp->set_status(m->State());
       vp->set_value(m->ValueTxt());
       string vtype = m->valueType();
-      if("float" == vtype){
+      if ("float" == vtype) {
         double v = 0.0;
         try {
-          v =std::stod(m->ValueTxt());
+          v = std::stod(m->ValueTxt());
+        } catch (...) {
+          SPDLOG_ERROR("metric trans value to float failed id：{0} value:{1} "
+                       "state:{2} time:{3} type:{4}",
+                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
+                       m->valueType());
         }
-        catch (...) {
-          SPDLOG_ERROR("metric trans value to float failed id：{0} value:{1} state:{2} time:{3} type:{4}",
-                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
-        }
-          vp->set_val(v);
-      }else if("int" == vtype){
+        vp->set_val(v);
+      } else if ("int" == vtype) {
         int v = 0;
         try {
-          v =std::stoi(m->ValueTxt());
+          v = std::stoi(m->ValueTxt());
+        } catch (...) {
+          SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} "
+                       "state:{2} time:{3} type:{4}",
+                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
+                       m->valueType());
         }
-        catch (...) {
-          SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} state:{2} time:{3} type:{4}",
-                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
-        }
-          vp->set_val((double)v);
-      }else{
-          vp->set_str(m->ValueTxt());
+        vp->set_val((double)v);
+      } else {
+        vp->set_str(m->ValueTxt());
       }
       if (spdlog::default_logger()->level() <= spdlog::level::trace) {
         if (1 == protocol)
-          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
-                       m->ID(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
+          SPDLOG_TRACE(
+              "mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
+              m->ID(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
         else
-          SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
-                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
+          SPDLOG_TRACE(
+              "mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
+              m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
+              m->valueType());
       }
       num++;
       if (num > 1000) {
@@ -359,7 +368,7 @@ void KEMQTT::on_connect(int rc) {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", hosts[hostIndex],
                  port, rc);
     connectStatus = false;
-    if (rc == 4) {  // usr password wrong
+    if (rc == 4) { // usr password wrong
       regOK = false;
       username_pw_set("register", password.c_str());
     }
@@ -375,8 +384,9 @@ void KEMQTT::on_publish(int mid) {
   //           << std::endl;
 }
 
-void KEMQTT::on_subscribe(int, int /*qos_count*/, const int* /*granted_qos*/) {}
-void KEMQTT::on_message(const struct mosquitto_message* msg) {
+void KEMQTT::on_subscribe(int, int /*qos_count*/, const int * /*granted_qos*/) {
+}
+void KEMQTT::on_message(const struct mosquitto_message *msg) {
   SPDLOG_INFO("onmessage mid:{0} topic:{1}", msg->mid, msg->topic);
 
   if (strncmp(msg->topic, topicReg.c_str(), topicReg.size()) == 0) {
@@ -397,20 +407,21 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     auto msgID = string(msg->topic + topicSetMetric.size());
     SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
 
-    auto& mm = xassets::biz::MetricManager::GetInstance();
+    auto &mm = xassets::biz::MetricManager::GetInstance();
 
     auto rc = mm.SetMetric(rid, sv);
-    //this case for v3r5
-    if(-99 == rc){
-      auto& cfgCcbModel = ConfigMetricId::GetInstance();
+    // this case for v3r5
+    if (-99 == rc) {
+      auto &cfgCcbModel = ConfigMetricId::GetInstance();
       auto div = rid.find_last_of('_');
-      if(string::npos != div){
-        auto pid = rid.substr(0,div);
-        auto v3r5id = rid.substr(div+1);
+      if (string::npos != div) {
+        auto pid = rid.substr(0, div);
+        auto v3r5id = rid.substr(div + 1);
         auto stdid = cfgCcbModel.GetReverse(v3r5id);
         auto tid = pid + "_" + stdid;
         rc = mm.SetMetric(tid, sv);
-        SPDLOG_INFO("v3r5 pid:{0} v3rid:{1} stdid:{2} tid:{3} rc:{4}",pid,v3r5id,stdid,tid ,rc);
+        SPDLOG_INFO("v3r5 pid:{0} v3rid:{1} stdid:{2} tid:{3} rc:{4}", pid,
+                    v3r5id, stdid, tid, rc);
       }
     }
     char payload[] = {rc};
@@ -438,7 +449,7 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
     topRsp = topRsp.replace(topRsp.find("request"), req.size(), "response");
     string req_rst = "/OK";
 
-    char* sp = static_cast<char*>(msg->payload);
+    char *sp = static_cast<char *>(msg->payload);
     string req_payload(sp, msg->payloadlen);
     string rsp_info = "";
     json js;
@@ -472,22 +483,22 @@ void KEMQTT::on_message(const struct mosquitto_message* msg) {
           req_rst = "/FAIL";
         }
       }
-    } catch (const exception& e) {
+    } catch (const exception &e) {
       SPDLOG_ERROR("onmessage topic:{0} payload json parse error:{1}",
                    topicExecCommand, e.what());
     }
 
     topRsp += req_rst;
     auto rsp_msg = js.dump();
-    auto p_char = (char*)(rsp_msg.c_str());
+    auto p_char = (char *)(rsp_msg.c_str());
     publish(NULL, (topRsp).c_str(), rsp_msg.length(),
-            static_cast<void*>(p_char), 1);
+            static_cast<void *>(p_char), 1);
     SPDLOG_TRACE("onmessage send topic:{0}  len:{1}  msg:{2}", topRsp,
                  rsp_msg.length(), rsp_msg);
   }
-}  // namespace north
+} // namespace north
 
-void KEMQTT::WriteResourceToFile(char* buf, int len) {
+void KEMQTT::WriteResourceToFile(char *buf, int len) {
   if (access("/xbrother/data/mqttCache/", F_OK) != 0) {
     system("mkdir -p /xbrother/data/mqttCache/");
   }
@@ -510,7 +521,7 @@ void KEMQTT::WriteResourceToFile(char* buf, int len) {
   }
 
   size_t needWrite = len + sizeof(int);
-  char* tempBuff = new char[needWrite + 1];
+  char *tempBuff = new char[needWrite + 1];
   memset(tempBuff, 0, needWrite + 1);
   memcpy(tempBuff, &len, sizeof(int));
   memcpy(tempBuff + sizeof(int), buf, len);
@@ -556,7 +567,7 @@ void KEMQTT::ReadResourceSendNorth() {
     return;
   }
 
-  char* pFileBase = new char[fileSize];
+  char *pFileBase = new char[fileSize];
   ssize_t ret = read(tmpHandle, pFileBase, fileSize);
   if (ret == fileSize) {
     int file_offset = 0;
@@ -578,5 +589,5 @@ void KEMQTT::ReadResourceSendNorth() {
   SPDLOG_INFO("File read data success, size{0}", fileSize);
 }
 
-}  // namespace north
-}  // namespace xassets
+} // namespace north
+} // namespace xassets

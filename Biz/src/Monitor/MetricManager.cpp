@@ -12,6 +12,24 @@ MetricManager &MetricManager::GetInstance() {
   return mm;
 }
 
+void MetricManager::PushAllMetric() {
+  std::vector<shared_ptr<Metric>> vec;
+  {
+    std::unique_lock<std::mutex> lock(mtxMetricsAll);
+    for (auto itm : metricsAll) {
+      vec.push_back(itm.second);
+    }
+  }
+  for (int i = 0; i < 16; i++) {
+    if (auto q = mqArray[i].lock()) {
+      q->ClearMetric();
+      for (auto &m : vec) {
+        q->AddMetric(m);
+      }
+    }
+  }
+}
+
 int MetricManager::AddMetric(shared_ptr<Metric> m) {
   {
     std::unique_lock<std::mutex> lock(mtxMetricsAll);

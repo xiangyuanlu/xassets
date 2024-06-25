@@ -15,7 +15,7 @@ namespace xassets {
 namespace biz {
 
 class MetricQueue {
- private:
+private:
   mutex mtxMetrics;
   condition_variable cvMetrics;
   list<shared_ptr<Metric>> lstMetrics;
@@ -25,12 +25,14 @@ class MetricQueue {
   condition_variable cvTelemetry;
   list<shared_ptr<Telemetry>> lstTelemetry;
 
- public:
+public:
   int AddMetric(shared_ptr<Metric> m);
   int AddTelemetry(shared_ptr<Telemetry> m);
   int DelTelemetry(shared_ptr<Telemetry> m);
   vector<shared_ptr<Metric>> GetMetrics();
   vector<shared_ptr<Telemetry>> GetTelemetry();
+
+  void ClearMetric();
 };
-}  // namespace biz
-}  // namespace xassets
+} // namespace biz
+} // namespace xassets

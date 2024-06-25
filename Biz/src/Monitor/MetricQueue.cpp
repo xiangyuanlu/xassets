@@ -6,6 +6,10 @@
 namespace xassets {
 namespace biz {
 
+void MetricQueue::ClearMetric() {
+  std::unique_lock<mutex> lk(mtxMetrics);
+  lstMetrics.clear();
+}
 int MetricQueue::AddMetric(shared_ptr<Metric> m) {
   std::unique_lock<mutex> lk(mtxMetrics);
   if (lstMetrics.size() > 102400) {
@@ -14,7 +18,7 @@ int MetricQueue::AddMetric(shared_ptr<Metric> m) {
   }
   lstMetrics.push_back(m);
 
-//  cvMetrics.notify_all();
+  //  cvMetrics.notify_all();
   return 0;
 }
 
@@ -26,24 +30,25 @@ int MetricQueue::AddTelemetry(shared_ptr<Telemetry> t) {
   }
   lstTelemetry.push_back(t);
 
-//  cvTelemetry.notify_all();
+  //  cvTelemetry.notify_all();
   return 0;
 }
 
 int MetricQueue::DelTelemetry(shared_ptr<Telemetry> t) {
-    std::unique_lock<mutex> lk(mtxTelemetry);
-    if (lstTelemetry.size() > 102400) {
-        lstTelemetry.pop_front();
-    }
-    t->SetDel();
-    lstTelemetry.push_back(t);
+  std::unique_lock<mutex> lk(mtxTelemetry);
+  if (lstTelemetry.size() > 102400) {
+    lstTelemetry.pop_front();
+  }
+  t->SetDel();
+  lstTelemetry.push_back(t);
 
-    return 0;
+  return 0;
 }
 
 vector<shared_ptr<Metric>> MetricQueue::GetMetrics() {
   std::unique_lock<mutex> lk(mtxMetrics);
-//  cvMetrics.wait_for(lk, 500ms, [this] { return lstMetrics.empty() == false; });
+  //  cvMetrics.wait_for(lk, 500ms, [this] { return lstMetrics.empty() == false;
+  //  });
 
   std::vector<shared_ptr<Metric>> metrics;
 
@@ -57,8 +62,8 @@ vector<shared_ptr<Metric>> MetricQueue::GetMetrics() {
 
 vector<shared_ptr<Telemetry>> MetricQueue::GetTelemetry() {
   std::unique_lock<mutex> lk(mtxTelemetry);
-//  cvTelemetry.wait_for(lk, 200ms,
-//                       [this] { return lstTelemetry.empty() == false; });
+  //  cvTelemetry.wait_for(lk, 200ms,
+  //                       [this] { return lstTelemetry.empty() == false; });
 
   std::vector<shared_ptr<Telemetry>> tele;
 
@@ -70,5 +75,5 @@ vector<shared_ptr<Telemetry>> MetricQueue::GetTelemetry() {
   return tele;
 }
 
-}  // namespace biz
-}  // namespace xassets
+} // namespace biz
+} // namespace xassets

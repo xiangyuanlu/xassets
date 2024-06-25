@@ -42,6 +42,7 @@ public:
 
   std::vector<shared_ptr<Telemetry>> GetAllTelemetry();
   std::vector<std::shared_ptr<Metric>> GetAllMetric();
+  void PushAllMetric();
   shared_ptr<MetricQueue> AddMetricQueue();
 
   int SetMetric(const std::string &tid, const std::string &args);

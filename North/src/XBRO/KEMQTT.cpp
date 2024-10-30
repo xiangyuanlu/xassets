@@ -293,12 +293,12 @@ void KEMQTT::MetricPublish() {
         int v = 0;
         try {
           v = std::stoi(m->ValueTxt());
-          string full_id = m->GetIndexId();
-          string suff_id  = full_id.substr(full_id.find_last_of("_") + 1);
-          if(4 == protocol && "12" == suff_id ){
-            SPDLOG_TRACE( "strip_comm_status： full_id:{0} suff_id:{1} val:{2}", full_id, suff_id, m->ValueTxt());
-            v = v+1;
-          }
+          string full_id = m->GetFullId();
+            if(4 == protocol && (std::string::npos !=  full_id.find("_2_10_0"))){
+            // if(4 == protocol){
+              SPDLOG_TRACE( "comm_spot trans idx_id:{0}  val:{1} full:{2}", m->GetIndexId(), m->ValueTxt(), full_id);
+              v = v+1;
+            }
         } catch (...) {
           SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} "
                        "state:{2} time:{3} type:{4}",

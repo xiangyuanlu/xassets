@@ -28,9 +28,10 @@ cp -rf www ${DIST}
 cp -rf autorun.sh ${DIST}
 cp -rf S10install.sh ${DIST}
 cp -rf ./Resource/misc/S68xassets ${DIST}
-cp -rf CCB-SDK/relylib ${DIST}
-cp -rf CCB-SDK/installrely.sh ${DIST}
+# cp -rf CCB-SDK/relylib ${DIST}
+# cp -rf CCB-SDK/installrely.sh ${DIST}
 
 cd ${DIST}
-tar -czvf ${PACKAGE} www xassets relylib installrely.sh
+# tar -czvf ${PACKAGE} www xassets relylib installrely.sh
+tar -czvf ${PACKAGE} www xassets
 md5sum ${PACKAGE} >${MD5}

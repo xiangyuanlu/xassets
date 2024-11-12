@@ -1,6 +1,6 @@
 
 #include <XAssets/Config/ConfigNorth.h>
-#include <XAssets/North/CCB/CCBIOT.h>
+// #include <XAssets/North/CCB/CCBIOT.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/HwAgent.h>
 using namespace xassets::config;
@@ -42,9 +42,9 @@ NorthManager::NorthManager() {
       }
     }
   } else if (3 == protocol) {
-    auto& ccbIOT = CCBIOT::GetInstance();
-    auto cfgSdk = cfg.GetSDK();
-    ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
+    // auto& ccbIOT = CCBIOT::GetInstance();
+    // auto cfgSdk = cfg.GetSDK();
+    // ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
 }
 
@@ -93,10 +93,10 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
       mpKEMqtt[newKey] = kemqtt;
     }
   } else if (3 == protocol) {
-    auto& ccbIOT = CCBIOT::GetInstance();
-    ccbIOT.Stop();
-    auto cfgSdk = cfg.GetSDK();
-    ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
+    // auto& ccbIOT = CCBIOT::GetInstance();
+    // ccbIOT.Stop();
+    // auto cfgSdk = cfg.GetSDK();
+    // ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
 }
 }  // namespace north

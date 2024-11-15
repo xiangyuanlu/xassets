@@ -283,10 +283,10 @@ void KEMQTT::MetricPublish() {
         try {
           v = std::stod(m->ValueTxt());
         } catch (...) {
-          SPDLOG_ERROR("metric trans value to float failed id：{0} value:{1} "
-                       "state:{2} time:{3} type:{4}",
-                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
-                       m->valueType());
+          // SPDLOG_ERROR("metric trans value to float failed id：{0} value:{1} "
+          //              "state:{2} time:{3} type:{4}",
+          //              m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
+          //              m->valueType());
         }
         vp->set_val(v);
       } else if ("int" == vtype) {
@@ -300,10 +300,10 @@ void KEMQTT::MetricPublish() {
               v = v+1;
             }
         } catch (...) {
-          SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} "
-                       "state:{2} time:{3} type:{4}",
-                       m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
-                       m->valueType());
+          // SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} "
+          //              "state:{2} time:{3} type:{4}",
+          //              m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
+          //              m->valueType());
         }
         vp->set_val((double)v);
       } else {

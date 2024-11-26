@@ -7,6 +7,7 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <fstream>
+#include <XAssets/North/NorthManager.h>
 
 using namespace nlohmann;
 using namespace xassets::util;
@@ -57,6 +58,7 @@ void setNetwork(request &req, response &res) {
       return;
     }
     if (Network::SetNetwork(sInterfaceId, address, netmask, gateway, status)) {
+      xassets::north::NorthManager::GetInstance().RefreshNorth();
       rJs["error_code"] = "00";
       rJs["error_msg"] = "Okay";
       res.set_status_and_content(status_type::ok, rJs.dump(),

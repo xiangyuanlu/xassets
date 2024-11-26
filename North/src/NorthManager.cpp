@@ -99,6 +99,37 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
     // ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
 }
+
+void NorthManager::RefreshNorth() {
+  auto refreshFun =[=](){
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    ConfigNorth& north = ConfigNorth::GetInstance();
+    int p_no = north.GetLastSetPro();
+    switch (p_no) {
+      case 1:  // Mqtt
+      case 4: {
+        int count = north.GetMqttNum();
+        for (int i = 0; i < count; i++) {
+          auto mqtt = north.GetMqtt(i);
+          std::string ip = std::get<0>(mqtt);
+          std::string port = std::get<1>(mqtt);
+          std::string name = std::get<2>(mqtt);
+          std::string id = std::get<3>(mqtt);
+          string key = ip + ":" + port;
+          UpdateNorth(key, i, p_no);
+        }
+
+        break;
+      }
+      case 2:  // Http
+      case 3:  // SDK
+      default:
+        break;
+    }
+  };
+  std::thread tThread(refreshFun);
+  tThread.detach();
+}
 }  // namespace north
 
 }  // namespace xassets

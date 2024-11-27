@@ -96,24 +96,24 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(1); });
   AddTelemetry("1_3_0", "内置温度(下)", "float", "°C",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(2); });
-  AddTelemetry("1_4_0", "外置温度(上)", "float", "°C",
-               [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(3); });
-  AddTelemetry("1_5_0", "外置温度(中)", "float", "°C",
-               [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(4); });
-  AddTelemetry("1_6_0", "外置温度(下)", "float", "°C",
-               [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(5); });
+  // AddTelemetry("1_4_0", "外置温度(上)", "float", "°C",
+  //              [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(3); });
+  // AddTelemetry("1_5_0", "外置温度(中)", "float", "°C",
+  //              [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(4); });
+  // AddTelemetry("1_6_0", "外置温度(下)", "float", "°C",
+  //              [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(5); });
   AddTelemetry("1_7_0", "内置湿度(上)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(6); });
   AddTelemetry("1_8_0", "内置湿度(中)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(7); });
   AddTelemetry("1_9_0", "内置湿度(下)", "float", "%RH",
                [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(8); });
-  AddTelemetry("1_10_0", "外置湿度(上)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(9); });
-  AddTelemetry("1_11_0", "外置湿度(中)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(10); });
-  AddTelemetry("1_12_0", "外置湿度(下)", "float", "%RH",
-               [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(11); });
+  // AddTelemetry("1_10_0", "外置湿度(上)", "float", "%RH",
+  //              [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(9); });
+  // AddTelemetry("1_11_0", "外置湿度(中)", "float", "%RH",
+  //              [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(10); });
+  // AddTelemetry("1_12_0", "外置湿度(下)", "float", "%RH",
+  //              [&]() -> shared_ptr<Metric> { return this->GetEnvMetric(11); });
 
   AddTelemetry("1_13_0", "U位长度", "int", "U", [&]() -> shared_ptr<Metric> {
     int nValue = 0;

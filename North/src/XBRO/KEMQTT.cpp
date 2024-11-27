@@ -408,11 +408,12 @@ void KEMQTT::on_message(const struct mosquitto_message *msg) {
     auto rid = vp.resource_id();
     auto sv = vp.value();
     auto msgID = string(msg->topic + topicSetMetric.size());
-    SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2}", rid, sv, msgID);
 
     auto &mm = xassets::biz::MetricManager::GetInstance();
 
     auto rc = mm.SetMetric(rid, sv);
+    SPDLOG_INFO("onmessage rid:{0} value:{1} msgid:{2} rc:{3}", rid, sv, msgID, rc);
+
     // this case for v3r5
     if (-99 == rc) {
       auto &cfgCcbModel = ConfigMetricId::GetInstance();

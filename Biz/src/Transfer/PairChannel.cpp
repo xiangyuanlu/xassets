@@ -410,8 +410,8 @@ shared_ptr<Request> PairChannel::QuerySync(int addr, int cmd, int reg, int num){
 
 shared_ptr<Request> PairChannel::SetSync(int addr, int cmd, char* args, int len){
   auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
-  absl::MutexLock lk(&mutex_low);
-  prio_low.push(std::weak_ptr<Request>(req));
+  absl::MutexLock lk(&mutex_hig);
+  prio_hig.push(std::weak_ptr<Request>(req));
   return req;
 }
 
@@ -447,8 +447,8 @@ shared_ptr<Response> PairChannel::Set(int addr, int cmd, char *args, int len) {
 shared_ptr<Request> PairChannel::SetAsync(int addr, int cmd, int reg, int num,
                                           const char *buffer, int len) {
   auto req = make_shared<Request>(addr, cmd, reg, num, buffer, len);
-  absl::MutexLock lk(&mutex_low);
-  prio_low.push(std::weak_ptr<Request>(req));
+  absl::MutexLock lk(&mutex_hig);
+  prio_hig.push(std::weak_ptr<Request>(req));
   return req;
 }
 

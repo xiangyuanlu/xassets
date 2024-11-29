@@ -298,6 +298,7 @@ void KEMQTT::MetricPublish() {
             // if(4 == protocol){
               SPDLOG_TRACE( "comm_spot trans idx_id:{0}  val:{1} full:{2}", m->GetIndexId(), m->ValueTxt(), full_id);
               v = v+1;
+              vp->set_value(std::to_string(v));
             }
         } catch (...) {
           // SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} "

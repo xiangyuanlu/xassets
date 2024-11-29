@@ -276,7 +276,7 @@ void KEMQTT::MetricPublish() {
       }
       vp->set_timestamp(m->Time());
       vp->set_status(m->State());
-      // vp->set_value(m->ValueTxt());
+      vp->set_value(m->ValueTxt());
       string vtype = m->valueType();
       if ("float" == vtype) {
         double v = 0.0;

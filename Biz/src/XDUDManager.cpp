@@ -50,7 +50,8 @@ XDUDManager::XDUDManager() : syncThread(-1) {
 #ifdef RAINBOW_C
     std::string nValue = "RB-C RJ45";
 #else
-    std::string nValue = "XDUD-G3000";
+    // std::string nValue = "XDUD-G3000";
+    std::string nValue = "FAU-A3000-I0404-Dx";
 #endif
 
     if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax ||
@@ -72,7 +73,9 @@ XDUDManager::XDUDManager() : syncThread(-1) {
 #ifdef RAINBOW_C
     std::string nValue = "RB-C RJ45 V1.1";
 #else
-    std::string nValue = "G3000";
+    // std::string nValue = "G3000";
+    std::string nValue = util::Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print "
+        "$2}'");
 #endif
 
     if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax ||
@@ -95,7 +98,9 @@ XDUDManager::XDUDManager() : syncThread(-1) {
 #ifdef RAINBOW_C
     std::string nValue = "Linux-3.14.28";
 #else
-     std::string nValue = "Linux-3.10.108";
+    // std::string nValue = "Linux-3.10.108";
+    std::string nValue = util::Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print "
+        "$2}'");
 #endif
     if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax ||
         (nValue != prevTxtValue[3])) {

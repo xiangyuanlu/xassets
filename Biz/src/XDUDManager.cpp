@@ -17,7 +17,7 @@ namespace xassets {
 
 namespace biz {
 
-XDUDManager::XDUDManager() : syncThread(-1) {
+XDUDManager::XDUDManager() : syncThread(0) {
   timeServer = "";
   autoSync = 0;
   eth0Status =
@@ -458,8 +458,7 @@ void XDUDManager::SetTimeSync(const string& ip, bool autosync, bool nowsync) {
     }
   }
 
-  if (autoSync && timeServer.size() > 0 &&
-      syncThread < 0) {  // start thread sync time
+  if (autoSync && timeServer.size() > 0 && 0 == syncThread) {  // start thread sync time
     std::thread trdSync(&XDUDManager::TimeSync, this);
     syncThread = trdSync.native_handle();
     trdSync.detach();
@@ -485,7 +484,7 @@ void XDUDManager::TimeSync() {
     std::ofstream fo(filePath);
     fo << ntpYml;
   }
-  syncThread = -1;
+  syncThread = 0;
 }
 }  // namespace biz
 }  // namespace xassets

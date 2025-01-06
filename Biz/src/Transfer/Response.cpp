@@ -75,26 +75,44 @@ string Response::GetCString() {
   int cnt = frame[2];
   char prev = 0;
   int num = 0;
-  for (int i = 0; i < cnt / 2; i++) {
-    prev = frame[3 + i * 2];
-    frame[3 + i * 2] = frame[4 + i * 2];
-    frame[4 + i * 2] = prev;
-  }
-  for (int i = 0; i < cnt; i++) {
-    if (3 + i >= length) {
-      break;
-    }
-    if (frame[3 + i] == 0) {
-      break;
-    }
-    if (frame[3 + i] < 33 || frame[3 + i] > 125) {
-      frame[3 + i] = '0';
-    }
-    num++;
-  }
 
-  if (num == 0) return "";
-  return string(frame + 3, num);
+  if(length > 3 && 0x01 == frame[3]) {     //compress_type, 01号压缩方法
+      char *cbuf = new char[length];
+      int count = 0;
+      for (int i = 0; i < cnt; i++) {
+        if(0 == ((frame[i+4] & 0xF0) >> 4)){
+          break;
+        }
+        cbuf[count++] = ((frame[i+4] & 0xF0) >> 4) -1 + '0';// 4 = haad3 + compress_type1
+        if(0 == (frame[i+4] & 0x0F)){
+          break;
+        }
+        cbuf[count++] = (frame[i+4] & 0x0F) -1 + '0';// 4 = haad3 + compress_type1
+      }
+      return string(cbuf, count);
+  }
+  else{
+    for (int i = 0; i < cnt / 2; i++) {
+      prev = frame[3 + i * 2];
+      frame[3 + i * 2] = frame[4 + i * 2];
+      frame[4 + i * 2] = prev;
+    }
+    for (int i = 0; i < cnt; i++) {
+      if (3 + i >= length) {
+        break;
+      }
+      if (frame[3 + i] == 0) {
+        break;
+      }
+      if (frame[3 + i] < 33 || frame[3 + i] > 125) {
+        frame[3 + i] = '0';
+      }
+      num++;
+    }
+
+    if (num == 0) return "";
+    return string(frame + 3, num);
+  }
 }
 
 int Response::GetBytes(int offset, char* buffer, int length) {

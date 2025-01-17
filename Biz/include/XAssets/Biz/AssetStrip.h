@@ -127,6 +127,9 @@ class AssetStrip : public Transaction {
   map<string, shared_ptr<Telemetry>> mpTelemetry;
 
   bool ledSetFlag;
+  atomic<int> pair_channel_idx = 0;
+  void SwitchPairChannel();
+  int BuildReqChanAddr();
 
  private:
   int stripChannelType = 1;  // 1=wire 2=wireless

@@ -830,7 +830,7 @@ int AssetStrip::UpdateAsset(const string& trid) {
     buffer[i] = txtBuf[i + 1 - ((i & 0x01) << 1)];
   }
   auto req =
-      channel->SetAsync(addr, 0x10, 0x250, 10, const_cast<char*>(buffer), 20);
+      channel->SetAsync(BuildReqChanAddr(), 0x10, 0x250, 10, const_cast<char*>(buffer), 20);
   if (req == nullptr) return 1;
 
   auto res = req->Wait(1000);
@@ -867,7 +867,7 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
   }
 
   if (isAsync) {
-    auto req = channel->QueryAsync(addr, 0x06, const_cast<char*>(args), 4);
+    auto req = channel->QueryAsync(BuildReqChanAddr(), 0x06, const_cast<char*>(args), 4);
     if (req == nullptr) {
       return -1;
     }
@@ -914,7 +914,7 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
 }
 
 int AssetStrip::ReadLedTac() {
-  auto req = channel->QueryAsync(addr, 0x03, 0x280, 2);
+  auto req = channel->QueryAsync(BuildReqChanAddr(), 0x03, 0x280, 2);
   if (req == nullptr) {
     return -1;
   }
@@ -947,8 +947,7 @@ int AssetStrip::SetLedTac(const string& info) {
     args[i / 2] = (char)data;
   }
 
-  auto req =
-      channel->SetAsync(this->addr, 0x10, 0x280, 2, const_cast<char*>(args), 4);
+  auto req = channel->SetAsync(BuildReqChanAddr(), 0x10, 0x280, 2, const_cast<char*>(args), 4);
   if (req == nullptr) return -1;
 
   auto resp = req->Wait(1000);
@@ -974,8 +973,7 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
   args[7] = (idV >> 0) & 0xff;
   args[8] = uLen;
   args[9] = status;
-  auto req = channel->SetAsync(this->addr, 0x10, 0x300 + 5 * index, 5,
-                               const_cast<char*>(args), 10);
+  auto req = channel->SetAsync(BuildReqChanAddr(), 0x10, 0x300 + 5 * index, 5, const_cast<char*>(args), 10);
   if (req == nullptr) return -1;
 
   auto resp = req->Wait(3000);
@@ -1008,8 +1006,7 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
         args[10 * i + j] = uInfos[10 * i + j];
       }
     }
-    auto req = channel->SetAsync(this->addr, 0x10, 0x300 + 5 * startIndex,
-                                 5 * bn, const_cast<char*>(args), 10 * bn);
+    auto req = channel->SetAsync(BuildReqChanAddr(), 0x10, 0x300 + 5 * startIndex, 5 * bn, const_cast<char*>(args), 10 * bn);
     if (req == nullptr) return -1;
 
     auto resp = req->Wait(1000);
@@ -1048,7 +1045,7 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
   int i_arr[5] = {0, 240, 480, 720, 960};
   while (index < dataLen) {
     //查询标签状态是否写入完成
-    auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
+    auto reqStatus = channel->QueryAsync(BuildReqChanAddr(), ModbusReadBytes, 0x140, 1);
     if (reqStatus == nullptr) {
       return -1;
     }
@@ -1081,8 +1078,7 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
     buf[7] = sendLen >> 8;
     buf[8] = sendLen & 0xff;
 
-    auto req =
-        channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), sendLen + 9);
+    auto req = channel->QueryAsync(BuildReqChanAddr(), 0x43, const_cast<char*>(buf), sendLen + 9);
     if (req == nullptr) {
       return -3;
     }
@@ -1117,7 +1113,7 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
   for (int i = 0; i < 5; i++) {
     buf[3] = i_arr[i] >> 8;
     buf[4] = i_arr[i] & 0xff;
-    auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
+    auto req = channel->QueryAsync(BuildReqChanAddr(), 0x43, const_cast<char*>(buf), 5);
     if (req == nullptr) {
       return -2;
     }
@@ -1162,7 +1158,7 @@ int AssetStrip::SetTagUSn(int u_pos, const string& info) {
   args[8] = dataLen & 0xff;
   memcpy(args + 9, txtBuf, dataLen);
 
-  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(args), dataLen+9);
+  auto req = channel->QueryAsync(BuildReqChanAddr(), 0x43, const_cast<char*>(args), dataLen+9);
   if (req == nullptr) {
     return -1;
   }
@@ -1198,13 +1194,18 @@ string AssetStrip::ReadTagUSn(int u_pos) {
   buf[3] = 0x16;
   buf[4] = 0x80;
 
-  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
+  auto req = channel->QueryAsync(BuildReqChanAddr(), 0x43, const_cast<char*>(buf), 5);
   if (req == nullptr) {
     return "";
   }
 
   auto rsp = req->Wait(2000);
-  if ((rsp == nullptr )||( false == rsp->OK()) || (rsp->GetDataLen() <=8)) {
+  if (nullptr == rsp){
+    SPDLOG_ERROR("get tag_sn Fail rsp null addr:{0} esn:{1} ",addr, esn);
+    SwitchPairChannel();
+    return "";
+  }
+  if (( false == rsp->OK()) || (rsp->GetDataLen() <=8)) {
     SPDLOG_ERROR("get tag_sn Fail rsp not ok esn:{0} u_pos:{1} ", esn, u_pos+1);
     return "";
   }
@@ -1228,7 +1229,7 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
   args[8] = 1;
   args[9] = len;
 
-  auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(args), 10);
+  auto req = channel->QueryAsync(BuildReqChanAddr(), 0x43, const_cast<char*>(args), 10);
   if (req == nullptr) {
     return -1;
   }
@@ -1248,7 +1249,7 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
   while (true) {
     retry_tms++;
     //查询标签状态是否写入完成
-    auto reqStatus = channel->QueryAsync(addr, ModbusReadBytes, 0x140, 1);
+    auto reqStatus = channel->QueryAsync(BuildReqChanAddr(), ModbusReadBytes, 0x140, 1);
     if (reqStatus == nullptr) {
       return -4;
     }
@@ -1300,6 +1301,25 @@ int AssetStrip::Upgrade(int state) {
 }
 
 int AssetStrip::MasterPort() { return masterPort; }
+
+void AssetStrip::SwitchPairChannel(){
+  if(0 == pair_channel_idx){
+    pair_channel_idx = 1;
+  }else{
+    pair_channel_idx = 0;
+  }
+}
+
+int AssetStrip::BuildReqChanAddr(){
+  if(masterPort >= 8)
+  {
+    // SPDLOG_DEBUG("BuildReqChanAddr zigbee:{0}", addr);
+    return addr;
+  }else{
+    // SPDLOG_DEBUG("BuildReqChanAddr parichannel: channel:{0} addr:{1}",pair_channel_idx, ( (pair_channel_idx << 8) | addr));
+    return (pair_channel_idx << 8) | addr;
+  }
+}
 
 bool AssetStrip::GetStatusComm() {
   if (stripChannelType == 2) {
@@ -1593,7 +1613,7 @@ int AssetStrip::DO() {
       args[2] = 0;
       args[3] = uLen;
       args[4] = uLen * 2;
-      auto ledResp = pc->Set(addr, 0x10, args, 5 + uLen * 2);
+      auto ledResp = pc->Set(BuildReqChanAddr(), 0x10, args, 5 + uLen * 2);
       if (ledResp != nullptr && ledResp->OK()) {
         for (int i = 0; i < uLen; i++) {
           auto tag = etags[i + uStart];
@@ -1628,7 +1648,7 @@ int AssetStrip::DO() {
   switch (state) {
     case QueryESN: {  // query esn
 
-      auto resp = pc->Query(addr, ModbusReadBytes, 0x200, 10);
+      auto resp = pc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x200, 10);
       if (resp != nullptr) {
         timeout = 0;
         esn = resp->GetCString();
@@ -1651,7 +1671,7 @@ int AssetStrip::DO() {
       }
     } break;
     case QueryRID: {
-      auto resp = pc->Query(addr, ModbusReadBytes, 0x250, 10);
+      auto resp = pc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x250, 10);
       if (resp != nullptr) {
         timeout = 0;
         auto trid = resp->GetCString();
@@ -1670,7 +1690,7 @@ int AssetStrip::DO() {
     }
     case QueryInfo: {  // query ,u ,version
 
-      auto resp = pc->Query(addr, ModbusReadBytes, 0x00, 10);
+      auto resp = pc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x00, 10);
       if (resp != nullptr) {
         timeout = 0;
 
@@ -1738,7 +1758,7 @@ int AssetStrip::DO() {
           args[2] = 0;
           args[3] = versionValue;
 
-          resp = pc->Set(addr, 0x06, args, 4);
+          resp = pc->Set(BuildReqChanAddr(), 0x06, args, 4);
           versionSwitch++;
           SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ",
                        channel->ID(), addr, esn, versionWant);
@@ -1771,7 +1791,7 @@ int AssetStrip::DO() {
       }
     } break;
     case QuerySelfCheck: {
-      auto resp = pc->Query(addr, 02, 0x140, 8);
+      auto resp = pc->Query(BuildReqChanAddr(), 02, 0x140, 8);
       if (resp != nullptr) {
         timeout = 0;
         self_status = "";
@@ -1819,7 +1839,7 @@ int AssetStrip::DO() {
 
         if (version.find("4.8") == 0) {
           auto resp =
-              pc->Query(addr, 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
+              pc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
           if (resp != nullptr) {
             timeout = 0;
             for (int i = 0; i < qNum; i++) {
@@ -1835,7 +1855,7 @@ int AssetStrip::DO() {
             timeout++;
           }
         } else {
-          auto resp = pc->Query(addr, 4, 0 + index * 4 * BulkNum, qNum * 4);
+          auto resp = pc->Query(BuildReqChanAddr(), 4, 0 + index * 4 * BulkNum, qNum * 4);
           if (resp != nullptr) {
             timeout = 0;
             for (int i = 0; i < qNum; i++) {
@@ -1863,7 +1883,7 @@ int AssetStrip::DO() {
 
     } break;
     case QueryULed: {
-      auto resp = pc->Query(addr, 3, 0x100, UNum);
+      auto resp = pc->Query(BuildReqChanAddr(), 3, 0x100, UNum);
       if (resp != nullptr) {
         timeout = 0;
         for (int i = 0; i < UNum; i++) {
@@ -1890,7 +1910,7 @@ int AssetStrip::DO() {
           qNum = leftNum;
         }
 
-        auto resp = pc->Query(addr, 3, 0x300 + index * 5 * BulkNum, qNum * 5);
+        auto resp = pc->Query(BuildReqChanAddr(), 3, 0x300 + index * 5 * BulkNum, qNum * 5);
         if (resp != nullptr) {
           timeout = 0;
           for (int i = 0; i < qNum; i++) {
@@ -1913,7 +1933,7 @@ int AssetStrip::DO() {
       break;
     }
     case QueryLedTac: {
-      auto resp = channel->Query(addr, 0x03, 0x280, 2);
+      auto resp = channel->Query(BuildReqChanAddr(), 0x03, 0x280, 2);
       if (resp != nullptr) {
         timeout = 0;
         char temp[4] = {0};
@@ -1934,7 +1954,7 @@ int AssetStrip::DO() {
       stripReadDataFinish_ = true;
       if (qcUSts < 20) {
         qcUSts++;
-        auto resp = pc->Query(addr, 02, 0x100, UNum);
+        auto resp = pc->Query(BuildReqChanAddr(), 02, 0x100, UNum);
         if (resp != nullptr) {
           timeUpdate = std::time(nullptr);
           timeout = 0;
@@ -1958,7 +1978,7 @@ int AssetStrip::DO() {
                   tag->UpdateSn(ReadTagUSn(index));
 
                   if (version.find("4.8") == 0) {
-                    auto resp1 = pc->Query(addr, 4, 0x2000 + index * 5, 5);
+                    auto resp1 = pc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5, 5);
                     if (resp1 != nullptr) {
                       tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
                                   resp1->GetUint16(2), resp1->GetUint16(3),
@@ -1968,13 +1988,13 @@ int AssetStrip::DO() {
                     }
 
                     // query lamp state
-                    resp1 = pc->Query(addr, 3, 0x100 + index, 1);
+                    resp1 = pc->Query(BuildReqChanAddr(), 3, 0x100 + index, 1);
                     if (resp1 != nullptr) {
                       tag->Update(resp1->GetUint16(0) & 0xff);
                     }
 
                   } else if ((version.find("4.6") == 0)) {
-                    auto resp1 = pc->Query(addr, 4, 0 + index * 4, 4);
+                    auto resp1 = pc->Query(BuildReqChanAddr(), 4, 0 + index * 4, 4);
                     if (resp1 != nullptr) {
                       tag->Update(resp1->GetUint16(0), resp1->GetUint16(1),
                                   resp1->GetUint16(2), resp1->GetUint16(3), 0);
@@ -1983,7 +2003,7 @@ int AssetStrip::DO() {
                     }
 
                     // query lamp state
-                    resp1 = pc->Query(addr, 3, 0x100 + index, 1);
+                    resp1 = pc->Query(BuildReqChanAddr(), 3, 0x100 + index, 1);
                     if (resp1 != nullptr) {
                       tag->Update(resp1->GetUint16(0) & 0xff);
                     }
@@ -1999,7 +2019,7 @@ int AssetStrip::DO() {
         }
       } else {
         qcUSts = 0;
-        auto resp = pc->Query(addr, 04, 0x100, 12);  // query temprature
+        auto resp = pc->Query(BuildReqChanAddr(), 04, 0x100, 12);  // query temprature
         if (resp != nullptr && resp->GetDataLen() == 24) {
           timeEnvUpdate = std::time(nullptr);
           // SPDLOG_ERROR("stripType:{0}", stripType);
@@ -2058,7 +2078,11 @@ int AssetStrip::DO() {
     default:
       break;
   }
-
+  int switch_th = (tryCnt > 2) ? (tryCnt - 1) : 2;
+  if(timeout > switch_th){
+    SPDLOG_DEBUG("strip addr:{0} pairchannel switch from:{1} to another ",addr, pair_channel_idx);
+    SwitchPairChannel();
+  }
   if (timeout == tryCnt + 1) {
     state = QueryESN;
 
@@ -2108,7 +2132,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
     switch (state) {
       case QueryESN: {  // query esn
 
-        auto resp = zc->Query(addr, ModbusReadBytes, 0x200, 10);
+        auto resp = zc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x200, 10);
         if (resp != nullptr && resp->OK()) {
           timeout = 0;
           esn = resp->GetCString();
@@ -2128,7 +2152,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
         }
       } break;
       case QueryRID: {
-        auto resp = zc->Query(addr, ModbusReadBytes, 0x250, 10);
+        auto resp = zc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x250, 10);
         if (resp != nullptr && resp->OK()) {
           timeout = 0;
           auto trid = resp->GetCString();
@@ -2147,7 +2171,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
       }
       case QueryInfo: {  // query ,u ,version
 
-        auto resp = zc->Query(addr, ModbusReadBytes, 0x00,
+        auto resp = zc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x00,
                               17);  //将后面的间隔时间、使能开关等读取回来
         if (resp != nullptr && resp->OK()) {
           timeout = 0;
@@ -2209,8 +2233,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
 
             resp = zc->Set(addr, 0x06, args, 4);
             versionSwitch++;
-            SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ",
-                         channel->ID(), addr, esn, versionWant);
+            SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ", channel->ID(), addr, esn, versionWant);
             return 0;
           }
           auto insV = resp->GetUint16(9);
@@ -2241,7 +2264,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
         }
       } break;
       case QuerySelfCheck: {
-        auto resp = zc->Query(addr, 02, 0x140, 8);
+        auto resp = zc->Query(BuildReqChanAddr(), 02, 0x140, 8);
         if (resp != nullptr) {
           timeout = 0;
           self_status = "";
@@ -2276,7 +2299,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           }
 
           if (version.find("5.1") == 0) {
-            auto resp = zc->Query(addr, 4, 0x2000 + index * 5 * BulkNumZigbee,
+            auto resp = zc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5 * BulkNumZigbee,
                                   qNum * 5);
             if (resp != nullptr) {
               timeout = 0;
@@ -2309,7 +2332,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           if (qNum > leftNum) {
             qNum = leftNum;
           }
-          auto resp = zc->Query(addr, 3, 0x100 + index * QueryBlock, qNum);
+          auto resp = zc->Query(BuildReqChanAddr(), 3, 0x100 + index * QueryBlock, qNum);
           if (resp != nullptr) {
             timeout = 0;
             for (int i = 0; i < qNum; i++) {
@@ -2343,7 +2366,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           }
 
           auto resp =
-              zc->Query(addr, 3, 0x300 + index * 5 * BulkNumZigbee, qNum * 5);
+              zc->Query(BuildReqChanAddr(), 3, 0x300 + index * 5 * BulkNumZigbee, qNum * 5);
           if (resp != nullptr) {
             timeout = 0;
             for (int i = 0; i < qNum; i++) {
@@ -2366,7 +2389,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
         break;
       }
       case QueryLedTac: {
-        auto resp = channel->Query(addr, 0x03, 0x280, 2);
+        auto resp = channel->Query(BuildReqChanAddr(), 0x03, 0x280, 2);
         if (resp != nullptr) {
           timeout = 0;
           string temp = resp->Dump();
@@ -2442,7 +2465,7 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
 
 void AssetStrip::QuerySelfStatus() {
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
-  auto resp = pc->Query(addr, 02, 0x140, 8);
+  auto resp = pc->Query(BuildReqChanAddr(), 02, 0x140, 8);
   if (resp != nullptr) {
     self_status = "";
     for (int index = 0; index < 8; index++) {

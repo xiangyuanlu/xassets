@@ -28,6 +28,11 @@ namespace xassets {
 namespace biz {
 namespace transfer {
 
+typedef struct REQUEST_CHANNEL{
+  int idx;
+  std::weak_ptr<Request> req;
+} ReqChannel;
+
 class PairChannel : public Channel {
  public:
   PairChannel(const string& master, const string& slave);
@@ -81,9 +86,9 @@ class PairChannel : public Channel {
   std::atomic<int> threadRunning{0};
 
   absl::Mutex mutex_low;
-  std::queue<std::weak_ptr<Request>> prio_low;
+  std::queue<ReqChannel> prio_low;
   absl::Mutex mutex_hig;
-  std::queue<std::weak_ptr<Request>> prio_hig;
+  std::queue<ReqChannel> prio_hig;
   absl::Mutex mutex_reqs;
   std::array<std::weak_ptr<Request>, 256> req_all;
   

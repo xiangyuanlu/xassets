@@ -180,13 +180,14 @@ void PairChannel::recvLoop(int index) {
   int lenExpect = 0;
 
   while (running) {
-    if (false == port_is_open) {
+    if (false == port_is_open || nullptr == serialPorts[index]) {
+      SPDLOG_ERROR("in recvloop serial port index:{0} is null", index);
       std::this_thread::sleep_for(10ms);
       continue;
     }
     memset(buffer, 0, 128);
     int length = serialPorts[index]->Read(buffer, 128);
-    if (workPortIndex != index) continue;
+    // if (workPortIndex != index) continue;
 
     if (running==false) {
       return;
@@ -302,11 +303,17 @@ void PairChannel::workLoop() {
   while (running) 
    {
        std::shared_ptr<Request> req = nullptr;
+       int ch_idx = 0;
       {
         absl::MutexLock lk(&mutex_hig);
         // SPDLOG_DEBUG("workloop hig.size:{0}", prio_hig.size());
         if (!prio_hig.empty()) {
-          req = prio_hig.front().lock();
+          ReqChannel req_chl = prio_hig.front();
+          auto req_w = req_chl.req;
+          if(! req_w.expired() ) {
+            req = req_w.lock();
+            ch_idx = req_chl.idx;
+          }
           prio_hig.pop();
         }
       }
@@ -314,9 +321,11 @@ void PairChannel::workLoop() {
       if (req == nullptr) {
         absl::MutexLock lk(&mutex_low);
         if (!prio_low.empty()) {
-          auto req_w = prio_low.front();
+          ReqChannel req_chl = prio_low.front();
+          auto req_w = req_chl.req;
           if(! req_w.expired() ) {
-            req = prio_low.front().lock();
+            req = req_w.lock();
+            ch_idx = req_chl.idx;
           }else{
             // SPDLOG_DEBUG("workloop get req exp");
           }
@@ -331,19 +340,15 @@ void PairChannel::workLoop() {
         }
         int addr = req->frm[0];
         // SPDLOG_DEBUG("req addr:{0}", addr);
-        if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
-          workPortIndex = 1;
-        } else {
-          workPortIndex = 0;
-        }
+        // if (portNice[addr] < 0 && (serialPorts[1] != nullptr)) {
+        //   workPortIndex = 1;
+        // } else {
+        //   workPortIndex = 0;
+        // }
         if (spdlog::default_logger()->level() <= spdlog::level::trace) {
           std::array<char, 256> hex;
-
           std::memcpy(hex.data(), req->frm, req->frmLen);
-
-          SPDLOG_TRACE("TX {0} {1:n}", workPortIndex ? port2 : port1,
-                       spdlog::to_hex(std::begin(hex),
-                                      std::begin(hex) + req->frmLen));
+          SPDLOG_TRACE("TX {0} {1:n}", ch_idx ? port2 : port1, spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
         }
 
         int tWait = 500;
@@ -357,8 +362,11 @@ void PairChannel::workLoop() {
         if (running==false) {
           return;
         }
-        serialPorts[workPortIndex]->Write(req->frm,
-                                          req->frmLen);
+        if(nullptr == serialPorts[ch_idx]){
+            SPDLOG_ERROR("serialPorts idx {0} is null", ch_idx);
+            continue;
+        }
+        serialPorts[ch_idx]->Write(req->frm, req->frmLen);
         req->notif_tx.Notify();
         // setReq(req->Address(), req);
         if (running==false) {
@@ -402,16 +410,22 @@ void PairChannel::workPeriod() {
 }
 
 shared_ptr<Request> PairChannel::QuerySync(int addr, int cmd, int reg, int num){
+  int chn = (addr & 0xFFFFFF00) >> 8;
+  char reqadd = addr & 0x000000FF;
   auto req = make_shared<Request>(addr, cmd, reg, num);
   absl::MutexLock lk(&mutex_low);
-  prio_low.push(std::weak_ptr<Request>(req));
+  ReqChannel rqch ={chn, req};
+  prio_low.push(rqch);
   return req;
 }
 
 shared_ptr<Request> PairChannel::SetSync(int addr, int cmd, char* args, int len){
-  auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
+  int chn = (addr & 0xFFFFFF00) >> 8;
+  char reqadd = addr & 0x000000FF;
+  auto req = make_shared<Request>(reqadd, cmd, const_cast<char *>(args), len);
   absl::MutexLock lk(&mutex_hig);
-  prio_hig.push(std::weak_ptr<Request>(req));
+  ReqChannel rqch ={chn, req};
+  prio_hig.push(rqch);
   return req;
 }
 
@@ -421,20 +435,24 @@ shared_ptr<Response> PairChannel::Query(int addr, int cmd, int reg, int num) {
   return rsp;
 }
 
-shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg,
-                                            int num) {
-  auto req = make_shared<Request>(addr, cmd, reg, num);
+shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, int reg, int num) {
+  int chn = (addr & 0xFFFFFF00) >> 8;
+  char reqadd = addr & 0x000000FF;
+  auto req = make_shared<Request>(reqadd, cmd, reg, num);
   absl::MutexLock lk(&mutex_hig);
-  prio_hig.push(std::weak_ptr<Request>(req));
+  ReqChannel rqch ={chn, req};
+  prio_hig.push(rqch);
 
   return req;
 }
 
-shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, char *args,
-                                            int len) {
-  auto req = make_shared<Request>(addr, cmd, const_cast<char *>(args), len);
+shared_ptr<Request> PairChannel::QueryAsync(int addr, int cmd, char *args, int len) {
+  int chn = (addr & 0xFFFFFF00) >> 8;
+  char reqadd = addr & 0x000000FF;
+  auto req = make_shared<Request>(reqadd, cmd, const_cast<char *>(args), len);
   absl::MutexLock lk(&mutex_hig);
-  prio_hig.push(std::weak_ptr<Request>(req));
+  ReqChannel rqch ={chn, req};
+  prio_hig.push(rqch);
   return req;
 }
 
@@ -446,9 +464,12 @@ shared_ptr<Response> PairChannel::Set(int addr, int cmd, char *args, int len) {
 
 shared_ptr<Request> PairChannel::SetAsync(int addr, int cmd, int reg, int num,
                                           const char *buffer, int len) {
-  auto req = make_shared<Request>(addr, cmd, reg, num, buffer, len);
+  int chn = (addr & 0xFFFFFF00) >> 8;
+  char reqadd = addr & 0x000000FF;
+  auto req = make_shared<Request>(reqadd, cmd, reg, num, buffer, len);
   absl::MutexLock lk(&mutex_hig);
-  prio_hig.push(std::weak_ptr<Request>(req));
+  ReqChannel rqch ={chn, req};
+  prio_hig.push(rqch);
   return req;
 }
 

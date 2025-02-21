@@ -29,6 +29,7 @@ void handleSystem(request &req, response &res) {
 #else
     string model = "FAU-A3000-I0404-Dx";  //设备型号
 #endif
+    model = "JEEYON-ZC-WG";
 
     string hw_version = Exec::Run(
         "cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print "

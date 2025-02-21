@@ -1825,62 +1825,70 @@ int AssetStrip::DO() {
       int index = 0;
 
       //query sn
-      for (int i = 0; i < UNum; i++){
+      for (int i = uQueryed; i < UNum; i++){
         if(nullptr != etags[i]){
           etags[i]->UpdateSn(ReadTagUSn(i));
         }
+         uQueryed +=1;
+         if(0 == uQueryed % 5){
+           break;
+         }
       }
+      //没有读完
+      if(uQueryed != UNum){
+        state = QueryUStatus;
+      }else{
+        uQueryed = 0;
+        while (leftNum > 0) {
+          int qNum = BulkNum;
+          if (qNum > leftNum) {
+            qNum = leftNum;
+          }
 
-      while (leftNum > 0) {
-        int qNum = BulkNum;
-        if (qNum > leftNum) {
-          qNum = leftNum;
-        }
-
-        if (version.find("4.8") == 0) {
-          auto resp =
-              pc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
-          if (resp != nullptr) {
-            timeout = 0;
-            for (int i = 0; i < qNum; i++) {
-              auto tag = etags[index * BulkNum + i];
-              if (tag != nullptr) {
-                tag->Update(
-                    resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
-                    resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
-                    resp->GetUint16(4 + i * 5));
+          if (version.find("4.8") == 0) {
+            auto resp =
+                pc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
+            if (resp != nullptr) {
+              timeout = 0;
+              for (int i = 0; i < qNum; i++) {
+                auto tag = etags[index * BulkNum + i];
+                if (tag != nullptr) {
+                  tag->Update(
+                      resp->GetUint16(0 + i * 5), resp->GetUint16(1 + i * 5),
+                      resp->GetUint16(2 + i * 5), resp->GetUint16(3 + i * 5),
+                      resp->GetUint16(4 + i * 5));
+                }
               }
+            } else {
+              timeout++;
             }
           } else {
-            timeout++;
+            auto resp = pc->Query(BuildReqChanAddr(), 4, 0 + index * 4 * BulkNum, qNum * 4);
+            if (resp != nullptr) {
+              timeout = 0;
+              for (int i = 0; i < qNum; i++) {
+                auto tag = etags[index * BulkNum + i];
+                if (tag != nullptr) {
+                  tag->Update(
+                      resp->GetUint16(0 + i * 4), resp->GetUint16(1 + i * 4),
+                      resp->GetUint16(2 + i * 4), resp->GetUint16(3 + i * 4), 0);
+                }
+              }
+            } else {
+              timeout++;
+            }
           }
+
+          leftNum -= qNum;
+          index++;
+        }
+        if (stateNext == CheckUChange) {
+          stateNext = QueryESN;
+          state = CheckUChange;
         } else {
-          auto resp = pc->Query(BuildReqChanAddr(), 4, 0 + index * 4 * BulkNum, qNum * 4);
-          if (resp != nullptr) {
-            timeout = 0;
-            for (int i = 0; i < qNum; i++) {
-              auto tag = etags[index * BulkNum + i];
-              if (tag != nullptr) {
-                tag->Update(
-                    resp->GetUint16(0 + i * 4), resp->GetUint16(1 + i * 4),
-                    resp->GetUint16(2 + i * 4), resp->GetUint16(3 + i * 4), 0);
-              }
-            }
-          } else {
-            timeout++;
-          }
+          state = QueryULed;
         }
-
-        leftNum -= qNum;
-        index++;
       }
-      if (stateNext == CheckUChange) {
-        stateNext = QueryESN;
-        state = CheckUChange;
-      } else {
-        state = QueryULed;
-      }
-
     } break;
     case QueryULed: {
       auto resp = pc->Query(BuildReqChanAddr(), 3, 0x100, UNum);

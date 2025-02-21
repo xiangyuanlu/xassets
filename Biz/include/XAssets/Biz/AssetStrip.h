@@ -168,6 +168,7 @@ class AssetStrip : public Transaction {
   };
   time_t timeEnvUpdate = 0;
   time_t timeAbnormalLatest = 0;
+  int uQueryed = 0;
 
  private:
   string EnvTxt(int val);

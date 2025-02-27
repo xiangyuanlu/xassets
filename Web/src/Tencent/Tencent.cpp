@@ -55,7 +55,9 @@ void handleU(request &req, response &res) {
       }
       lastGetUSts =
           duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-      auto js = AssetsManager::GetInstance().ToTxJson();
+  //tx do not use interface, tx_interface used for gonghang CBC, led need 8 status, so ledset use same to gj
+      // auto js = AssetsManager::GetInstance().ToTxJson();
+      auto js = AssetsManager::GetInstance().ToGjJson();
       res.set_status_and_content(status_type::ok, js.dump(),
                                  req_content_type::json);
 
@@ -118,8 +120,9 @@ void handleU(request &req, response &res) {
       ETagLedManager::GetInstance().Reset();
       auto ledSetting = std::string(req.body());
 
-      ETagLedManager::GetInstance().SetEtagLed(ledSetting,
-                                               (authKey == 0) ? false : true);
+      // ETagLedManager::GetInstance().SetEtagLed(ledSetting,(authKey == 0) ? false : true);
+  //tx do not use interface, tx_interface used for gonghang CBC, led need 8 status, so ledset use same to gj
+      ETagLedManager::GetInstance().SetEtagLed(ledSetting, true);
 
       for (int i = 0; i < 100; i++) {
         std::this_thread::sleep_for(50ms);

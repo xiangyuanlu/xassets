@@ -87,6 +87,7 @@ void handleU(request &req, response &res) {
       lastGetTh =
           duration_cast<milliseconds>(system_clock::now().time_since_epoch());
       jsonF jsList = jsonF::array();
+      int errRet = 0;
       int err = 0;
       bool bErr = false;
       auto strips = AssetsManager::GetInstance().GetStrips(0, "");
@@ -97,14 +98,15 @@ void handleU(request &req, response &res) {
           jsList.push_back(s->JsonThGJ(index, err));
         }
 
-        if (err == 0) {
+        if (err != 0) {
           bErr = true;
+          errRet = err;
         }
       }
 
       jsonF js;
-      if (!bErr) {
-        js["err_code"] = err;
+      if (bErr) {
+        js["err_code"] = errRet;
       } else {
         js["err_code"] = 0;
       }

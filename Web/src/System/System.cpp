@@ -15,6 +15,7 @@
 #include <thread>
 
 #include "../../Version/version.h"
+#include <spdlog/spdlog.h>
 
 using namespace nlohmann;
 using namespace std;
@@ -30,12 +31,13 @@ void handleSystem(request &req, response &res) {
     string model = "FAU-A3000-I0404-Dx";  //设备型号
 #endif
 
-    string hw_version = Exec::Run(
-        "cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print "
-        "$2}'");  //硬件版本
-    string sys_version = Exec::Run(
-        "cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print "
-        "$2}'");  //操作系统版本
+    std::string hw_version = "RB-C3568";
+    std::string sys_version = "Debian Kernel-V5.10.110";
+
+    if (access(" /opt/hw_ver.log", F_OK) == 0) {
+      hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print " "$2}'");
+      sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print " "$2}'");
+    }
     string sw_version = tag_name.substr(0, tag_name.rfind("-"));  //应用软件版本
     sw_version = sw_version.substr(0, sw_version.rfind("-"));
 

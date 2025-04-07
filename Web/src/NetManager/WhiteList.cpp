@@ -10,6 +10,17 @@ using namespace xassets::config;
 
 void handleWhiteList(request& req, response& res) {
   json rJs;
+  if (0 == access("/dev/i2c-5", F_OK)){
+    if (req.get_method() == "GET") {
+      rJs["error_code"] = "00";
+      rJs["error_msg"] = "Okay";
+    }else {
+      rJs["error_code"] = "99";
+      rJs["error_msg"] = "Failed";
+    }
+    return;
+  }
+
 #ifdef RAINBOW_C
   if (req.get_method() == "GET") {
     rJs["error_code"] = "00";

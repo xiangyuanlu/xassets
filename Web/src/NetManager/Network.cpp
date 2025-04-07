@@ -75,6 +75,21 @@ void setNetwork(request &req, response &res) {
 }
 
 void handleNetwork(request &req, response &res) {
+  if (0 == access("/dev/i2c-5", F_OK)){
+    json rJs;
+    if (req.get_method() == "GET") {
+      rJs["status"] = 0;
+      rJs["data"] = json::array();;
+      rJs["error_code"] = "00";
+      rJs["error_msg"] = "Okay";
+    } else {
+      rJs["error_code"] = "99";
+      rJs["error_msg"] = "Failed";
+    }
+    res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+    return;
+  }
+
 #ifdef RAINBOW_C
   if (req.get_method() == "GET") {
     json rJs;

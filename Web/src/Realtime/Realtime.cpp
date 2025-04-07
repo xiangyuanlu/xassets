@@ -23,6 +23,14 @@ void handleDevStatus(request& req, response& res) {
     js["error_msg"] = "Okay";
 
     json jsData;
+
+    if (0 == access("/dev/i2c-5", F_OK)){
+      jsData = json::array();
+      js["data"] = jsData;
+      res.set_status_and_content(status_type::ok, js.dump(), req_content_type::json);
+      return;
+    }
+
     ConfigGpio& cfgGpio = ConfigGpio::GetInstance();
     int power1 = cfgGpio.IN("PWR-DET1") == 0 ? 1 : 0;
     int power2 = cfgGpio.IN("PWR-DET2") == 0 ? 1 : 0;

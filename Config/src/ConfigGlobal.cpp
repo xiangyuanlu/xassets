@@ -15,14 +15,24 @@ namespace xassets {
 namespace config {
 
 ConfigGlobal::ConfigGlobal() {
-  PeelFile("global.yaml");
-  fullPath = CurrentDir() + "/config/global.yaml";
+  if(0 == access("/dev/i2c-5",F_OK)){
+    PeelFile("global_c02pro.yaml");
+    fullPath = CurrentDir() + "/config/global_c02pro.yaml";
+  }else{
+    PeelFile("global.yaml");
+    fullPath = CurrentDir() + "/config/global.yaml";
+  }
+
   nodeYml = YAML::LoadFile(fullPath);
 
   do {
 #ifdef RAINBOW_C  //在彩虹C上不修改/etc/init.d/的文件
     break;
 #endif
+  //for C02-PRO
+  if (access("/dev/i2c-5", F_OK) == 0){
+    break;
+  }
 
 #ifdef __arm__
     if (access("/etc/init.d/S68xassets", F_OK) != 0) {

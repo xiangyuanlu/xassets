@@ -62,6 +62,7 @@ cmrc_add_resource_library(
   "yaml/gpio_a3000.yaml"
   "yaml/ccb_iot.yaml"
   "yaml/metricid.yaml"
+  "yaml/global_c02pro.yaml"
   )
 
   cmrc_add_resource_library(

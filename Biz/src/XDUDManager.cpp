@@ -11,7 +11,7 @@
 #include <thread>
 
 #include "../../Version/version.h"
-
+#include <unistd.h>
 using namespace xassets::config;
 namespace xassets {
 
@@ -20,6 +20,9 @@ namespace biz {
 XDUDManager::XDUDManager() : syncThread(0) {
   timeServer = "";
   autoSync = 0;
+  if(0 == access("/dev/i2c-2",F_OK)){
+    SetTimeSync("", false, false);
+  }else{
   eth0Status =
       make_shared<fstream>("/sys/class/net/eth0/carrier", ios::in | ios::out);
   eth1Status =
@@ -297,6 +300,7 @@ XDUDManager::XDUDManager() : syncThread(0) {
 
   SetTimeSync("", false, false);
 #endif
+}
 }
 
 

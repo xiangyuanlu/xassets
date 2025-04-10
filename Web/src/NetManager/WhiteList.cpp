@@ -18,7 +18,7 @@ void handleWhiteList(request& req, response& res) {
       rJs["error_code"] = "99";
       rJs["error_msg"] = "Failed";
     }
-    return;
+    res.set_status_and_content(status_type::ok, rJs.dump(),  req_content_type::json);
   }
 
 #ifdef RAINBOW_C

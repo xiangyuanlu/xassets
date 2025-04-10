@@ -11,7 +11,6 @@
 #include <thread>
 
 #include "../../Version/version.h"
-#include <spdlog/spdlog.h>
 
 using namespace xassets::config;
 namespace xassets {
@@ -75,10 +74,8 @@ XDUDManager::XDUDManager() : syncThread(0) {
     std::string nValue = "RB-C RJ45 V1.1";
 #else
     // std::string nValue = "G3000";
-    std::string nValue = "RB-C3568";
-    if (access(" /opt/hw_ver.log", F_OK) == 0) {
-      nValue = util::Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print " "$2}'");
-    }
+    std::string nValue = util::Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print "
+        "$2}'");
 #endif
 
     if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax ||
@@ -102,10 +99,8 @@ XDUDManager::XDUDManager() : syncThread(0) {
     std::string nValue = "Linux-3.14.28";
 #else
     // std::string nValue = "Linux-3.10.108";
-    std::string nValue = "Debian Kernel-V5.10.110";
-    if (access(" /opt/hw_ver.log", F_OK) == 0) {
-      nValue = util::Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print " "$2}'");
-    }
+    std::string nValue = util::Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print "
+        "$2}'");
 #endif
     if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax ||
         (nValue != prevTxtValue[3])) {
@@ -124,17 +119,14 @@ XDUDManager::XDUDManager() : syncThread(0) {
 
   AddTelemetry("1_6_0", "序列号", "string", "", [&]() -> shared_ptr<Metric> {
     std::string nValue = "888888";
-    string sn = "99999999";
-
-    if (access("/dev/i2c-5", F_OK) != 0){
-      auto& hw = xassets::util::HwAgent::GetInstance();
-      #ifdef RAINBOW_C
-        hw.GetRainbowCSN(sn);
-        // sn = "99999999";   云机柜镜像部署要求使用统一的sn
-      #else
-        hw.GetSN(sn);
-      #endif
-    }
+    string sn;
+    auto& hw = xassets::util::HwAgent::GetInstance();
+    #ifdef RAINBOW_C
+      hw.GetRainbowCSN(sn);
+      // sn = "99999999";   云机柜镜像部署要求使用统一的sn
+    #else
+      hw.GetSN(sn);
+    #endif
 
     if (std::abs(timeInvalid - prevTime[14]) > ValuePushMax ||
         (nValue != prevTxtValue[13])) {

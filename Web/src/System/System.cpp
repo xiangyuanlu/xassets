@@ -15,7 +15,6 @@
 #include <thread>
 
 #include "../../Version/version.h"
-#include <spdlog/spdlog.h>
 
 using namespace nlohmann;
 using namespace std;

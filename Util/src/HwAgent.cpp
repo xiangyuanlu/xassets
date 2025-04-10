@@ -184,6 +184,10 @@ int HwAgent::CheckSN() {
 }
 
 int HwAgent::GetSN(string &sn) {
+  if (0 ==  access("/dev/i2c-5", F_OK)){
+    sn= "99999999";
+    return 0;
+  }
   if (SN.length() <= 0) {
     return -1;
   }

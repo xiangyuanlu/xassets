@@ -3,13 +3,28 @@
 // #include <XAssets/North/CCB/CCBIOT.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/HwAgent.h>
+#include <unistd.h>
+
 using namespace xassets::config;
 namespace xassets {
 namespace north {
 
 NorthManager::NorthManager() {
+
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
+
+  if (0 ==  access("/dev/i2c-5", F_OK)){
+    std::string sn = "99999999";
+    std::string ip = "127.0.0.1";
+    std::string port = "6700";
+
+    string key = ip + ":" + port;
+    cfg.SetMqtt(ip, std::stoi(port), "xassets", 1);
+    auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), "xassets");
+    mpKEMqtt[key] = kemqtt;
+  }else{
+
   if (1 == protocol || 4 == protocol) {
     auto num = cfg.GetMqttNum();
     for (int i = 0; i < num; i++) {
@@ -46,6 +61,8 @@ NorthManager::NorthManager() {
     // auto cfgSdk = cfg.GetSDK();
     // ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
+
+}
 }
 
 NorthManager::~NorthManager() {}

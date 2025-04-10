@@ -31,7 +31,7 @@ void handleSystem(request &req, response &res) {
     string model = "FAU-A3000-I0404-Dx";  //设备型号
 #endif
 
-    std::string hw_version = "RB-C3568";
+    std::string hw_version = "RB-C02PRO";
     std::string sys_version = "Debian Kernel-V5.10.110";
 
     if (access(" /opt/hw_ver.log", F_OK) == 0) {
@@ -478,6 +478,14 @@ void handleNorth(request &req, response &res) {
                              req_content_type::json);
 }
 
+void handleKeepAlive(request &req, response &res) {
+  nlohmann::json rJs;
+  nlohmann::json data;
+  rJs["error_code"] = "00";
+  rJs["error_msg"] = "Okay";
+  res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
+}
+
 void InitHttpSystem(std::shared_ptr<cinatra::http_server> server) {
   server->set_http_handler<GET, POST>("/api/v1/system", handleSystem, check_m{},
                                       log_m{});
@@ -491,4 +499,6 @@ void InitHttpSystem(std::shared_ptr<cinatra::http_server> server) {
                                            check_m{}, log_m{});
   server->set_http_handler<GET, POST>("/api/v1/system/north", handleNorth,
                                       check_m{}, log_m{});
+
+  server->set_http_handler<GET>("/keep_alive", handleKeepAlive, check_m{});
 }

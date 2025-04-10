@@ -62,6 +62,10 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   ra.set_addr("127.0.0.1");
   ra.set_hardware_info("RB-C3214-I1012-D");
 #else
+  if (access("/dev/i2c-5", F_OK) == 0){
+    ra.set_addr("127.0.0.1");
+    ra.set_hardware_info("RB-C02PRO");
+  }else{
   if (xassets::util::Network::GetBondStatus()) {
     ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
   } else {
@@ -69,6 +73,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   }
 
   ra.set_hardware_info("FAU-A3000-I0404-Dx");
+  }
 #endif
 
   password = ra.SerializeAsString();

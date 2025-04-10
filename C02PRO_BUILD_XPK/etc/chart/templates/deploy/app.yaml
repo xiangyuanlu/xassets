@@ -16,7 +16,7 @@ spec:
   # 会用来生成modules.yaml里面的端口
   ## 打包过程中会将manifest的runtime部分覆盖到values.yaml中
   ## 【注意！！！】要修改生效是以manifest为准的
-  cmd: "{{ .Values.runtime.workspace }}/xassets"
+  cmd: "{{ .Values.runtime.workspace }}/bin/xassets"
   # 挂载路径,共享挂载，xlog启动的时候要的挂载一个upload目录，共享目录
   volumeMounts:
     # ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.

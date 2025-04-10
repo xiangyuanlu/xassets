@@ -78,7 +78,7 @@ define pack_from_xpk
 endef
 
 build:
-	##测试构建环境参数,示例 make build -e PLATFORM=arm64 PACKAGES_MODEL=release TAG_VERSION=1.0.0
+	##测试构建环境参数,示例 make build -e PLATFORM=arm64 PACKAGES_MODEL=release TAG_VERSION=1.0.1
 	$(if $(SERVICE),    @echo "'SERVICE' parameter is legal，value is '$(SERVICE)'",        @echo "'SERVICE' parameter is illegal" && exit 1)
 	$(if $(TAG_VERSION),@echo "'TAG_VERSION' parameter is legal，value is '$(TAG_VERSION)'",@echo "'TAG_VERSION' parameter is illegal" && exit 1)
 	$(if $(filter $(PACKAGE_MODEL_LIST),$(subst $(SPACE),,$(PACKAGE_MODEL))),@echo "'PACKAGE_MODEL' parameter is legal，value is '$(PACKAGE_MODEL)'",@echo "'PACKAGE_MODEL' parameter is illegal" && exit 1)

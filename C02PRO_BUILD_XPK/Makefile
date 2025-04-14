@@ -155,8 +155,8 @@ uninstall: deploy_env
 	rm -f /etc/monit.d/$(SERVICE).xbrother
 	@-/usr/bin/monit reload > /dev/null 2>&1
 	##备份配置
-	if [ ! -d /opt/data/glusterfsdata/mount/xassets/config ]; then mkdir -p /opt/data/glusterfsdata/mount/xassets/config;  fi
-	if [  -d $(INSTALL_PATH)/$(SERVICE)/config ]; then mv $(INSTALL_PATH)/$(SERVICE)/config/* /opt/data/glusterfsdata/mount/xassets/config;  fi
+	if [ ! -d /opt/data/xassets/config ]; then mkdir -p /opt/data/xassets/config;  fi
+	if [  -d $(INSTALL_PATH)/$(SERVICE)/bin/config ]; then mv $(INSTALL_PATH)/$(SERVICE)/bin/config/* /opt/data/xassets/config;  fi
 	
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
@@ -186,8 +186,8 @@ upgrade:
 	$(MAKE) --file etc/upgrade/$$item/Makefile -e BACKUP_MODE=$(BACKUP_MODE); \
 	fi; \
 	done
-	if [  ! -d /opt/xbrother/$(SERVICE)/config ];then mkdir -p /opt/xbrother/$(SERVICE)/config; fi
-	if [  -d /opt/data/glusterfsdata/mount/xassets/config ];then mv  /opt/data/glusterfsdata/mount/xassets/config/* /opt/xbrother/$(SERVICE)/config;  fi
+	if [  ! -d /opt/xbrother/$(SERVICE)/bin/config ];then mkdir -p /opt/xbrother/$(SERVICE)/bin/config; fi
+	if [  -d /opt/data/xassets/config ];then mv  /opt/data/xassets/config/* /opt/xbrother/$(SERVICE)/bin/config;  fi
 	
 
 clean:

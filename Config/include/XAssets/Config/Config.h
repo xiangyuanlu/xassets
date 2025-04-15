@@ -16,6 +16,8 @@ namespace config {
 class Config {
  public:
   static string CurrentDir();
+  static string CurrentDirExec();
+
   void PeelFile(const string& fileName, const string& prefix,
                 const string& path);
   void PeelFile(const string& fileName);

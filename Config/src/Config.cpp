@@ -33,6 +33,25 @@ string Config::CurrentDir() {
 
   return string(buffer);
 }
+
+string Config::CurrentDirExec() {
+  char buffer[128];
+  int i;
+  int rslt = readlink("/proc/self/exe", buffer, 128);
+  if (rslt < 0 || (rslt >= 128)) {
+    return nullptr;
+  }
+  buffer[rslt] = '\0';
+  for (i = rslt; i >= 0; i--) {
+    if (buffer[i] == '/') {
+      buffer[i + 1] = '\0';
+      break;
+    }
+  }
+
+  return string(buffer);
+}
+
 void Config::PeelFile(const string& fileName, const string& prefix,
                       const string& path) {
   string filePath;

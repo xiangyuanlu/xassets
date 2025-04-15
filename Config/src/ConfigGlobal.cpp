@@ -15,10 +15,10 @@ namespace xassets {
 namespace config {
 
 ConfigGlobal::ConfigGlobal() {
-  if(0 == access("/dev/i2c-5",F_OK)){
+  if (0 == access("/dev/i2c-5", F_OK)) {
     PeelFile("global_c02pro.yaml");
     fullPath = CurrentDir() + "/config/global_c02pro.yaml";
-  }else{
+  } else {
     PeelFile("global.yaml");
     fullPath = CurrentDir() + "/config/global.yaml";
   }
@@ -29,10 +29,10 @@ ConfigGlobal::ConfigGlobal() {
 #ifdef RAINBOW_C  //在彩虹C上不修改/etc/init.d/的文件
     break;
 #endif
-  //for C02-PRO
-  if (access("/dev/i2c-5", F_OK) == 0){
-    break;
-  }
+    // for C02-PRO
+    if (access("/dev/i2c-5", F_OK) == 0) {
+      break;
+    }
 
 #ifdef __arm__
     if (access("/etc/init.d/S68xassets", F_OK) != 0) {
@@ -112,7 +112,7 @@ string ConfigGlobal::GetWebIP() {
 }
 
 string ConfigGlobal::GetWWWPath() {
-  auto fullPath = CurrentDir() + "/www";
+  auto fullPath = CurrentDirExec() + "/www";
   return fullPath;
 }
 string ConfigGlobal::GetUploadPath() {

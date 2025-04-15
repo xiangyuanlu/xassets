@@ -1,11 +1,11 @@
 # 服务信息
 include /etc/xbrother.env
 SERVICE = xassets
-SERVICE_PLATFORM = arm64
+SERVICE_PLATFORM = arm64 embedded
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
-TAG_VERSION = $(shell git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' | tail -1)
+TAG_VERSION =
 ROOT_PATH=$(shell pwd )
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
@@ -143,21 +143,21 @@ install: deploy_env
 	
 
 	##启动相关服务进程
-	@-/usr/bin/monit > /dev/null 2>&1
+	@-monit > /dev/null 2>&1
 	@while [ `monit summary | grep -w $(SERVICE) | wc -l` -eq 0 ]; do /usr/bin/monit > /dev/null 2>&1; /usr/bin/monit reload > /dev/null 2>&1; sleep 0.2; done
 	
 
 uninstall: deploy_env
 	##停止相关服务进程
-	@-/usr/bin/monit > /dev/null 2>&1
-	/usr/bin/monit stop $(SERVICE)
+	@-monit > /dev/null 2>&1
+	-monit stop $(SERVICE)
 	##卸载服务monit配置
 	rm -f /etc/monit.d/$(SERVICE).xbrother
-	@-/usr/bin/monit reload > /dev/null 2>&1
+	@-monit reload > /dev/null 2>&1
 	##备份配置
 	if [ ! -d /opt/data/xassets/config ]; then mkdir -p /opt/data/xassets/config;  fi
 	if [  -d $(INSTALL_PATH)/$(SERVICE)/bin/config ]; then mv $(INSTALL_PATH)/$(SERVICE)/bin/config/* /opt/data/xassets/config;  fi
-	
+
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
 

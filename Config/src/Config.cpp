@@ -14,6 +14,9 @@ namespace xassets {
 namespace config {
 
 string Config::CurrentDir() {
+  if (0 == access("/dev/i2c-5", F_OK)) {
+    return "/opt/data/xassets/";
+  }
   char buffer[128];
   int i;
   int rslt = readlink("/proc/self/exe", buffer, 128);

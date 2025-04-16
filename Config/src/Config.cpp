@@ -88,7 +88,8 @@ void Config::PeelFile(const string& fileName, const string& prefix,
 void Config::PeelFile(const string& fileName) {
   string fullPath = CurrentDir() + "/config";
   if (access(fullPath.c_str(), F_OK) != 0) {
-    mkdir(fullPath.c_str(), S_IRWXU | S_IRWXG | S_IRWXO);
+    // mkdir(fullPath.c_str(), S_IRWXU | S_IRWXG | S_IRWXO);
+    system(("mkdir -p " + fullPath).c_str());
   }
   fullPath += "/" + fileName;
   bool fileOK = true;

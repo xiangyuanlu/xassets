@@ -18,10 +18,11 @@ NorthManager::NorthManager() {
     std::string sn = "99999999";
     std::string ip = "127.0.0.1";
     std::string port = "6700";
+    std::string name = "资产管理";
 
     string key = ip + ":" + port;
-    cfg.SetMqtt(ip, std::stoi(port), "xassets", 1);
-    auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), "xassets");
+    cfg.SetMqtt(ip, std::stoi(port), name, 1);
+    auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
     mpKEMqtt[key] = kemqtt;
   }else{
 

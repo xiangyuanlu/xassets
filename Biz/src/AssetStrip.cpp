@@ -1201,12 +1201,12 @@ string AssetStrip::ReadTagUSn(int u_pos) {
 
   auto rsp = req->Wait(2000);
   if (nullptr == rsp){
-    SPDLOG_ERROR("get tag_sn Fail rsp null addr:{0} esn:{1} ",addr, esn);
+    SPDLOG_ERROR("get tag_sn Fail rsp null addr:{0} esn:{1} u_pos:{2}  master_port:{3}  pair_channel_idx:{4}",addr, esn,u_pos, masterPort,  pair_channel_idx);
     SwitchPairChannel();
     return "";
   }
   if (( false == rsp->OK()) || (rsp->GetDataLen() <=8)) {
-    SPDLOG_ERROR("get tag_sn Fail rsp not ok esn:{0} u_pos:{1} ", esn, u_pos+1);
+    SPDLOG_ERROR("get tag_sn Fail rsp not ok esn:{0} u_pos:{1} ok:{3} ", esn, u_pos+1, rsp->OK());
     return "";
   }
 
@@ -1303,6 +1303,15 @@ int AssetStrip::Upgrade(int state) {
 int AssetStrip::MasterPort() { return masterPort; }
 
 void AssetStrip::SwitchPairChannel(){
+  auto pInfo = channel->PortInfo();
+  string mport = std::get<0>(pInfo);
+  string sport = std::get<1>(pInfo);
+  SPDLOG_INFO("strip:{0} esn:{1} mport:{2} sport:{3}",  addr,esn, mport, sport);
+  if("" == sport || "" == mport) {
+    SPDLOG_ERROR("strip_addr:{0} esn:{1} can not switch pairchannel to empty",  addr,esn);
+    return;
+  }
+
   if(0 == pair_channel_idx){
     pair_channel_idx = 1;
   }else{

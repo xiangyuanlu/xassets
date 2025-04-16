@@ -27,6 +27,7 @@ PairChannel::PairChannel(const string &master, const string &slave) {
   port1 = master;
   port2 = slave;
 
+  SPDLOG_INFO("PairChannel construct master:{0} slave:{1} ", master, slave);
   int id1 = -1;
   int id2 = -1;
   running = true;
@@ -181,7 +182,7 @@ void PairChannel::recvLoop(int index) {
 
   while (running) {
     if (false == port_is_open || nullptr == serialPorts[index]) {
-      SPDLOG_ERROR("in recvloop serial port index:{0} is null", index);
+      SPDLOG_ERROR("in recvloop serial port id:{0} idx:{1} port_is_open:{2} no open or null",  ID(),index, port_is_open);
       std::this_thread::sleep_for(10ms);
       continue;
     }
@@ -363,7 +364,7 @@ void PairChannel::workLoop() {
           return;
         }
         if(nullptr == serialPorts[ch_idx]){
-            SPDLOG_ERROR("serialPorts idx {0} is null", ch_idx);
+            SPDLOG_ERROR("serialPorts ID {0} ch_idx:{1} is null", ID(), ch_idx);
             continue;
         }
         serialPorts[ch_idx]->Write(req->frm, req->frmLen);

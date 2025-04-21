@@ -210,7 +210,7 @@ void PairChannel::recvLoop(int index) {
     //收到一包数据,重新处理
     int find_frame = 0;
     //已收到的包 + 新收到的包大于期待包
-    if(frmLen + length > lenExpect){
+    if((0 != lenExpect) && (frmLen + length > lenExpect)){
       resetIter();
     }
     for (int i = 0; i < length; i++) {
@@ -405,6 +405,9 @@ void PairChannel::workPeriod() {
     }
     if (false == running) {
       return;
+    }
+    if (0 == access("/dev/i2c-5", F_OK)) {
+      std::this_thread::sleep_for(45ms);
     }
     std::this_thread::sleep_for(15ms);
   }

@@ -3,6 +3,7 @@
 #include <XAssets/Biz/FirmwareManager.h>
 #include <XAssets/Config/ConfigGlobal.h>
 #include <XAssets/Config/ConfigStrip.h>
+#include <XAssets/Config/ConfigPort.h>
 #include <XAssets/Web/StripManager/StripManager.h>
 #include <XAssets/Web/UserLog.h>
 
@@ -31,6 +32,8 @@ void handleStrip(request& req, response& res) {
     js["error_code"] = "00";
     js["error_msg"] = "Okay";
 
+    int port_num = ConfigPort::GetInstance().PortNum();
+
     auto pPort = string(req.get_query_value("primary_port"));
     auto sPort = string(req.get_query_value("standby_port"));
     auto cSts = string(req.get_query_value("collect_status"));
@@ -46,6 +49,7 @@ void handleStrip(request& req, response& res) {
 
     js["data"]["list"] = jsList;
     js["data"]["total"] = strips.size();
+    js["data"]["port_count"] = port_num;
     res.set_status_and_content(status_type::ok, js.dump(),
                                req_content_type::json);
   } else if (method == method_name(POST)) {

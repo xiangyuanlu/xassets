@@ -282,10 +282,10 @@ void PairChannel::recvLoop(int index) {
         //com addr fun    ret = add << 9 | cmd << 1 | com;
         auto req = getReq(frm[0]);
         if(nullptr == req) {
-          SPDLOG_ERROR("addr:{0} channel:{1} get req failed", frm[0], index);
+          SPDLOG_ERROR("addr:{0} channel:{1} get req failed", (int)frm[0], index);
         }else{
           if(frm[1] != req->FuncCode()){
-            SPDLOG_ERROR("addr:{0} cmd:{1} channel:{2} get req failed", frm[0], frm[1],index);
+            SPDLOG_ERROR("addr:{0} cmd:{1} channel:{2} get req failed", (int)frm[0], (int)frm[1],index);
           }
           req->Ack(frm, frmLen);
         }
@@ -435,7 +435,7 @@ void PairChannel::workPeriod() {
       return;
     }
     if (0 == access("/dev/i2c-5", F_OK)) {
-      std::this_thread::sleep_for(55ms);
+      std::this_thread::sleep_for(45ms);
     }
     std::this_thread::sleep_for(15ms);
   }

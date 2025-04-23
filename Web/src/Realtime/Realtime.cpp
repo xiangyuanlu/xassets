@@ -234,7 +234,7 @@ void handleStripAbnormal(request& req, response& res) {
 
       auto url = string(req.get_url());
       if (url.find("abnormal_dev.csv") != string::npos) {
-        string file_export = Config::CurrentDir() + "/www/download/";
+        string file_export = Config::CurrentDirExec() + "/www/download/";
         if (access(file_export.c_str(), F_OK) != 0) {
             system(("mkdir -p " + file_export).c_str());
             // mkdir(file_export.c_str(), S_IRWXU | S_IRWXG | S_IRWXO);

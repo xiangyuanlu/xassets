@@ -336,6 +336,12 @@ void handleMode(request &req, response &res) {
     rJs["type"] = confGbl.GetMode();
     // rJs["data"] = data;
   } else {
+    if (access("/dev/i2c-5", F_OK) == 0) {
+      rJs["error_code"] = "99";
+      rJs["error_msg"] = "Failed";
+      res.set_status_and_content(status_type::ok, rJs.dump(),   req_content_type::json);
+      return;
+    }
     int type = 0;
     auto sv = req.body();
     string bodyStr = string(sv.begin(), sv.end());

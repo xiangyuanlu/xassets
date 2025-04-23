@@ -37,8 +37,12 @@ AssetsManager::AssetsManager() {
     if (master == slave) {
       shared_ptr<Channel> channel;
       if (portName == "COM9" || portName == "COM10") {
+        if (0 == access("/dev/i2c-5", F_OK)) {
+        channel = make_shared<PairChannel>(portName, "");
+        }else{
         auto& zigMng = ZigbeeManager::GetInstance();
         channel = zigMng.GetZigbeeChannel(portName);
+        }
       } else {
         channel = make_shared<PairChannel>(portName, "");
       }
@@ -216,8 +220,12 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     }
     if (channel == nullptr) {
       if (com1 == "COM9" || com1 == "COM10") {
-        auto& zigMng = ZigbeeManager::GetInstance();
-        channel = zigMng.GetZigbeeChannel(com1);
+          if (0 == access("/dev/i2c-5", F_OK)) {
+            channel = make_shared<PairChannel>(com1, com2);
+          }else{
+            auto& zigMng = ZigbeeManager::GetInstance();
+            channel = zigMng.GetZigbeeChannel(com1);
+          }
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }
@@ -413,8 +421,12 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
     }
     if (channel == nullptr) {
       if (com1 == "COM9" || com1 == "COM10") {
+        if (0 == access("/dev/i2c-5", F_OK)) {
+          channel = make_shared<PairChannel>(com1, com2);
+        }else{
         auto& zigMng = ZigbeeManager::GetInstance();
         channel = zigMng.GetZigbeeChannel(com1);
+        }
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }

@@ -139,13 +139,15 @@ shared_ptr<Request> PairChannel::getReq(int addr) {
 
   return reqs[addr];
 }
-int PairChannel::setReq(int addr, shared_ptr<Request> reqNew) {
+
+int PairChannel::setReq(int addr, shared_ptr<Request> req) {
   std::unique_lock<mutex> lk(mtxAllReqs);
 
   if (addr < 0 || addr >= 256) return 1;
+  if (nullptr == req) return -2;
 
   reqs[addr] = nullptr;
-  reqs[addr] = reqNew;
+  reqs[addr] = req;
   return 0;
 }
 
@@ -188,7 +190,9 @@ void PairChannel::recvLoop(int index) {
     }
     memset(buffer, 0, 128);
     int length = serialPorts[index]->Read(buffer, 128);
-    // if (workPortIndex != index) continue;
+    // SPDLOG_ERROR("<<<<<< recv index:{0}  workportIdx:{1} length:{2}", index, workPortIndex, length);
+
+    if (workPortIndex != index) continue;
 
     if (running==false) {
       return;
@@ -275,22 +279,44 @@ void PairChannel::recvLoop(int index) {
               "RX {0} {1:n}", index ? port2 : port1,
               spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
         }
-        //找到对应的request
-        shared_ptr<Request>req = nullptr;
-        shared_ptr<Request>req0 = nullptr;
-        {
-          absl::MutexLock lk(&mutex_reqs);
-          auto w_req = req_all[frm[0]];
-          if(!w_req.expired()){
-            auto req = w_req.lock();
-            req->Ack(frm, frmLen);
+        //com addr fun    ret = add << 9 | cmd << 1 | com;
+        auto req = getReq(frm[0]);
+        if(nullptr == req) {
+          SPDLOG_ERROR("addr:{0} channel:{1} get req failed", frm[0], index);
+        }else{
+          if(frm[1] != req->FuncCode()){
+            SPDLOG_ERROR("addr:{0} cmd:{1} channel:{2} get req failed", frm[0], frm[1],index);
           }
-          auto w_req0 = req_all[0];
-          if(!w_req0.expired()){
-            auto req = w_req0.lock();
-            req->Ack(frm, frmLen);
-          }
+          req->Ack(frm, frmLen);
         }
+        //找到对应的request
+        // shared_ptr<Request>req = nullptr;
+        // shared_ptr<Request>req0 = nullptr;
+        // {
+        //   absl::MutexLock lk(&mutex_reqs);
+        //   auto w_req = req_all[frm[0]];
+        //   if(!w_req.expired()){
+        //     auto req = w_req.lock();
+        //     if(nullptr != req){
+        //     req->Ack(frm, frmLen);
+        //     SPDLOG_ERROR("ack 01 :{0}", (index ? port2 : port1));
+        //     }else{
+        //       SPDLOG_ERROR("req_all get req null add:{0}", frm[0]);
+        //     }
+        //   }
+        //   if(nullptr == req){
+        //   auto w_req0 = req_all[0];
+        //   if(!w_req0.expired()){
+        //     auto req = w_req0.lock();
+        //     if(nullptr != req){
+        //     req->Ack(frm, frmLen);
+        //     SPDLOG_ERROR("ack 02 :{0}", (index ? port2 : port1));
+        //     }else{
+        //       SPDLOG_ERROR("req_all get req null add:0");
+        //     }
+        //   }
+        //   }
+        // }
         resetIter();
         //从frm中匹配到完整的数据包后,丢弃余下的数据,不考虑粘包s
         break;
@@ -335,7 +361,6 @@ void PairChannel::workLoop() {
       }
 
       if(nullptr != req){
-        // SPDLOG_DEBUG("pop req is not null");
         if (running==false) {
           return;
         }
@@ -363,21 +388,24 @@ void PairChannel::workLoop() {
         if (running==false) {
           return;
         }
+        workPortIndex = ch_idx;
         if(nullptr == serialPorts[ch_idx]){
             SPDLOG_ERROR("serialPorts ID {0} ch_idx:{1} is null", ID(), ch_idx);
             continue;
         }
         serialPorts[ch_idx]->Write(req->frm, req->frmLen);
         req->notif_tx.Notify();
+        // SPDLOG_DEBUG(">>>>> 02 after notify running:{0} twait:{1} addr:{2} ch_idx:{3}", running, tWait, addr, ch_idx);
         // setReq(req->Address(), req);
-        if (running==false) {
-          return;
-        }
+        // if (running==false) {
+        //   return;
+        // }
 
-        {
-          absl::MutexLock lk(&mutex_reqs);
-          req_all[addr] = req;
-        }
+        // {
+        //   absl::MutexLock lk(&mutex_reqs);
+        //   req_all[addr] = req;
+        // }
+        int save_ret = setReq(req->Address(), req);
         req->Wait(tWait);
       }
     if (running==false) {
@@ -407,7 +435,7 @@ void PairChannel::workPeriod() {
       return;
     }
     if (0 == access("/dev/i2c-5", F_OK)) {
-      std::this_thread::sleep_for(45ms);
+      std::this_thread::sleep_for(55ms);
     }
     std::this_thread::sleep_for(15ms);
   }

@@ -1202,7 +1202,7 @@ string AssetStrip::ReadTagUSn(int u_pos) {
   auto rsp = req->Wait(2000);
   if (nullptr == rsp){
     SPDLOG_ERROR("get tag_sn Fail rsp null addr:{0} esn:{1} u_pos:{2}  master_port:{3}  pair_channel_idx:{4}",addr, esn,u_pos, masterPort,  pair_channel_idx);
-    SwitchPairChannel();
+    // SwitchPairChannel();
     return "";
   }
   if (( false == rsp->OK()) || (rsp->GetDataLen() <=8)) {
@@ -1320,6 +1320,8 @@ void AssetStrip::SwitchPairChannel(){
 }
 
 int AssetStrip::BuildReqChanAddr(){
+  // SPDLOG_DEBUG(" --- BuildReqChanAddr parichannel: channel:{0} addr:{1}",pair_channel_idx, addr);
+  return (pair_channel_idx << 8) | addr;
   if(masterPort >= 8)
   {
     // SPDLOG_DEBUG("BuildReqChanAddr zigbee:{0}", addr);

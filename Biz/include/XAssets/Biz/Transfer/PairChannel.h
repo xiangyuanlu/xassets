@@ -61,7 +61,7 @@ class PairChannel : public Channel {
   void ReOpenPort();
 
  private:
-  int workPortIndex = 0;
+  atomic_int workPortIndex = 0;
   std::string port1;
   std::string port2;
   std::string id;

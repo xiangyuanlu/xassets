@@ -444,10 +444,12 @@ void AssetStrip::Dispose() {
   if (channel != nullptr) {
     auto portInfo = channel->PortInfo();
     std::string comName = std::get<0>(portInfo);
+    if (0 != access("/dev/i2c-5", F_OK)) {
     if (comName == "COM9" || comName == "COM10") {
       auto& zmng = ZigbeeManager::GetInstance();
 
       zmng.SetAddStatus(comName, addr, 0);
+    }
     }
   }
 
@@ -1334,6 +1336,9 @@ int AssetStrip::BuildReqChanAddr(){
 
 bool AssetStrip::GetStatusComm() {
   if (stripChannelType == 2) {
+    if (0 == access("/dev/i2c-5", F_OK)) {
+      return true;
+    }
     auto& zmng = ZigbeeManager::GetInstance();
     auto portInfo = channel->PortInfo();
     if (zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0) == 0) {

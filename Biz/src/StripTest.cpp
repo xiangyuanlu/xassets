@@ -51,6 +51,7 @@ int StripTest::Start(const string& master, const string& slave) {
   if (channel == nullptr) {
     return -2;
   }
+  channel->Start();
   port1 = master;
   port2 = slave;
 

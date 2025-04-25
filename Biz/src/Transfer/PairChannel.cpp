@@ -96,6 +96,10 @@ int PairChannel::Start() {
     }
   }
 
+  for(int i = 0; i < 256;i++){
+    reqs[i] = nullptr;
+  }
+
   port_is_open = true;
   return 0;
 }
@@ -144,7 +148,7 @@ int PairChannel::setReq(int addr, shared_ptr<Request> req) {
   std::unique_lock<mutex> lk(mtxAllReqs);
 
   if (addr < 0 || addr >= 256) return 1;
-  if (nullptr == req) return -2;
+  // if (nullptr == req) return -2;
 
   reqs[addr] = nullptr;
   reqs[addr] = req;
@@ -190,7 +194,13 @@ void PairChannel::recvLoop(int index) {
     }
     memset(buffer, 0, 128);
     int length = serialPorts[index]->Read(buffer, 128);
-    // SPDLOG_ERROR("<<<<<< recv index:{0}  workportIdx:{1} length:{2}", index, workPortIndex, length);
+    if (length > 0) {
+      std::array<char, 256> hex;
+      std::memcpy(hex.data(), buffer, length);
+      SPDLOG_TRACE(
+          " <<<<<< RX {0} workidx:{1} len:{2} {3:n}", index ? port2 : port1,workPortIndex, length,
+          spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
+    }
 
     if (workPortIndex != index) continue;
 
@@ -275,19 +285,26 @@ void PairChannel::recvLoop(int index) {
 
           std::memcpy(hex.data(), frm, frmLen);
 
-          SPDLOG_TRACE(
+          SPDLOG_DEBUG(
               "RX {0} {1:n}", index ? port2 : port1,
               spdlog::to_hex(std::begin(hex), std::begin(hex) + frmLen));
         }
         //com addr fun    ret = add << 9 | cmd << 1 | com;
         auto req = getReq(frm[0]);
         if(nullptr == req) {
-          SPDLOG_ERROR("addr:{0} channel:{1} get req failed", (int)frm[0], index);
+          req = getReq(0);
+          if (nullptr != req) {
+            req->Ack(frm, frmLen);
+            setReq(0, nullptr);
+          } else {
+            SPDLOG_ERROR("addr:{0} channel:{1} get req add and 0 failed",  (int)frm[0], index);
+          }
         }else{
           if(frm[1] != req->FuncCode()){
-            SPDLOG_ERROR("addr:{0} cmd:{1} channel:{2} get req failed", (int)frm[0], (int)frm[1],index);
+            SPDLOG_ERROR("req_add:{0} req_fun:{1} fun missmatch", req->Address(), req->FuncCode());
           }
           req->Ack(frm, frmLen);
+          setReq(frm[0], nullptr);
         }
         //找到对应的request
         // shared_ptr<Request>req = nullptr;
@@ -374,7 +391,7 @@ void PairChannel::workLoop() {
         if (spdlog::default_logger()->level() <= spdlog::level::trace) {
           std::array<char, 256> hex;
           std::memcpy(hex.data(), req->frm, req->frmLen);
-          SPDLOG_TRACE("TX {0} {1:n}", ch_idx ? port2 : port1, spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+          SPDLOG_DEBUG("TX {0} {1:n}", ch_idx ? port2 : port1, spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
         }
 
         int tWait = 500;

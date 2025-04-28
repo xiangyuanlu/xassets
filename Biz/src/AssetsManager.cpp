@@ -210,6 +210,14 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
   shared_ptr<Channel> channel = nullptr;
   {
     std::unique_lock<mutex> lk(mtxChannel);
+    for (auto &id : testCreatChannel) {
+      if(mapChannel.count(id)){
+        SPDLOG_INFO("delete channel created by order test id:{0}", id);
+        mapChannel.erase(id);
+      }
+    }
+    testCreatChannel.clear();
+
     for (auto itm : mapChannel) {
       auto match = itm.second->Match(com1, com2);
       if (match == 1) return -1;  // conflit with pairchannel
@@ -407,7 +415,7 @@ bool AssetsManager::CheckPairChannel(const string& com1, const string& com2) {
 }
 
 shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
-                                                  const string& com2) {
+                                                  const string& com2, uint8_t mod) {
   shared_ptr<Channel> channel = nullptr;
   {
     std::unique_lock<mutex> lk(mtxChannel);
@@ -430,8 +438,11 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
       } else {
         channel = make_shared<PairChannel>(com1, com2);
       }
-
       channel->Start();
+      if(1 ==mod){
+        SPDLOG_INFO("add channel created by order test id:{0}", channel->ID());
+        testCreatChannel.push_back(channel->ID());
+      }
       std::this_thread::sleep_for(200ms);
     }
 
@@ -443,6 +454,13 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
 }
 
 bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
+  for (auto &id : testCreatChannel) {
+    if (mapChannel.count(id)){
+      SPDLOG_INFO("delete channel created by order test id:{0}", id);
+      mapChannel.erase(id);
+    }
+  }
+  testCreatChannel.clear();
   //查询PairChannel下是否还有资产条，如果有则删除失败
   auto strips = GetStrips(com1, com2, "", "");
   if (strips.size() > 0) {

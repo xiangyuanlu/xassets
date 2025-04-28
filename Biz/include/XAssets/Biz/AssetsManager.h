@@ -44,7 +44,7 @@ class AssetsManager {
                     const string nPrefix);
   bool CheckPairChannel(const string& com1, const string& com2);
 
-  shared_ptr<Channel> GetPairChannel(const string& com1, const string& com2);
+  shared_ptr<Channel> GetPairChannel(const string& com1, const string& com2, uint8_t mod = 0);  //mod = 0, mod = 1 creat from test
   bool DelPairChannel(const string& com1, const string& com2);
 
   int Invalidate(int mod);
@@ -64,6 +64,7 @@ class AssetsManager {
  private:
   mutex mtxChannel;
   std::map<string, shared_ptr<Channel>> mapChannel;
+  std::vector<string> testCreatChannel;
 
   mutex mtxStrip;
 

@@ -79,9 +79,10 @@ void StripTest::handleTimeOut() {
 }
 
 bool StripTest::Stop() {
-  if (channel != nullptr) {
-    AssetsManager::GetInstance().DelPairChannel(port1, port2);
-  }
+  AssetsManager::GetInstance().DelPairChannel(port1, port2);
+  // if (channel != nullptr) {
+  //   AssetsManager::GetInstance().DelPairChannel(port1, port2);
+  // }
   channel = nullptr;
   port1 = "";
   port2 = "";
@@ -99,7 +100,7 @@ bool StripTest::Stop() {
 bool StripTest::CheckPort(const string& master, const string& slave) {
   AssetsManager& asMg = AssetsManager::GetInstance();
   //查询AssetsManager map中是否有对应Pair
-  channel = asMg.GetPairChannel(master, slave);
+  channel = asMg.GetPairChannel(master, slave, 1);
   if (channel == nullptr) {
     return false;
   }

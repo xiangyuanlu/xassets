@@ -118,12 +118,16 @@ int PairChannel ::Stop() {
 string PairChannel::ID() { return id; }
 
 int PairChannel::Match(const string &com1, const string &com2) {
+  SPDLOG_INFO("PairChannel match port1:{0} port2:{1}  com1:{2} com2:{3}",port1,port2,com1,com2);
+  if(com2 == port1) return 1;
+  if(com1 == port2) return 1;
+
   if (com2 == "") {
     if (port1 == com1) return 0;  // match
     return 2;                     // dismatch
   }
   if ((port1 == com1) && (port2 == com2)) return 0;
-  if ((port1 == com2) && (port2 == com1)) return 0;
+  // if ((port1 == com2) && (port2 == com1)) return 0;
 
   if (port1 == com1) return 1;  // has party
   if (port1 == com2) return 1;
@@ -198,7 +202,7 @@ void PairChannel::recvLoop(int index) {
       std::array<char, 256> hex;
       std::memcpy(hex.data(), buffer, length);
       SPDLOG_TRACE(
-          " <<<<<< RX {0} workidx:{1} len:{2} {3:n}", index ? port2 : port1,workPortIndex, length,
+          " <<<<<< RX {0} name:{1} workidx:{2} len:{3} {4:n}", index ? port2 : port1, port1 + "-" + port2, workPortIndex, length,
           spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
     }
 
@@ -391,7 +395,7 @@ void PairChannel::workLoop() {
         if (spdlog::default_logger()->level() <= spdlog::level::trace) {
           std::array<char, 256> hex;
           std::memcpy(hex.data(), req->frm, req->frmLen);
-          SPDLOG_DEBUG("TX {0} {1:n}", ch_idx ? port2 : port1, spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
+          SPDLOG_DEBUG("TX {0} name:{1} {2:n}", ch_idx ? port2 : port1, port1 + "-" + port2, spdlog::to_hex(std::begin(hex), std::begin(hex) + req->frmLen));
         }
 
         int tWait = 500;

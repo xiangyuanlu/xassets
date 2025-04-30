@@ -459,8 +459,7 @@ void AssetStrip::Dispose() {
 
   ConfigStrip::GetInstance().DeleteStrip(index);
 
-  SPDLOG_DEBUG("strip delete: id:[{0}:{1}] esn:[{2}]", channel->ID(), addr,
-               esn);
+  SPDLOG_DEBUG("strip delete: id:[{0}:{1}] esn:[{2}]", channel->ID(), addr, esn);
   //delete etag template
   for (int i = 0; i < UNum; i++) {
     if ( nullptr != etags[i]){
@@ -471,6 +470,9 @@ void AssetStrip::Dispose() {
 
 json AssetStrip::ToJson() {
   json j;
+  if(nullptr == channel){
+    return j;
+  }
 
   auto portInfo = channel->PortInfo();
   j["esn"] = esn;
@@ -586,6 +588,9 @@ json AssetStrip::ToTXJson() {
 
 json AssetStrip::JsonDetial() {
   json js;
+  if(nullptr == channel){
+    return js;
+  }
 
   json jsBase;
   jsBase["id"] = rid;
@@ -784,6 +789,9 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
   // if (state != CheckUChange) {
   //   return false;
   // }
+  if(nullptr == channel){
+    return false;
+  }
   if (pPort != "" || sPort != "") {
     auto portInfo = channel->PortInfo();
     if (pPort != "" && pPort != std::get<0>(portInfo)) return false;
@@ -805,6 +813,9 @@ bool AssetStrip::Match(const string& pPort, const string& sPort,
 }
 
 bool AssetStrip::Match(int sts, const string& trid) {
+  if(nullptr == channel){
+    return false;
+  }
   int s = timeout > 3 ? 1 : 0;
   if (sts >= 0 && sts != s) {
     return false;
@@ -821,6 +832,9 @@ bool AssetStrip::Match(int sts, const string& trid) {
 }
 
 int AssetStrip::UpdateAsset(const string& trid) {
+  if(nullptr == channel){
+    return 2;
+  }
   auto txtBuf = trid.c_str();
 
   int len = trid.size() > 20 ? 20 : trid.size();
@@ -855,6 +869,9 @@ int AssetStrip::UpdateAsset(int insMOd, bool isAsync) {
   //  if (insMod == s) {//当前已处于指定的安装方式，不在下发指令
   //    return 0;
   //  }
+  if(nullptr == channel){
+    return -2;
+  }
   char args[4] = {0};
   args[0] = 0x00;
   args[1] = 0x09;
@@ -916,6 +933,9 @@ int AssetStrip::UpdateAsset(const string& trid, int insMOd, int retry,
 }
 
 int AssetStrip::ReadLedTac() {
+  if(nullptr == channel){
+    return -2;
+  }
   auto req = channel->QueryAsync(BuildReqChanAddr(), 0x03, 0x280, 2);
   if (req == nullptr) {
     return -1;
@@ -936,6 +956,9 @@ int AssetStrip::ReadLedTac() {
 }
 
 int AssetStrip::SetLedTac(const string& info) {
+  if(nullptr == channel){
+    return -2;
+  }
   int len = info.size();
   if (len != 8) {
     return -1;
@@ -962,6 +985,9 @@ int AssetStrip::SetLedTac(const string& info) {
 
 //设置指定U位机柜信息
 int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
+  if(nullptr == channel) {
+    return -3;
+  }
   char args[10] = {0};
 
   auto idV = std::strtoull(id.c_str(), NULL, 16);
@@ -993,6 +1019,9 @@ int AssetStrip::SetCabInfo(int index, const string& id, int uLen, int status) {
 
 //设置起始地址、指定U位数的机柜信息
 int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
+  if(nullptr == channel){
+    return -3;
+  }
   char args[256] = {0};
 
   while ((startIndex < this->UNum) && (uCnt > 0)) {
@@ -1029,7 +1058,7 @@ int AssetStrip::SetCabInfo(int startIndex, const char* uInfos, int uCnt) {
 
 //设置指定U位的标签信息
 int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
-  if (stripChannelType == 2) {
+  if (nullptr == channel || stripChannelType == 2) {
     return -11;
   }
   string base64Raw;
@@ -1102,7 +1131,7 @@ int AssetStrip::SetTagInfo(int u_pos, const string& infoBase64) {
 }
 
 int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
-  if (stripChannelType == 2) {
+  if (nullptr == channel || stripChannelType == 2) {
     return -1;
   }
   char buf[5] = {0};
@@ -1139,7 +1168,7 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
 //01 43 08 03 02 16 80 00 01 00 01 2ffb
 // interface u_pos from 0, actual begin from 1
 int AssetStrip::SetTagUSn(int u_pos, const string& info) {
-  if (stripChannelType == 2) {
+  if (nullptr == channel || stripChannelType == 2) {
     return -11;
   }
   auto txtBuf = info.c_str();
@@ -1185,7 +1214,7 @@ int AssetStrip::SetTagUSn(int u_pos, const string& info) {
 }
 
 string AssetStrip::ReadTagUSn(int u_pos) {
-  if (stripChannelType == 2) {
+  if (nullptr == channel || stripChannelType == 2) {
     return "";
   }
   char buf[5] = {0};
@@ -1216,7 +1245,7 @@ string AssetStrip::ReadTagUSn(int u_pos) {
 }
 
 int AssetStrip::SetTagULen(int u_pos, int len) {
-  if (stripChannelType == 2) {
+  if (nullptr == channel || stripChannelType == 2) {
     return -10;
   }
   char args[10] = {0};
@@ -1305,6 +1334,9 @@ int AssetStrip::Upgrade(int state) {
 int AssetStrip::MasterPort() { return masterPort; }
 
 void AssetStrip::SwitchPairChannel(){
+  if(nullptr == channel) {
+    return;
+  }
   auto pInfo = channel->PortInfo();
   string mport = std::get<0>(pInfo);
   string sport = std::get<1>(pInfo);
@@ -1340,6 +1372,9 @@ bool AssetStrip::GetStatusComm() {
       return true;
     }
     auto& zmng = ZigbeeManager::GetInstance();
+    if(nullptr == channel){
+      return false;
+    }
     auto portInfo = channel->PortInfo();
     if (zmng.GetNodeStatusComm(std::get<0>(portInfo), addr, 0) == 0) {
       return true;
@@ -1590,6 +1625,9 @@ int AssetStrip::DoUpgrade() {
 static int zero_string = 0;
 
 int AssetStrip::DO() {
+  if(nullptr == channel){
+    return 0;
+  }
   auto pc = dynamic_pointer_cast<PairChannel>(channel);
   auto rc = 0;
   // auto& eLedMng = ETagLedManager::GetInstance();
@@ -1794,10 +1832,11 @@ int AssetStrip::DO() {
           int tempMod = insModExpt == "U" ? 0 : 1;
           UpdateAsset(tempMod, false);
         }
-
+        if(nullptr != channel){
         SPDLOG_DEBUG(
             "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
             channel->ID(), addr, esn, version, UNum, insMod);
+        }
 
         state = QuerySelfCheck;
 
@@ -1957,6 +1996,9 @@ int AssetStrip::DO() {
       break;
     }
     case QueryLedTac: {
+      if(nullptr == channel){
+        timeout++;
+      }
       auto resp = channel->Query(BuildReqChanAddr(), 0x03, 0x280, 2);
       if (resp != nullptr) {
         timeout = 0;
@@ -2257,7 +2299,9 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
 
             resp = zc->Set(addr, 0x06, args, 4);
             versionSwitch++;
+            if(nullptr != channel) {
             SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ", channel->ID(), addr, esn, versionWant);
+            }
             return 0;
           }
           auto insV = resp->GetUint16(9);
@@ -2276,10 +2320,11 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
           }
 
           realCollec = resp->GetUint16(16);
+          if(nullptr != channel){
           SPDLOG_DEBUG(
               "strip info: id:[{0}:{1}] esn:[{2}] ver:[{3}] u:[{4}] ins:{5}",
               channel->ID(), addr, esn, version, UNum, insMod);
-
+          }
           state = QuerySelfCheck;
 
           ConfigStrip::GetInstance().UpdateStrip(index, esn, insMod, version);
@@ -2413,6 +2458,9 @@ int AssetStrip::DO(std::shared_ptr<Response> resp) {
         break;
       }
       case QueryLedTac: {
+        if(nullptr == channel) {
+          timeout++;
+        }
         auto resp = channel->Query(BuildReqChanAddr(), 0x03, 0x280, 2);
         if (resp != nullptr) {
           timeout = 0;

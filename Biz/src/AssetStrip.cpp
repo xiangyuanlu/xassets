@@ -1214,7 +1214,7 @@ int AssetStrip::SetTagUSn(int u_pos, const string& info) {
 }
 
 string AssetStrip::ReadTagUSn(int u_pos) {
-  if (nullptr == channel || stripChannelType == 2) {
+  if ( stripChannelType == 2) {
     return "";
   }
   char buf[5] = {0};
@@ -1224,7 +1224,9 @@ string AssetStrip::ReadTagUSn(int u_pos) {
   buf[2] = u_pos+1;
   buf[3] = 0x16;
   buf[4] = 0x80;
-
+  if(nullptr == channel){
+    return "";
+  }
   auto req = channel->QueryAsync(BuildReqChanAddr(), 0x43, const_cast<char*>(buf), 5);
   if (req == nullptr) {
     return "";
@@ -1701,7 +1703,11 @@ int AssetStrip::DO() {
   }
   switch (state) {
     case QueryESN: {  // query esn
-
+      if(nullptr == pc){
+        SPDLOG_ERROR("QueryESN channel is null");
+        timeout ++;
+        break;
+      }
       auto resp = pc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x200, 10);
       if (resp != nullptr) {
         timeout = 0;
@@ -1725,6 +1731,11 @@ int AssetStrip::DO() {
       }
     } break;
     case QueryRID: {
+      if(nullptr == pc){
+        SPDLOG_ERROR("QueryESN channel is null");
+        timeout++;
+        break;
+      }
       auto resp = pc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x250, 10);
       if (resp != nullptr) {
         timeout = 0;
@@ -1743,7 +1754,11 @@ int AssetStrip::DO() {
       break;
     }
     case QueryInfo: {  // query ,u ,version
-
+      if(nullptr == pc){
+        SPDLOG_ERROR("QueryESN channel is null");
+        timeout ++;
+        break;
+      }
       auto resp = pc->Query(BuildReqChanAddr(), ModbusReadBytes, 0x00, 10);
       if (resp != nullptr) {
         timeout = 0;
@@ -1811,7 +1826,11 @@ int AssetStrip::DO() {
           args[1] = 0x06;
           args[2] = 0;
           args[3] = versionValue;
-
+          if(nullptr == pc){
+            SPDLOG_ERROR("switch version channel is null");
+            timeout ++;
+            break;
+          }
           resp = pc->Set(BuildReqChanAddr(), 0x06, args, 4);
           versionSwitch++;
           SPDLOG_DEBUG("version switch: id:[{0}:{1}] esn:[{2}] ver:[{3}] ",
@@ -1846,6 +1865,11 @@ int AssetStrip::DO() {
       }
     } break;
     case QuerySelfCheck: {
+      if(nullptr == pc){
+        SPDLOG_ERROR("QuerySelfCheck channel is null");
+        timeout ++;
+        break;
+      }
       auto resp = pc->Query(BuildReqChanAddr(), 02, 0x140, 8);
       if (resp != nullptr) {
         timeout = 0;
@@ -1881,6 +1905,9 @@ int AssetStrip::DO() {
 
       //query sn
       for (int i = uQueryed; i < UNum; i++){
+        if(1 == collection){
+          return 1;
+        }
         if(nullptr != etags[i]){
           etags[i]->UpdateSn(ReadTagUSn(i));
         }
@@ -1899,7 +1926,12 @@ int AssetStrip::DO() {
           if (qNum > leftNum) {
             qNum = leftNum;
           }
-
+          if(nullptr == pc){
+            timeout ++;
+            leftNum -= qNum;
+            index++;
+            continue;
+          }
           if (version.find("4.8") == 0) {
             auto resp =
                 pc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5 * BulkNum, qNum * 5);
@@ -1972,7 +2004,13 @@ int AssetStrip::DO() {
         if (qNum > leftNum) {
           qNum = leftNum;
         }
-
+        if(nullptr == pc){
+          SPDLOG_ERROR("QueryCabInfo channel is null");
+          leftNum -= qNum;
+          index++;
+          timeout ++;
+          continue;
+        }
         auto resp = pc->Query(BuildReqChanAddr(), 3, 0x300 + index * 5 * BulkNum, qNum * 5);
         if (resp != nullptr) {
           timeout = 0;
@@ -1997,7 +2035,9 @@ int AssetStrip::DO() {
     }
     case QueryLedTac: {
       if(nullptr == channel){
+        SPDLOG_ERROR("QueryLedTac channel is null");
         timeout++;
+        break;
       }
       auto resp = channel->Query(BuildReqChanAddr(), 0x03, 0x280, 2);
       if (resp != nullptr) {
@@ -2020,6 +2060,11 @@ int AssetStrip::DO() {
       stripReadDataFinish_ = true;
       if (qcUSts < 20) {
         qcUSts++;
+        if(nullptr == pc){
+          SPDLOG_ERROR("CheckUChange channel is null");
+          timeout++;
+          break;
+        }
         auto resp = pc->Query(BuildReqChanAddr(), 02, 0x100, UNum);
         if (resp != nullptr) {
           timeUpdate = std::time(nullptr);
@@ -2038,11 +2083,17 @@ int AssetStrip::DO() {
           } else {
             for (int index = 0; index < UNum; index++) {
               if (resp->GetBit(index) || ledSetFlag) {  // etag changed
+                if(1 == collection){
+                  return 1;
+                }
                 auto tag = etags[index];
                 if (tag != nullptr) {
                   //query sn first
                   tag->UpdateSn(ReadTagUSn(index));
-
+                  if(nullptr == pc){
+                    timeout++;
+                    continue;
+                  }
                   if (version.find("4.8") == 0) {
                     auto resp1 = pc->Query(BuildReqChanAddr(), 4, 0x2000 + index * 5, 5);
                     if (resp1 != nullptr) {

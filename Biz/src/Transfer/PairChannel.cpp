@@ -78,6 +78,7 @@ PairChannel::PairChannel(const string &master, const string &slave) {
 }
 
 PairChannel::~PairChannel() {
+  SPDLOG_INFO("PairChannel distruct ID:{0} ", ID());
   running=false;
   for (auto & thrd : vcTrdHandle) {
     if(thrd.joinable()){
@@ -105,6 +106,8 @@ int PairChannel::Start() {
 }
 
 int PairChannel ::Stop() {
+    running=false;
+
   if (port_is_open) {
     port_is_open = false;
     for (int i = 0; i < 2; i++) {

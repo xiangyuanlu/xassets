@@ -1,0 +1,12 @@
+version: 1.0
+ports:
+  - { id: 1, name: /dev/ttyS1, alias: COM1, baud: 9600, pair: "" }
+  - { id: 2, name: /dev/ttyS2, alias: COM2, baud: 9600, pair: "" }
+  - { id: 3, name: /dev/ttyS3, alias: COM3, baud: 9600, pair: "" }
+  - { id: 4, name: /dev/ttyS4, alias: COM4, baud: 9600, pair: "" }
+  - { id: 5, name: /dev/ttyS5, alias: COM5, baud: 9600, pair: "" }
+  - { id: 6, name: /dev/ttyS6, alias: COM6, baud: 9600, pair: "" }
+  - { id: 7, name: /dev/ttyS7, alias: COM7, baud: 9600, pair: "" }
+  - { id: 8, name: /dev/ttyS8, alias: COM8, baud: 9600, pair: "" }
+  - { id: 9, name: /dev/ttyS9, alias: COM9, baud: 9600, pair: "" }
+  - { id: 10, name: /dev/ttyS10, alias: COM10, baud: 9600, pair: "" }

@@ -67,7 +67,7 @@ public:
   int ReadLedRules(const string& master, const string& slave, int addr, string& info);
 
   int WriteLedRules(const string& master, const string& slave, int addr, string& info);
-
+  int BuildReqChanAddr(int channel, int addr);
 private:
   shared_ptr<transfer::Channel> channel;
   string port1;

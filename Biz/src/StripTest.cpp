@@ -115,7 +115,14 @@ int StripTest::ReadULen(const string& master, const string& slave, int addr) {
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1,addr), ModbusReadBytes, 0x03, 1);
+    if (req == nullptr) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if (resp == nullptr) {
+      return -2;
+    }
   }
   int UNum = resp->GetUint16(0);
   if (UNum > 64) {
@@ -139,7 +146,14 @@ int StripTest::SetULen(const string& master, const string& slave, int addr, int 
 
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1,addr), 0x06, const_cast<char*>(buf), 4);
+    if(nullptr == req) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
   return 0;
 }
@@ -161,7 +175,14 @@ int StripTest::ReadESN(const string& master, const string& slave, int addr, stri
 
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1, addr), ModbusReadBytes, 0x200, 10);
+    if (req == nullptr) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(resp == nullptr) {
+      return -2;
+    }
   }
 
   esn = resp->GetCString();
@@ -180,7 +201,14 @@ int StripTest::ReadInsMode(const string& master, const string& slave, int addr) 
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1, addr), ModbusReadBytes, 0x09, 1);
+    if (req == nullptr) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(resp == nullptr) {
+      return -2;
+    }
   }
   return resp->GetUint16(0);
 }
@@ -203,7 +231,14 @@ int StripTest::SetInsMode(const string& master, const string& slave, int addr, i
 
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1, addr), 0x06, const_cast<char*>(buf), 4);
+    if(nullptr == req) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
   return 0;
 }
@@ -211,7 +246,7 @@ int StripTest::SetInsMode(const string& master, const string& slave, int addr, i
 int StripTest::ReadUTag(const string& master, const string& slave, int addr, int u_pos, string& id) {
   if (!CheckPort(master, slave)) return -1;
   string version;
-
+  int channel_idx = 0;
   {
     auto req_v = channel->QueryAsync(addr, ModbusReadBytes, 0x04, 1);
     if (req_v == nullptr) {
@@ -219,7 +254,15 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
     }
     auto resp_v = req_v->Wait(T_OUT);
     if (resp_v == nullptr) {
-      return -2;
+      channel_idx = 1;
+      req_v = channel->QueryAsync(BuildReqChanAddr(channel_idx, addr), ModbusReadBytes, 0x04, 1);
+      if(nullptr == req_v) {
+        return -1;
+      }
+      resp_v = req_v->Wait(T_OUT);
+      if(nullptr == resp_v) {
+        return -2;
+      }
     }
     auto verNum = resp_v->GetUint16(0);
     switch (verNum >> 8) {
@@ -243,7 +286,7 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
   int idLen = 4;
   uint16_t idArr[idLen];
   if (version.find("4.8") == 0 || version.find("5.1") == 0) {
-    auto req = channel->QueryAsync(addr, 4, 0x2000 + (u_pos - 1) * 5, 5);
+    auto req = channel->QueryAsync(BuildReqChanAddr(channel_idx, addr), 4, 0x2000 + (u_pos - 1) * 5, 5);
     if (req == nullptr) {
       return -3;
     }
@@ -255,7 +298,7 @@ int StripTest::ReadUTag(const string& master, const string& slave, int addr, int
       idArr[i] = resp->GetUint16(i);
     }
   } else {
-    auto req = channel->QueryAsync(addr, 4, (u_pos - 1) * 4, 4);
+    auto req = channel->QueryAsync(BuildReqChanAddr(channel_idx, addr), 4, (u_pos - 1) * 4, 4);
     if (req == nullptr) {
       return -3;
     }
@@ -292,7 +335,12 @@ int StripTest::SetLed(const string& master, const string& slave, int addr, int u
 
   auto res = req->Wait(T_OUT);
   if (res == nullptr) {
-    return -2;
+    req = channel->SetAsync(BuildReqChanAddr(1, addr), 0x10, reg, 1, const_cast<char*>(buf), len);
+    if(nullptr == req) return -2;
+    res = req->Wait(T_OUT);
+    if (res == nullptr){
+      return -3;
+    }
   }
   return 0;
 }
@@ -311,7 +359,14 @@ int StripTest::SetTopLed(const string& master, const string& slave, int addr, ch
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1, addr), 0x06, const_cast<char*>(buf), 4);
+    if(nullptr == req) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
   return 0;
 }
@@ -325,7 +380,14 @@ int StripTest::ReadTH(const string& master, const string& slave, int addr, vecto
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1, addr), 04, 0x100, 12);  // query temprature
+    if(nullptr == req) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
   for (int i = 0; i < 12; i++) {
     value.push_back(resp->GetUint16(i));
@@ -361,7 +423,14 @@ int StripTest::Cali(const string& master, const string& slave, int addr, int typ
     }
     auto resp = req->Wait(T_OUT);
     if (resp == nullptr) {
-      return -4;
+      req = channel->QueryAsync(BuildReqChanAddr(1, addr), 0x06, const_cast<char*>(buf), 4);
+      if(nullptr == req) {
+        return -3;
+      }
+      resp = req->Wait(T_OUT);
+      if(nullptr == resp) {
+        return -4;
+      }
     }
     return 0;
   };
@@ -377,7 +446,14 @@ int StripTest::Cali(const string& master, const string& slave, int addr, int typ
     }
     auto resp_v = req_v->Wait(T_OUT);
     if (resp_v == nullptr) {
-      return -6;
+      req_v = channel->QueryAsync(BuildReqChanAddr(1, addr), 04, reg, 1);  // query temprature
+      if(nullptr == req_v) {
+        return -5;
+      }
+      resp_v = req_v->Wait(T_OUT);
+      if(nullptr == resp_v) {
+        return -6;
+      }
     }
     curValue = resp_v->GetUint16(0);
     return 0;
@@ -425,7 +501,14 @@ int StripTest::ReadAddr(const string& master, const string& slave, int& addr) {
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1,0), 3, 0, 10);
+    if (req == nullptr) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
   char temp[1];
   resp->GetBytes(0, temp, 1);
@@ -447,7 +530,14 @@ int StripTest::SetAddr(const string& master, const string& slave, int addr_old, 
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1,addr_old), 0x06, const_cast<char*>(buf), 4);
+    if(nullptr == req) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
   return 0;
 }
@@ -466,7 +556,14 @@ int StripTest::AutoAddress(const string& master, const string& slave, int addr) 
   }
   auto resp = req->Wait(2000);
   if (resp == nullptr) {
-    return -3;
+    req = channel->QueryAsync(BuildReqChanAddr(1,addr), 0x05, const_cast<char*>(buf), 4);
+    if (req == nullptr) {
+      return -2;
+    }
+    resp = req->Wait(2000);
+    if(nullptr == resp) {
+      return -3;
+    }
   }
   return 0;
 }
@@ -528,23 +625,31 @@ int StripTest::ReadStripInfo(const string& master, const string& slave, int addr
     };
 
     json jsList;
-
+    int channel_idx = 0;
     int idLen = 4;
     uint16_t idArr[idLen];
     uint16_t idRealTimeArr[idLen];
     for (int i = 0; i < step; i++) {
       // for(int ii = 0; ii < 2; ii++) 
-      auto req = channel->QueryAsync(addr, cmd, reg, 5 * step_len);
+      auto req = channel->QueryAsync(BuildReqChanAddr(channel_idx,addr), cmd, reg, 5 * step_len);
       if (req == nullptr) {
         return -2;
       }
 
       auto resp = req->Wait(T_OUT);
       if (resp == nullptr) {
-        return -3;
+        channel_idx = 1;
+        req = channel->QueryAsync(BuildReqChanAddr(channel_idx,addr), cmd, reg, 5 * step_len);
+        if(req == nullptr) {
+          return -2;
+        }
+        resp = req->Wait(T_OUT);
+        if(nullptr == resp) {
+          return -3;
+        }
       }
 
-      auto req_realtime = channel->QueryAsync(addr, cmd_realtime, reg_realtime, 5 * step_len);
+      auto req_realtime = channel->QueryAsync(BuildReqChanAddr(channel_idx,addr), cmd_realtime, reg_realtime, 5 * step_len);
       if (req_realtime == nullptr) {
         return -2;
       }
@@ -603,7 +708,14 @@ int StripTest::ReadStripInfo(const string& master, const string& slave, int addr
 
     auto resp = req->Wait(T_OUT);
     if (resp == nullptr) {
-      return -3;
+      req = channel->QueryAsync(BuildReqChanAddr(1,addr), cmd, reg, 5);
+      if(nullptr == req) {
+        return -2;
+      }
+      resp = req->Wait(T_OUT);
+      if(nullptr == resp) {
+        return -3;
+      }
     }
 
     int idLen = 4;
@@ -652,6 +764,24 @@ int StripTest::SetStripInfo(const string& master, const string& slave, int addr,
     memcpy(buf + len, args, 10);
     len += 10;
 
+    if (0 == access("/dev/i2c-5", F_OK)) {
+        if (len >= 100 || i == 63) {
+            auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(T_OUT);
+            if (res == nullptr){
+              req = channel->SetAsync(BuildReqChanAddr(1,addr), 0x10, reg, len / 2, const_cast<char*>(buf), len);
+              if(req == nullptr) return -2;
+              res = req->Wait(T_OUT);
+              if (res == nullptr){
+              return -3;
+              }
+            }
+            reg += len / 2;
+            len = 0;
+            memset(buf, 0, 255);
+        }
+    }else{
     if (port1 == "COM9" || port1 == "COM10") {
         if (len >= 50 || i == 63) {
             auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
@@ -674,6 +804,7 @@ int StripTest::SetStripInfo(const string& master, const string& slave, int addr,
             memset(buf, 0, 255);
         }
     }
+    }
   }
   return 0;
 }
@@ -692,7 +823,14 @@ int StripTest::SetUStripInfo(const string& master, const string& slave, int addr
   if (req == nullptr) return -2;
   auto res = req->Wait(T_OUT);
   if (res == nullptr) {
-    return -2;
+    req = channel->SetAsync(BuildReqChanAddr(1,addr), 0x10, reg, 5, const_cast<char*>(args), 10);
+    if(nullptr == req){
+      return -2;
+    }
+    res = req->Wait(T_OUT);
+    if (res == nullptr){
+      return -2;
+    }
   }
   return 0;
 }
@@ -707,16 +845,26 @@ int StripTest::ReadUserTag(const string& master, const string& slave, int addr, 
   buf[2] = u_pos;
   int i_arr[5] = {0, 240, 480, 720, 960};
   int cur_len = 0;
+  int channel_idx = 0;
+
   for (int i = 0; i < 5; i++) {
     buf[3] = i_arr[i] >> 8;
     buf[4] = i_arr[i] & 0xff;
-    auto req = channel->QueryAsync(addr, 0x43, const_cast<char*>(buf), 5);
+    auto req = channel->QueryAsync(BuildReqChanAddr(channel_idx,addr), 0x43, const_cast<char*>(buf), 5);
     if (req == nullptr) {
       return -2;
     }
     auto res = req->Wait(4000);
     if (res == nullptr) {
-      return -2;
+      channel_idx = 1;
+      req = channel->QueryAsync(BuildReqChanAddr(channel_idx,addr), 0x43, const_cast<char*>(buf), 5);
+      if (req == nullptr) {
+        return -2;
+      }
+      res = req->Wait(4000);
+      if(nullptr == res) {
+        return -2;
+      }
     }
     int total_len = res->GetUint16(2);
     cur_len += res->GetUint16(3);
@@ -745,7 +893,15 @@ int StripTest::SetUserTag(const string& master, const string& slave, int addr, i
     }
     auto resp_s = req_s->Wait(2000);
     if (resp_s == nullptr) {
-      return -2;
+      req_s = channel->QueryAsync(BuildReqChanAddr(1,addr), ModbusReadBytes, 0x140, 1);
+      if(nullptr == req_s){
+        return -1;
+      }
+      resp_s = req_s->Wait(2000);
+      if(nullptr == resp_s)
+      {
+        return -2;
+      }
     }
     if (resp_s->GetUint16(0) == 0) {
       CTime::msleep(100);
@@ -777,7 +933,14 @@ int StripTest::SetUserTag(const string& master, const string& slave, int addr, i
     }
     auto res = req->Wait(4000);
     if (res == nullptr) {
-      return -4;
+      req = channel->QueryAsync(BuildReqChanAddr(1,addr), 0x43, const_cast<char*>(buf), sendLen + 9);
+      if(nullptr == req) {
+        return -3;
+      }
+      res = req->Wait(4000);
+      if(nullptr == res) {
+        return -4;
+      }
     }
     index += sendLen;
     if (index >= 1200) {
@@ -801,7 +964,14 @@ int StripTest::SetDebug(const string& master,  int addr, int action) {
   }
   auto resp = req->Wait(T_OUT);
   if (resp == nullptr) {
-    return -2;
+    req = channel->QueryAsync(BuildReqChanAddr(1,addr), 0x06, const_cast<char*>(buf), 4);
+    if(nullptr == req) {
+      return -1;
+    }
+    resp = req->Wait(T_OUT);
+    if(nullptr == resp) {
+      return -2;
+    }
   }
 
   return 0;
@@ -845,7 +1015,6 @@ int StripTest::SetRackInfo(const string& master, const string& slave, int addr, 
   int len = 0;
   int reg = 0x0300;
   char buf[255] = {0};
-
   for(int i = 0; i < 64;i++){
     int uLen = 1;
     int status = 1;
@@ -878,6 +1047,27 @@ int StripTest::SetRackInfo(const string& master, const string& slave, int addr, 
     memcpy(buf + len, args, 10);
     len += 10;
 
+    if (0 == access("/dev/i2c-5", F_OK)) {
+        if (len >= 100 || i == 63) {
+            auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
+            if (req == nullptr) return -2;
+            auto res = req->Wait(500);
+            if (res == nullptr){
+              req = channel->SetAsync(BuildReqChanAddr(1,addr), 0x10, reg, len / 2, const_cast<char*>(buf), len);
+              if(nullptr == req){
+                return -2;
+              }
+              res = req->Wait(500);
+              if(nullptr == res){
+                return -3;
+              }
+            }
+            reg += len / 2;
+            len = 0;
+            memset(buf, 0, 255);
+        }
+    }
+    else{
     if (port1 == "COM9" || port1 == "COM10") {
         if (len >= 50 || i == 63) {
             auto req = channel->SetAsync(addr, 0x10, reg, len / 2, const_cast<char*>(buf), len);
@@ -899,6 +1089,7 @@ int StripTest::SetRackInfo(const string& master, const string& slave, int addr, 
             len = 0;
             memset(buf, 0, 255);
         }
+    }
     }
   }
 
@@ -936,13 +1127,20 @@ int StripTest::ReadLedRules(const string& master, const string& slave, int addr,
     }
     rule["option"] = js_option;
     //读指示灯闪烁逻辑
-    auto req = channel->QueryAsync(addr, 03, 0x280, 2);
+    auto req = channel->QueryAsync(BuildReqChanAddr(0,addr), 03, 0x280, 2);
     if (req == nullptr) {
       return -2;
     }
     auto rsp = req->Wait(500);
     if (rsp == nullptr) {
-      return -3;
+      req = channel->QueryAsync(BuildReqChanAddr(1,addr), 03, 0x280, 2);
+      if(nullptr == req) {
+        return -2;
+      }
+      rsp = req->Wait(500);
+      if (rsp == nullptr) {
+        return -3;
+      }
     }
     char biz_bytes[4] = {0,0,0,0};
     int len = rsp->GetBytes(3,biz_bytes,4);
@@ -1040,7 +1238,10 @@ int StripTest::WriteLedRules(const string& master, const string& slave, int addr
 
   auto res = req->Wait(T_OUT);
   if (res == nullptr) {
-    return -2;
+    req = channel->SetAsync(BuildReqChanAddr(1,addr), 0x10, reg, 2, const_cast<char*>(biz_bytes), 4);
+    if(nullptr == req) return -2;
+    res = req->Wait(T_OUT);
+    if(nullptr == res) return -3;
   }
   return 0;
 
@@ -1049,6 +1250,10 @@ int StripTest::WriteLedRules(const string& master, const string& slave, int addr
   port2 = "";
 
   return 0;
+}
+
+int StripTest::BuildReqChanAddr(int pair_channel_idx, int addr){
+  return (pair_channel_idx << 8) | addr;
 }
 
 }  // namespace biz

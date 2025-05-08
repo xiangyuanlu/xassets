@@ -957,7 +957,7 @@ int AssetStrip::ReadLedTac() {
 
 int AssetStrip::SetLedTac(const string& info) {
   if(nullptr == channel){
-    return -2;
+    return -4;
   }
   int len = info.size();
   if (len != 8) {
@@ -975,7 +975,7 @@ int AssetStrip::SetLedTac(const string& info) {
   auto req = channel->SetAsync(BuildReqChanAddr(), 0x10, 0x280, 2, const_cast<char*>(args), 4);
   if (req == nullptr) return -1;
 
-  auto resp = req->Wait(1000);
+  auto resp = req->Wait(3000);
   if (resp == nullptr) return -2;
   if (resp->OK() == false) {
     return -3;
@@ -1232,7 +1232,7 @@ string AssetStrip::ReadTagUSn(int u_pos) {
     return "";
   }
 
-  auto rsp = req->Wait(2000);
+  auto rsp = req->Wait(2200);
   if (nullptr == rsp){
     SPDLOG_ERROR("get tag_sn Fail rsp null addr:{0} esn:{1} u_pos:{2}  master_port:{3}  pair_channel_idx:{4}",addr, esn,u_pos, masterPort,  pair_channel_idx);
     // SwitchPairChannel();
@@ -1910,6 +1910,7 @@ int AssetStrip::DO() {
         }
         if(nullptr != etags[i]){
           etags[i]->UpdateSn(ReadTagUSn(i));
+          std::this_thread::sleep_for(100ms);
         }
          uQueryed +=1;
          if(0 == uQueryed % 5){
@@ -2090,6 +2091,7 @@ int AssetStrip::DO() {
                 if (tag != nullptr) {
                   //query sn first
                   tag->UpdateSn(ReadTagUSn(index));
+                  std::this_thread::sleep_for(100ms);
                   if(nullptr == pc){
                     timeout++;
                     continue;

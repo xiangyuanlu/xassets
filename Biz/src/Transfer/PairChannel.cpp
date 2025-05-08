@@ -201,13 +201,13 @@ void PairChannel::recvLoop(int index) {
     }
     memset(buffer, 0, 128);
     int length = serialPorts[index]->Read(buffer, 128);
-    if (length > 0) {
-      std::array<char, 256> hex;
-      std::memcpy(hex.data(), buffer, length);
-      SPDLOG_TRACE(
-          " <<<<<< RX {0} name:{1} workidx:{2} len:{3} {4:n}", index ? port2 : port1, port1 + "-" + port2, workPortIndex, length,
-          spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
-    }
+    // if (length > 0) {
+    //   std::array<char, 256> hex;
+    //   std::memcpy(hex.data(), buffer, length);
+    //   SPDLOG_TRACE(
+    //       " <<<<<< RX {0} name:{1} workidx:{2} len:{3} {4:n}", index ? port2 : port1, port1 + "-" + port2, workPortIndex, length,
+    //       spdlog::to_hex(std::begin(hex), std::begin(hex) + length));
+    // }
 
     if (workPortIndex != index) continue;
 

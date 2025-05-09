@@ -437,9 +437,12 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
       });
 }
 
-void AssetStrip::Dispose() {
+void AssetStrip::PreDispose() {
+  // change zigbee node to add status
   collection = 1;
+}
 
+void AssetStrip::Dispose() {
   // change zigbee node to add status
   if (channel != nullptr) {
     auto portInfo = channel->PortInfo();
@@ -1909,7 +1912,11 @@ int AssetStrip::DO() {
           return 1;
         }
         if(nullptr != etags[i]){
-          etags[i]->UpdateSn(ReadTagUSn(i));
+          auto usn = ReadTagUSn(i);
+          if(nullptr != etags[i]){
+            etags[i]->UpdateSn(usn);
+          }
+          // etags[i]->UpdateSn(ReadTagUSn(i));
           std::this_thread::sleep_for(100ms);
         }
          uQueryed +=1;
@@ -2090,7 +2097,11 @@ int AssetStrip::DO() {
                 auto tag = etags[index];
                 if (tag != nullptr) {
                   //query sn first
-                  tag->UpdateSn(ReadTagUSn(index));
+                  auto usn = ReadTagUSn(index);
+                  if(nullptr != tag){
+                    tag->UpdateSn(usn);
+                  }
+                  // tag->UpdateSn(ReadTagUSn(index));
                   std::this_thread::sleep_for(100ms);
                   if(nullptr == pc){
                     timeout++;

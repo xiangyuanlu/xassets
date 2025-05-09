@@ -215,7 +215,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
         mapChannel[id]->Stop();
       }
     }
-    std::this_thread::sleep_for(200ms);
+    std::this_thread::sleep_for(300ms);
     for (auto &id : testCreatChannel) {
       if(mapChannel.count(id)){
         SPDLOG_INFO("delete channel created by order test id:{0}", id);
@@ -223,6 +223,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
       }
     }
     testCreatChannel.clear();
+    std::this_thread::sleep_for(300ms);
 
     for (auto itm : mapChannel) {
       auto match = itm.second->Match(com1, com2);
@@ -244,7 +245,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
         channel = make_shared<PairChannel>(com1, com2);
       }
       channel->Start();
-      std::this_thread::sleep_for(200ms);
+      std::this_thread::sleep_for(1000ms);
     }
 #ifdef RAINBOW_C
     auto p_channel = std::dynamic_pointer_cast<PairChannel>(channel);
@@ -303,6 +304,17 @@ int AssetsManager::DeleteStrips(const vector<string>& strips) {
   std::unique_lock<mutex> lk(mtxStrip);
 
   std::vector<string> stripsID;
+
+  for (auto s : strips) {
+    for (auto itm : mapStripID) {
+      if (itm.second->ESN() == s) {
+        itm.second->PreDispose();
+        break;
+      }
+    }
+  }
+
+  std::this_thread::sleep_for(2000ms);
 
   for (auto s : strips) {
     for (auto itm : mapStripID) {

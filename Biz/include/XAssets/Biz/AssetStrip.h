@@ -45,6 +45,7 @@ class AssetStrip : public Transaction {
              string insMod,  // instal mode
              shared_ptr<transfer::Channel> channel);
   void Dispose();
+  void PreDispose();
 
  public:
   json ToJson();

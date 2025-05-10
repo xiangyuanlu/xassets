@@ -215,15 +215,19 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
         mapChannel[id]->Stop();
       }
     }
-    std::this_thread::sleep_for(300ms);
+    if(testCreatChannel.size() > 0){
+      std::this_thread::sleep_for(1200ms);
+    }
     for (auto &id : testCreatChannel) {
       if(mapChannel.count(id)){
         SPDLOG_INFO("delete channel created by order test id:{0}", id);
         mapChannel.erase(id);
       }
     }
+    if(testCreatChannel.size() > 0){
+      std::this_thread::sleep_for(300ms);
+    }
     testCreatChannel.clear();
-    std::this_thread::sleep_for(300ms);
 
     for (auto itm : mapChannel) {
       auto match = itm.second->Match(com1, com2);
@@ -234,6 +238,7 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
       }
     }
     if (channel == nullptr) {
+        SPDLOG_INFO("pairchannel com1:{0}  com2:{1}  do not get channel from map :{0}", com1, com2);
       if (com1 == "COM9" || com1 == "COM10") {
           if (0 == access("/dev/i2c-5", F_OK)) {
             channel = make_shared<PairChannel>(com1, com2);
@@ -251,6 +256,10 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     auto p_channel = std::dynamic_pointer_cast<PairChannel>(channel);
     p_channel->ReOpenPort();
 #endif
+    if (mapChannel.count(channel->ID()) == 0) {
+      mapChannel[channel->ID()] = channel;  // add channel
+    }
+
     string stripID = channel->ID() + ":" + std::to_string(addr);
     SPDLOG_DEBUG("add new strip {0}", stripID);
     std::unique_lock<mutex> slk(mtxStrip);
@@ -262,12 +271,8 @@ int AssetsManager::AddStrip(const string& com1, const string& com2, int addr,
     if (req == nullptr) {
       return -2;
     }
-    auto res = req->Wait(1000);
+    auto res = req->Wait(1500);
     if (res == nullptr) return -3;
-
-    if (mapChannel.count(channel->ID()) == 0) {
-      mapChannel[channel->ID()] = channel;  // add channel
-    }
 
     string insMode = "U";
     if (install_mode == 2) insMode = "L";
@@ -469,7 +474,7 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
         SPDLOG_INFO("add channel created by order test id:{0}", channel->ID());
         testCreatChannel.push_back(channel->ID());
       }
-      std::this_thread::sleep_for(200ms);
+      std::this_thread::sleep_for(500ms);
     }
 
     if (mapChannel.count(channel->ID()) == 0) {
@@ -486,7 +491,7 @@ bool AssetsManager::DelPairChannel(const string& com1, const string& com2) {
       mapChannel[id]->Stop();
     }
   }
-  std::this_thread::sleep_for(200ms);
+  std::this_thread::sleep_for(1000ms);
 
   for (auto &id : testCreatChannel) {
     if (mapChannel.count(id)){

@@ -2,6 +2,8 @@ version: 1.0
 
 LastSetPro: 2
 
+ConfigMode: "outside"
+
 Mqtt:
   - { ip: "", port: "", name: "", id: "" }
   - { ip: "", port: "", name: "", id: "" }

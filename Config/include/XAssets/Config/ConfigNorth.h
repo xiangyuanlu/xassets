@@ -32,6 +32,8 @@ class ConfigNorth : public Config {
   string MD5Txt(string txt);
 
   int GetLastSetPro();
+  string GetConfigMode();
+  bool SetConfigMode(string mod);
 
  private:
   ConfigNorth();

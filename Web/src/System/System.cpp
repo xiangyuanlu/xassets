@@ -418,12 +418,12 @@ void handleNorth(request &req, response &res) {
     }
     rJs["data"] = data;
   } else {
-    if (access("/dev/i2c-5", F_OK) == 0) {
-      rJs["error_code"] = "99";
-      rJs["error_msg"] = "Failed";
-      res.set_status_and_content(status_type::ok, rJs.dump(),   req_content_type::json);
-      return;
-    }
+    // if (access("/dev/i2c-5", F_OK) == 0) {
+    //   rJs["error_code"] = "99";
+    //   rJs["error_msg"] = "Failed";
+    //   res.set_status_and_content(status_type::ok, rJs.dump(),   req_content_type::json);
+    //   return;
+    // }
     auto sv = req.body();
     string bodyStr = string(sv.begin(), sv.end());
     nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());

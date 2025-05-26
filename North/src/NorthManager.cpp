@@ -4,6 +4,7 @@
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/HwAgent.h>
 #include <unistd.h>
+#include <spdlog/spdlog.h>
 
 using namespace xassets::config;
 namespace xassets {
@@ -14,18 +15,18 @@ NorthManager::NorthManager() {
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
 
-  if (0 ==  access("/dev/i2c-5", F_OK)){
-    std::string sn = "99999999";
-    std::string ip = "127.0.0.1";
-    std::string port = "6700";
-    std::string name = "资产管理";
+  // if (0 ==  access("/dev/i2c-5", F_OK)){
+  //   std::string sn = "99999999";
+  //   std::string ip = "127.0.0.1";
+  //   std::string port = "6700";
+  //   std::string name = "资产管理";
 
-    string key = ip + ":" + port;
-    cfg.SetMqtt(ip, std::stoi(port), name, 1);
-    auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
-    mpKEMqtt[key] = kemqtt;
-  }else{
-
+  //   string key = ip + ":" + port;
+  //   cfg.SetMqtt(ip, std::stoi(port), name, 1);
+  //   auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
+  //   mpKEMqtt[key] = kemqtt;
+  // }else
+  {
   if (1 == protocol || 4 == protocol) {
     auto num = cfg.GetMqttNum();
     for (int i = 0; i < num; i++) {
@@ -97,12 +98,16 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
     if (name.empty()) return;
 
     string sn;
+    if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip) && (1 == protocol || 4 == protocol)) {
+      sn = "99999999";
+    }else{
     auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
     hw.GetRainbowCSN(sn);
 #else
     hw.GetSN(sn);
 #endif
+    }
 
     string newKey = ip + ":" + port;
     if (mpKEMqtt.count(newKey) <= 0) {

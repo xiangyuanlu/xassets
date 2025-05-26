@@ -62,17 +62,26 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   ra.set_addr("127.0.0.1");
   ra.set_hardware_info("RB-C3214-I1012-D");
 #else
-  if (access("/dev/i2c-5", F_OK) == 0){
+  if (access("/dev/i2c-5", F_OK) == 0 && "127.0.0.1" == h){
+    SPDLOG_INFO("north mqtt ra set_addr 127.0.0.1"); 
     ra.set_addr("127.0.0.1");
     ra.set_hardware_info("RB-C02PRO");
   }else{
-  if (xassets::util::Network::GetBondStatus()) {
-    ra.set_addr(xassets::util::Network::GetIpByName("bond0"));
-  } else {
-    ra.set_addr(xassets::util::Network::GetIpByName("eth0"));
-  }
+    if (xassets::util::Network::GetBondStatus()) {
+      string ip_addr = xassets::util::Network::GetIpByName("bond0");
+      SPDLOG_INFO("north mqtt ra set bond0 ip_addr:{0}", ip_addr);
+      ra.set_addr(ip_addr);
+    } else {
+      string ip_addr = xassets::util::Network::GetIpByName("eth0");
+      SPDLOG_INFO("north mqtt ra set eth0 ip_addr:{0}", ip_addr);
+      ra.set_addr(ip_addr);
+    }
 
-  ra.set_hardware_info("FAU-A3000-I0404-Dx");
+    if (access("/dev/i2c-5", F_OK) == 0){
+      ra.set_hardware_info("RB-C02PRO");
+    }else{
+      ra.set_hardware_info("FAU-A3000-I0404-Dx");
+    }
   }
 #endif
 
@@ -89,6 +98,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
 }
 
 KEMQTT::~KEMQTT() {
+  SPDLOG_INFO("north mqtt distruct cid:{0} name:{1} port:{2}", SN, name, port);
   running = false;
   trdMonitor.join();
   if (tHandle != 0) {

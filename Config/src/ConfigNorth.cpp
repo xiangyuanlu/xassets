@@ -5,6 +5,7 @@
 #include <openssl/md5.h>
 
 #include <iomanip>
+#include <unistd.h>
 
 namespace xassets {
 
@@ -94,8 +95,12 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name, in
     pNode["name"] = sys_name;
     pNode["port"] = port;
     string sn;
-    auto& hw = xassets::util::HwAgent::GetInstance();
-    hw.GetSN(sn);
+    if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip) && (1 == protocol || 4 == protocol)) {
+      sn = "99999999";
+    }else{
+      auto& hw = xassets::util::HwAgent::GetInstance();
+      hw.GetSN(sn);
+    }
     pNode["id"] =
         sn +
         "@xassets";  //上层根据标识@xassets判断为资产条链接数据，进行其他业务判断

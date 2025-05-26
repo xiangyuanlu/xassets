@@ -375,16 +375,6 @@ void handleNorth(request &req, response &res) {
   ConfigNorth &north = ConfigNorth::GetInstance();
 
   if (req.get_method() == "GET") {
-    auto &northMang = xassets::north::NorthManager::GetInstance();
-    string mod = string(req.get_query_value("mode"));
-    if(!mod.empty()){
-      rJs["error_code"] = "00";
-      rJs["error_msg"] = "Okay";
-      rJs["mode"] = north.GetConfigMode();
-      res.set_status_and_content(status_type::ok, rJs.dump(), req_content_type::json);
-      return;
-    }
-
     auto pro = req.get_query_value("protocol");
     if (pro.empty()) {
       protocol = north.GetLastSetPro();
@@ -429,37 +419,10 @@ void handleNorth(request &req, response &res) {
     rJs["data"] = data;
   } else {
     if (access("/dev/i2c-5", F_OK) == 0) {
-      string mod = string(req.get_query_value("mode"));
-      string ori_mod = north.GetConfigMode();
-      if(!mod.empty()){
-        if("inside" == mod || "outside" == mod) {
-          north.SetConfigMode(mod);
-          if("inside" == mod && "outside" == ori_mod)
-          {
-            SPDLOG_INFO("c02pro north mode switch form outside to inside");
-            xassets::north::NorthManager::GetInstance().RefreshNorth();
-          }
-          if("outside" == mod && "inside" == ori_mod){
-              SPDLOG_INFO("c02pro north mode switch form inside to outside");
-              xassets::north::NorthManager::GetInstance().RefreshNorth();
-          }
-          rJs["error_code"] = "00";
-          rJs["error_msg"] = "Okay";
-          res.set_status_and_content(status_type::ok, rJs.dump(),  req_content_type::json);
-          return;
-        }else{
-          rJs["error_code"] = "98";
-          rJs["error_msg"] = "Failed,mode illegal";
-          res.set_status_and_content(status_type::ok, rJs.dump(),   req_content_type::json);
-          return;
-        }
-      }
-      if("inside" == north.GetConfigMode()) {
-        rJs["error_code"] = "99";
-        rJs["error_msg"] = "Failed, north is inside mode";
-        res.set_status_and_content(status_type::ok, rJs.dump(),   req_content_type::json);
+      rJs["error_code"] = "99";
+      rJs["error_msg"] = "Failed";
+      res.set_status_and_content(status_type::ok, rJs.dump(),   req_content_type::json);
       return;
-      }
     }
     auto sv = req.body();
     string bodyStr = string(sv.begin(), sv.end());

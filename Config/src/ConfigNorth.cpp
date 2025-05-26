@@ -120,12 +120,11 @@ bool ConfigNorth::SetHttp(const string& user, const string& password) {
   nodeYml["LastSetPro"] = 2;
   auto pNode = nodeYml["Http"];
   if (pNode.IsDefined()) {
-    if("dummy" != user){
     pNode["user"] = user;
     pNode["psw"] = password;
     pNode["apikey"] = MD5Txt(user + password);
     txApikey = MD5Txt(user + password);
-    }
+
     FileChange();
     Save();
     return true;
@@ -161,24 +160,5 @@ int ConfigNorth::GetLastSetPro() {
   }
   return 1;
 }
-string ConfigNorth::GetConfigMode(){
-  auto pNode = nodeYml["ConfigMode"];
-  if (pNode.IsDefined()) {
-    return pNode.as<string>();
-  }
-  return "outside";
-}
-
-
-bool ConfigNorth::SetConfigMode(string mod){
-  if("inside" == mod || "outside" == mod){
-      nodeYml["ConfigMode"] = mod;
-      FileChange();
-      Save();
-      return true;
-  }
-  return false;
-}
-
 }  // namespace config
 }  // namespace xassets

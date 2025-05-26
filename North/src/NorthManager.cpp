@@ -14,7 +14,7 @@ NorthManager::NorthManager() {
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
 
-  if ((0 ==  access("/dev/i2c-5", F_OK)) && ("inside" == cfg.GetConfigMode())){
+  if (0 ==  access("/dev/i2c-5", F_OK)){
     std::string sn = "99999999";
     std::string ip = "127.0.0.1";
     std::string port = "6700";
@@ -119,32 +119,6 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
 }
 
 void NorthManager::RefreshNorth() {
-  if ((0 ==  access("/dev/i2c-5", F_OK)) ){
-    if ("inside" == ConfigNorth::GetInstance().GetConfigMode()){
-      std::string sn = "99999999";
-      std::string ip = "127.0.0.1";
-      std::string port = "6700";
-      std::string name = "资产管理";
-
-      string key = ip + ":" + port;
-      ConfigNorth::GetInstance().SetMqtt(ip, std::stoi(port), name, 1);
-      auto kemqtt = make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
-      mpKEMqtt[key] = kemqtt;
-      return;
-    }
-    if ("outside" == ConfigNorth::GetInstance().GetConfigMode()){
-      std::string ip = "127.0.0.1";
-      std::string port = "6700";
-      string key = ip + ":" + port;
-      auto kemqtt = mpKEMqtt.find(key);
-      if (kemqtt != mpKEMqtt.end()) {
-        kemqtt->second = nullptr;
-        mpKEMqtt.erase(kemqtt);
-      }
-      ConfigNorth::GetInstance().SetHttp("dummy","dummy");
-      return;
-    }
-  }
   auto refreshFun =[=](){
     std::this_thread::sleep_for(std::chrono::seconds(2));
     ConfigNorth& north = ConfigNorth::GetInstance();

@@ -40,7 +40,10 @@ NorthManager::NorthManager() {
 
       string key = ip + ":" + port;
       if (mpKEMqtt.count(key) <= 0) {
-        string sn;
+      string sn;
+      if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip)) {
+        sn = "99999999";
+      }else{
         auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
         hw.GetRainbowCSN(sn);
@@ -48,7 +51,7 @@ NorthManager::NorthManager() {
 #else
         hw.GetSN(sn);
 #endif
-
+      }
         auto name = std::get<2>(cfgMqtt);
         if (sn.empty()) {
           sn = "88888888";

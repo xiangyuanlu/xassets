@@ -1234,7 +1234,6 @@ string AssetStrip::ReadTagUSn(int u_pos) {
   if (req == nullptr) {
     return "";
   }
-
   auto rsp = req->Wait(2200);
   if (nullptr == rsp){
     SPDLOG_ERROR("get tag_sn Fail rsp null addr:{0} esn:{1} u_pos:{2}  master_port:{3}  pair_channel_idx:{4}",addr, esn,u_pos, masterPort,  pair_channel_idx);
@@ -1242,7 +1241,7 @@ string AssetStrip::ReadTagUSn(int u_pos) {
     return "";
   }
   if (( false == rsp->OK()) || (rsp->GetDataLen() <=8)) {
-    SPDLOG_ERROR("get tag_sn Fail rsp not ok esn:{0} u_pos:{1} ok:{3} ", esn, u_pos+1, rsp->OK());
+    SPDLOG_ERROR("get tag_sn Fail rsp not ok esn:{0} u_pos:{1} ok:{2} ", esn, u_pos+1, rsp->OK());
     return "";
   }
 
@@ -1272,6 +1271,7 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
 
   auto resp = req->Wait(1000);
   if (resp == nullptr) {
+    SPDLOG_ERROR("SetTagULen Resp Null");
     return -2;
   }
 
@@ -1628,7 +1628,7 @@ int AssetStrip::DoUpgrade() {
 }
 
 static int zero_string = 0;
-
+//call this fun
 int AssetStrip::DO() {
   if(nullptr == channel){
     return 0;
@@ -1911,7 +1911,7 @@ int AssetStrip::DO() {
         if(1 == collection){
           return 1;
         }
-        if(nullptr != etags[i]){
+        if(nullptr != etags[i] && "" != etags[i]->ID() && "FFFFFFFFFFFFFFFF" != etags[i]->ID() ){ //FF** no tag no read
           auto usn = ReadTagUSn(i);
           if(nullptr != etags[i]){
             etags[i]->UpdateSn(usn);

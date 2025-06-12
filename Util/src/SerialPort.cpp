@@ -17,7 +17,7 @@ namespace xassets {
 namespace util {
 
 SerialPort::SerialPort(const string &name)
-    : baudrate(1200), readTimeout(100), fdSp(-1) {
+    : baudrate(1200), readTimeout(300), fdSp(-1) {
   portName = name;
 }
 

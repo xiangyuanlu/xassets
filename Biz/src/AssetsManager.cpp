@@ -473,6 +473,7 @@ shared_ptr<Channel> AssetsManager::GetPairChannel(const string& com1,
       if(1 ==mod){
         SPDLOG_INFO("add channel created by order test id:{0}", channel->ID());
         testCreatChannel.push_back(channel->ID());
+        std::this_thread::sleep_for(1000ms);
       }
       std::this_thread::sleep_for(500ms);
     }

@@ -194,8 +194,6 @@ void PairChannel::recvLoop(int index) {
   int lenExpect = 0;
 
   auto f_trace_pkg = [&](int pos){
-    if("COM9" != port1)
-      return;
     std::array<char, 256> rh;
     rh.fill(0);
     std::memcpy(rh.data(), frm, frmLen);

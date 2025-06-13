@@ -5,6 +5,7 @@
 #include <XAssets/Util/HwAgent.h>
 #include <unistd.h>
 #include <spdlog/spdlog.h>
+#include <XAssets/Biz/XDUDManager.h>
 
 using namespace xassets::config;
 namespace xassets {
@@ -77,6 +78,7 @@ NorthManager& NorthManager::GetInstance() {
 }
 void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
   auto& cfg = ConfigNorth::GetInstance();
+  cfg.SetSkip(0);
 
   if (1 == protocol || 4 == protocol) {
     auto kemqtt = mpKEMqtt.find(key);
@@ -103,6 +105,7 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
     string sn;
     if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip) && (1 == protocol || 4 == protocol)) {
       sn = "99999999";
+      cfg.SetSkip(1);
     }else{
     auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
@@ -111,7 +114,7 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
     hw.GetSN(sn);
 #endif
     }
-
+    XDUDManager::GetInstance().BlingBling();
     string newKey = ip + ":" + port;
     if (mpKEMqtt.count(newKey) <= 0) {
       auto kemqtt =

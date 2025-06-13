@@ -33,6 +33,9 @@ class ConfigNorth : public Config {
 
   int GetLastSetPro();
 
+  int SetSkip(int v);
+  int GetSkip();
+
  private:
   ConfigNorth();
   ~ConfigNorth();

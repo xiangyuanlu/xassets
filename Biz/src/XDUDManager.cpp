@@ -12,6 +12,8 @@
 
 #include "../../Version/version.h"
 #include <unistd.h>
+#include <XAssets/Config/ConfigNorth.h>
+#include <spdlog/spdlog.h>
 using namespace xassets::config;
 namespace xassets {
 
@@ -22,13 +24,16 @@ XDUDManager::XDUDManager() : syncThread(0) {
   autoSync = 0;
   if(0 == access("/dev/i2c-2",F_OK)){
     SetTimeSync("", false, false);
-  }else{
+  }
+
   eth0Status =
       make_shared<fstream>("/sys/class/net/eth0/carrier", ios::in | ios::out);
   eth1Status =
       make_shared<fstream>("/sys/class/net/eth1/carrier", ios::in | ios::out);
   std::thread trdCheck(&XDUDManager::CheckIO, this);
   trdCheck.detach();
+
+  auto skip = ConfigNorth::GetInstance().GetSkip();
 
   AddTelemetry("project_root");
   AddTelemetry("1_1_0", "软件版本", "string", "", [&]() -> shared_ptr<Metric> {
@@ -73,12 +78,14 @@ XDUDManager::XDUDManager() : syncThread(0) {
   });
   AddTelemetry("1_3_0", "硬件版本", "string", "", [&]() -> shared_ptr<Metric> {
 
+  std::string nValue = "RB-C02PRO";
 #ifdef RAINBOW_C
     std::string nValue = "RB-C RJ45 V1.1";
 #else
     // std::string nValue = "G3000";
-    std::string nValue = util::Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print "
-        "$2}'");
+    if (access(" /opt/hw_ver.log", F_OK) == 0) {
+      nValue = util::Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print ""$2}'");
+    }
 #endif
 
     if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax ||
@@ -97,13 +104,14 @@ XDUDManager::XDUDManager() : syncThread(0) {
   });
 
   AddTelemetry("1_4_0", "操作系统", "string", "", [&]() -> shared_ptr<Metric> {
-
+  std::string nValue = "Debian Kernel-V5.10.110";
 #ifdef RAINBOW_C
     std::string nValue = "Linux-3.14.28";
 #else
     // std::string nValue = "Linux-3.10.108";
-    std::string nValue = util::Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print "
-        "$2}'");
+    if (access(" /opt/hw_ver.log", F_OK) == 0) {
+      nValue = util::Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print ""$2}'");
+    }
 #endif
     if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax ||
         (nValue != prevTxtValue[3])) {
@@ -128,7 +136,11 @@ XDUDManager::XDUDManager() : syncThread(0) {
       hw.GetRainbowCSN(sn);
       // sn = "99999999";   云机柜镜像部署要求使用统一的sn
     #else
-      hw.GetSN(sn);
+      if(1== skip){
+        sn = "99999999";
+      }else{
+        hw.GetSN(sn);
+      }
     #endif
 
     if (std::abs(timeInvalid - prevTime[14]) > ValuePushMax ||
@@ -300,7 +312,7 @@ XDUDManager::XDUDManager() : syncThread(0) {
 
   SetTimeSync("", false, false);
 #endif
-}
+  BlingBling();
 }
 
 
@@ -360,9 +372,17 @@ void XDUDManager::AddTelemetry(string id, string name, string vtype,
 }
 
 int XDUDManager::Invalidate(int mod) {
+  auto& cfg = ConfigNorth::GetInstance();
+  if(1 == cfg.GetSkip()){
+    return 0;
+  }
+
   if (mod == 0) {
     timeInvalid = std::time(nullptr);
     for (auto tele : mpTelemetry) {
+      if (0 == access("/dev/i2c-5", F_OK) && std::string::npos != tele.first.find("0_001_2")) {
+        continue;
+      }
       tele.second->Invalidate();
     }
   } else {
@@ -372,6 +392,24 @@ int XDUDManager::Invalidate(int mod) {
   }
   return 0;
 }
+
+void XDUDManager::BlingBling(){
+  auto& cfg = ConfigNorth::GetInstance();
+  if(1 == cfg.GetSkip()){
+    for (auto tele : mpTelemetry) {
+      MetricManager::GetInstance().DelTelemetry(tele.second);
+    }
+  }else{
+    for (auto tele : mpTelemetry) {
+      if (0 == access("/dev/i2c-5", F_OK) && std::string::npos != tele.first.find("0_001_2")) {
+        MetricManager::GetInstance().DelTelemetry(tele.second);
+        continue;
+      }
+      MetricManager::GetInstance().AddTelemetry(tele.second);
+    }
+  }
+}
+
 
 void XDUDManager::CheckIO() {
   auto& cfgGpio = ConfigGpio::GetInstance();

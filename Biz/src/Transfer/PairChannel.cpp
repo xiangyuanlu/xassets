@@ -230,6 +230,7 @@ void PairChannel::recvLoop(int index) {
       SPDLOG_TRACE("RX {0} read timetout, drop pkg next line", index ? port2 : port1);
       f_trace_pkg(1);
       resetIter();
+      continue;;
     }
 
     //收到一包数据,重新处理
@@ -237,6 +238,7 @@ void PairChannel::recvLoop(int index) {
     //已收到的包 + 新收到的包大于期待包
     if((0 != lenExpect) && (frmLen + length > lenExpect)){
       resetIter();
+      continue;
     }
     for (int i = 0; i < length; i++) {
       frm[frmLen++] = buffer[i];

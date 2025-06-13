@@ -165,5 +165,21 @@ int ConfigNorth::GetLastSetPro() {
   }
   return 1;
 }
+
+int ConfigNorth::SetSkip(int v){
+  nodeYml["SkipTele"] = v;
+  FileChange();
+  Save();
+  return 0;
+}
+
+int ConfigNorth::GetSkip(){
+  auto pNode = nodeYml["SkipTele"];
+  if (pNode.IsDefined()) {
+    return pNode.as<int>();
+  }
+  return 0;
+}
+
 }  // namespace config
 }  // namespace xassets

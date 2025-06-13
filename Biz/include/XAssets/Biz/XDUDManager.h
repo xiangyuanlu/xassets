@@ -15,6 +15,7 @@ class XDUDManager {
   static XDUDManager& GetInstance();
   void SetTimeSync(const string& ip, bool autoSync, bool nowSync);
   int Invalidate(int mod);
+  void BlingBling();
 
 private:
   XDUDManager();

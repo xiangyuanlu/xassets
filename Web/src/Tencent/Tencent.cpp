@@ -123,6 +123,7 @@ void handleU(request &req, response &res) {
     if(1 == north_protcol || 4 ==  north_protcol){
       jsonF js;
       js["err_code"] = -6;
+      js["err_message"] = "not support set_status, only http north support set";
       res.set_status_and_content(status_type::ok, js.dump(),req_content_type::json);
       return;
     }

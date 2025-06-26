@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cinatra/nlohmann_json.hpp>
 #include <thread>
+#include <XAssets/Config/ConfigNorth.h>
 
 using namespace std::chrono;
 // using namespace nlohmann;
@@ -117,6 +118,15 @@ void handleU(request &req, response &res) {
       return;
     }
   } else if (req.get_method() == method_name(POST)) {
+
+    auto north_protcol = xassets::config::ConfigNorth::GetInstance().GetLastSetPro();
+    if(1 == north_protcol || 4 ==  north_protcol){
+      jsonF js;
+      js["err_code"] = -6;
+      res.set_status_and_content(status_type::ok, js.dump(),req_content_type::json);
+      return;
+    }
+
     auto action = req.get_query_value("action");
     if (action == "set_status") {
       ETagLedManager::GetInstance().Reset();

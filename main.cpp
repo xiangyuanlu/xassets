@@ -165,6 +165,7 @@ int watchdog() {
     if (appPid <= 0) {
       appPid = fork();
       if (appPid == 0) {
+        SPDLOG_ERROR("fork pid return 0");
         prevUsage = -1;
         execlp(appName.c_str(), "xassets", NULL);
         break;

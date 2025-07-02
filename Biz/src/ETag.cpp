@@ -326,7 +326,7 @@ json ETag::ToGjJson() {
       sts = 6;
       break;
     case 0x21:
-      sts = 4;
+      sts = 7;
       break;
     default:
       break;

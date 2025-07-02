@@ -33,7 +33,7 @@ void handleSystem(request &req, response &res) {
     std::string hw_version = "RB-C02PRO";
     std::string sys_version = "Debian Kernel-V5.10.110";
 
-    if (access(" /opt/hw_ver.log", F_OK) == 0) {
+    if (access("/opt/hw_ver.log", F_OK) == 0) {
       hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print " "$2}'");
       sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print " "$2}'");
     }

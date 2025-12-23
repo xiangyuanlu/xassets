@@ -35,6 +35,9 @@ WebAPI::WebAPI() {
   server->set_download_check([](request &req, response &res) -> bool {
       //下载文件根据不同url，先生成对应文件
       auto url = string(req.get_url());
+      if (url.find("..") != string::npos || url.find("passwd") != string::npos|| url.find("shadow") != string::npos) {
+        return false;
+      }
       if (url.find("abnormal_dev.csv") != string::npos) {
           handleStripAbnormal(req, res);
       }
@@ -54,6 +57,13 @@ WebAPI::WebAPI() {
   server->set_http_handler<GET>(
       "/", [](request& req, response& res) { res.redirect("/index.html"); });
 
+  server->set_validate(1024*1024, [](request &req) -> bool{
+    auto url = string(req.get_url());
+    if (url.find("..") != string::npos || url.find("passwd") != string::npos|| url.find("shadow") != string::npos) {
+      return false;
+    }
+    return true;
+    });
   InitAuth(server);
   InitRealtime(server);
   InitStripManager(server);

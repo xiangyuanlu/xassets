@@ -13,6 +13,57 @@
 
 #include <cinatra/nlohmann_json.hpp>
 #include <thread>
+#include <algorithm>
+#include <cctype>
+
+namespace {
+// XSS attack detection - checks for dangerous patterns in URL/query strings
+bool containsXssPattern(const std::string& input) {
+  if (input.empty()) {
+    return false;
+  }
+
+  // Convert to lowercase for case-insensitive matching
+  std::string lower = input;
+  std::transform(lower.begin(), lower.end(), lower.begin(),
+                 [](unsigned char c) { return std::tolower(c); });
+
+  // Check for dangerous HTML/script tags
+  static const std::vector<std::string> dangerousPatterns = {
+      "<script",    "</script",   "<img",       "<svg",
+      "<iframe",    "<object",    "<embed",     "<link",
+      "<style",     "<meta",      "<body",      "<form",
+      "<input",     "<button",    "<textarea",  "<select",
+      "javascript:", "vbscript:", "data:",      "expression(",
+      "onload=",    "onerror=",   "onclick=",   "onmouseover=",
+      "onfocus=",   "onblur=",    "onsubmit=",  "onkeydown=",
+      "onkeyup=",   "onkeypress=", "onchange=", "ondblclick=",
+      "onmousedown=", "onmouseup=", "onmousemove=", "onmouseout=",
+      "oncontextmenu=", "ondrag=", "ondrop=","..","passwd","shadow",
+  };
+
+  for (const auto& pattern : dangerousPatterns) {
+    if (lower.find(pattern) != std::string::npos) {
+      return true;
+    }
+  }
+
+  // Check for suspicious character combinations commonly used in XSS
+  // Pattern: < followed by any letter (potential HTML tag)
+  if (input.size() >= 2) {
+    for (size_t i = 0; i < input.size() - 1; ++i) {
+      if (input[i] == '<' && std::isalpha(static_cast<unsigned char>(input[i + 1]))) {
+        return true;
+      }
+      if (input[i] == '<' && input[i + 1] == '/') {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+}  // namespace
 
 using namespace nlohmann;
 using namespace xassets::config;
@@ -35,7 +86,11 @@ WebAPI::WebAPI() {
   server->set_download_check([](request &req, response &res) -> bool {
       //下载文件根据不同url，先生成对应文件
       auto url = string(req.get_url());
-      if (url.find("..") != string::npos || url.find("passwd") != string::npos|| url.find("shadow") != string::npos) {
+      // if (url.find("..") != string::npos || url.find("passwd") != string::npos|| url.find("shadow") != string::npos) {
+      //   return false;
+      // }
+      // XSS protection
+      if (containsXssPattern(url)) {
         return false;
       }
       if (url.find("abnormal_dev.csv") != string::npos) {
@@ -59,7 +114,11 @@ WebAPI::WebAPI() {
 
   server->set_validate(1024*1024, [](request &req) -> bool{
     auto url = string(req.get_url());
-    if (url.find("..") != string::npos || url.find("passwd") != string::npos|| url.find("shadow") != string::npos) {
+    // if (url.find("..") != string::npos || url.find("passwd") != string::npos|| url.find("shadow") != string::npos) {
+    //   return false;
+    // }
+    // XSS protection - check URL and query string
+    if (containsXssPattern(url)) {
       return false;
     }
     return true;

@@ -15,6 +15,7 @@
 #include <thread>
 #include <algorithm>
 #include <cctype>
+#include <spdlog/spdlog.h>
 
 namespace {
 // XSS attack detection - checks for dangerous patterns in URL/query strings
@@ -30,10 +31,10 @@ bool containsXssPattern(const std::string& input) {
 
   // Check for dangerous HTML/script tags
   static const std::vector<std::string> dangerousPatterns = {
-      "<script",    "</script",   "<img",       "<svg",
-      "<iframe",    "<object",    "<embed",     "<link",
-      "<style",     "<meta",      "<body",      "<form",
-      "<input",     "<button",    "<textarea",  "<select",
+      "script",    "/script",   "<img",       "<svg",
+      "iframe",    "object",    "embed",     "link",
+      "style",     "<meta",      "body",      "form",
+      "input",     "button",    "textarea",  "select",
       "javascript:", "vbscript:", "data:",      "expression(",
       "onload=",    "onerror=",   "onclick=",   "onmouseover=",
       "onfocus=",   "onblur=",    "onsubmit=",  "onkeydown=",

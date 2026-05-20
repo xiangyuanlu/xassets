@@ -22,6 +22,7 @@ class HwAgent {
   int GetSN(string& sn);
   int GetRainbowCSN(string& sn);
   string& GetMAC(int n);
+  int GetVersionInfo(string& hw_version, string& sys_version);
 
  private:
   string SN;

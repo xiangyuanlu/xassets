@@ -5,6 +5,7 @@
 #include <XAssets/Config/ConfigNorth.h>
 #include <XAssets/North/NorthManager.h>
 #include <XAssets/Util/Exec.h>
+#include <XAssets/Util/HwAgent.h>
 #include <XAssets/Util/Network.h>
 #include <XAssets/Util/Time.h>
 #include <XAssets/Web/System/System.h>
@@ -33,10 +34,7 @@ void handleSystem(request &req, response &res) {
     std::string hw_version = "RB-C02PRO";
     std::string sys_version = "Debian Kernel-V5.10.110";
 
-    if (access("/opt/hw_ver.log", F_OK) == 0) {
-      hw_version = Exec::Run("cat /opt/hw_ver.log | grep HardWareVersion |  awk -F \"\\\"\" '{print " "$2}'");
-      sys_version = Exec::Run("cat /opt/hw_ver.log | grep KernelVersion |  awk -F \"\\\"\" '{print " "$2}'");
-    }
+    xassets::util::HwAgent::GetInstance().GetVersionInfo(hw_version, sys_version);
     string sw_version = tag_name.substr(0, tag_name.rfind("-"));  //应用软件版本
     sw_version = sw_version.substr(0, sw_version.rfind("-"));
 

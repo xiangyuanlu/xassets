@@ -10,6 +10,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include <fstream>
 #include <iostream>
 
 namespace xassets {
@@ -219,6 +220,39 @@ string &HwAgent::GetMAC(int n) {
     return mac1;
   }
   return mac0;
+}
+
+static bool ReadQuotedValue(const std::string &line, std::string &value) {
+  auto begin = line.find('"');
+  if (begin == std::string::npos) {
+    return false;
+  }
+
+  auto end = line.find('"', begin + 1);
+  if (end == std::string::npos || end <= begin + 1) {
+    return false;
+  }
+
+  value = line.substr(begin + 1, end - begin - 1);
+  return true;
+}
+
+int HwAgent::GetVersionInfo(string &hw_version, string &sys_version) {
+  std::ifstream file("/opt/hw_ver.log");
+  if (!file.is_open()) {
+    return -1;
+  }
+
+  std::string line;
+  while (std::getline(file, line)) {
+    if (line.find("HardWareVersion") != std::string::npos) {
+      ReadQuotedValue(line, hw_version);
+    } else if (line.find("KernelVersion") != std::string::npos) {
+      ReadQuotedValue(line, sys_version);
+    }
+  }
+
+  return 0;
 }
 }  // namespace util
 }  // namespace xassets

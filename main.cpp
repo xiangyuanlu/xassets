@@ -8,6 +8,7 @@
 #include <XAssets/Util/Network.h>
 #include <XAssets/Web/WebAPI.h>
 #include <breakpad/client/linux/handler/exception_handler.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <getopt.h>
 #include <gflags/gflags.h>
@@ -18,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <iostream>
@@ -165,45 +167,62 @@ int watchdog() {
     if (appPid <= 0) {
       appPid = fork();
       if (appPid == 0) {
-        SPDLOG_ERROR("fork pid return 0");
         prevUsage = -1;
         execlp(appName.c_str(), "xassets", NULL);
-        break;
+        SPDLOG_ERROR("exec {} failed: {}", appName, strerror(errno));
+        _exit(127);
+      } else if (appPid < 0) {
+        SPDLOG_ERROR("fork failed: {}", strerror(errno));
+        appPid = -1;
       } else {
         procFile = "/proc/" + std::to_string(appPid) + "/status";
         SPDLOG_INFO("fork pid:{0}", appPid);
       }
     } else {
-      std::ifstream fs(procFile);
-      if (fs.is_open()) {
-        int state = 0;
-        while (fs.getline(line, 256)) {
-          if (!memcmp(line, "State:", 6)) {
-            if (line[7] == 'Z') {
-              state = 1;
-            }
-            if (secNum < StatPeriod) {
-              break;
-            }
-          } else if (!memcmp(line, "FDSize:", 7)) {
-            fdSizeTxt = string(line, strlen(line));
-          } else if (!memcmp(line, "VmSize:", 7)) {
-            vmSizeTxt = string(line, strlen(line));
-          } else if (!memcmp(line, "VmRSS:", 6)) {
-            vmRssSizeTxt = string(line, strlen(line));
-          } else if (!memcmp(line, "Threads:", 8)) {
-            threadsTxt = string(line, strlen(line));
-          }
+      int status = 0;
+      pid_t waitResult = waitpid(appPid, &status, WNOHANG);
+      if (waitResult == appPid) {
+        if (WIFEXITED(status)) {
+          SPDLOG_ERROR("pid:{} exited with status:{}", appPid,
+                       WEXITSTATUS(status));
+        } else if (WIFSIGNALED(status)) {
+          SPDLOG_ERROR("pid:{} terminated by signal:{}", appPid,
+                       WTERMSIG(status));
+        } else {
+          SPDLOG_ERROR("pid:{} changed state, status:{}", appPid, status);
         }
-        if (state != 0) {
+        appPid = -1;
+      } else if (waitResult < 0) {
+        if (errno == ECHILD) {
+          SPDLOG_ERROR("pid:{} is no longer a child", appPid);
           appPid = -1;
+        } else {
+          SPDLOG_ERROR("waitpid for pid:{} failed:{}", appPid,
+                       strerror(errno));
         }
       } else {
-        appPid = -1;
+        std::ifstream fs(procFile);
+        if (fs.is_open()) {
+          while (fs.getline(line, 256)) {
+            if (!memcmp(line, "State:", 6)) {
+              if (secNum < StatPeriod) {
+                break;
+              }
+            } else if (!memcmp(line, "FDSize:", 7)) {
+              fdSizeTxt = string(line, strlen(line));
+            } else if (!memcmp(line, "VmSize:", 7)) {
+              vmSizeTxt = string(line, strlen(line));
+            } else if (!memcmp(line, "VmRSS:", 6)) {
+              vmRssSizeTxt = string(line, strlen(line));
+            } else if (!memcmp(line, "Threads:", 8)) {
+              threadsTxt = string(line, strlen(line));
+            }
+          }
+        }
       }
     }
 
-    if (secNum >= StatPeriod) {
+    if (secNum >= StatPeriod && appPid > 0) {
       SPDLOG_INFO("pid:{0} ,{1},{2},{3},{4}", appPid, fdSizeTxt, vmSizeTxt,
                   vmRssSizeTxt, threadsTxt);
 

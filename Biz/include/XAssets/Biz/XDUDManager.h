@@ -2,6 +2,7 @@
 
 #include <map>
 #include <memory>
+#include <mutex>
 
 #include "XAssets/Biz/Monitor/Telemetry.h"
 using namespace std;
@@ -32,6 +33,7 @@ private:
   std::string timeServer;
   bool autoSync;
   pthread_t syncThread;
+  std::mutex timeSyncMutex;
 
   int prevValue[20] = {
       0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,

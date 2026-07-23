@@ -463,6 +463,7 @@ void XDUDManager::CheckIO() {
 }
 
 void XDUDManager::SetTimeSync(const string& ip, bool autosync, bool nowsync) {
+  std::unique_lock<std::mutex> timeLock(timeSyncMutex);
   ConfigGlobal& confGbl = ConfigGlobal::GetInstance();
   string ntpFilePath = confGbl.CurrentDir() + "/config/ntp.yaml";
   confGbl.PeelFile("ntp.yaml");
@@ -481,8 +482,9 @@ void XDUDManager::SetTimeSync(const string& ip, bool autosync, bool nowsync) {
       }
       nodeYml["last_update_time"] = util::CTime::GetSystemTime();
     }
-    std::ofstream fout(ntpFilePath);
-    fout << nodeYml;
+    if (!Config::SaveYamlFile(ntpFilePath, nodeYml)) {
+      SPDLOG_ERROR("failed to save {}", ntpFilePath);
+    }
     timeServer = ip;
     autoSync = autosync;
   } else {
@@ -504,14 +506,24 @@ void XDUDManager::SetTimeSync(const string& ip, bool autosync, bool nowsync) {
 }
 
 void XDUDManager::TimeSync() {
-  std::chrono::seconds(2);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
   string filePath =
       ConfigGlobal::GetInstance().CurrentDir() + "/config/ntp.yaml";
-  while (autoSync) {
-    std::chrono::seconds(3600);  // 1h sync time
-    string strCmd = "/usr/bin/ntpdate -b " + timeServer + " && hwclock -uw";
+  for (;;) {
+    std::this_thread::sleep_for(std::chrono::hours(1));
+    string server;
+    {
+      std::unique_lock<std::mutex> timeLock(timeSyncMutex);
+      if (!autoSync) {
+        break;
+      }
+      server = timeServer;
+    }
+    string strCmd = "/usr/bin/ntpdate -b " + server + " && hwclock -uw";
     string strRet = util::Exec::Run(strCmd);
 
+    std::unique_lock<std::mutex> timeLock(timeSyncMutex);
+    ConfigGlobal::GetInstance().PeelFile("ntp.yaml");
     auto ntpYml = YAML::LoadFile(filePath);
     if (strRet.find("step time server") == string::npos) {
       ntpYml["update_status"] = 0;
@@ -519,10 +531,14 @@ void XDUDManager::TimeSync() {
       ntpYml["update_status"] = 1;
     }
     ntpYml["last_update_time"] = util::CTime::GetSystemTime();
-    std::ofstream fo(filePath);
-    fo << ntpYml;
+    if (!Config::SaveYamlFile(filePath, ntpYml)) {
+      SPDLOG_ERROR("failed to save {}", filePath);
+    }
   }
-  syncThread = 0;
+  {
+    std::unique_lock<std::mutex> timeLock(timeSyncMutex);
+    syncThread = 0;
+  }
 }
 }  // namespace biz
 }  // namespace xassets

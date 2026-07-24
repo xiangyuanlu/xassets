@@ -12,6 +12,7 @@ namespace xassets {
 namespace north {
 
 NorthManager::NorthManager() {
+  mosqpp::lib_init();
 
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
@@ -31,36 +32,7 @@ NorthManager::NorthManager() {
   if (1 == protocol || 4 == protocol) {
     auto num = cfg.GetMqttNum();
     for (int i = 0; i < num; i++) {
-      auto cfgMqtt = cfg.GetMqtt(i);
-
-      auto ip = std::get<0>(cfgMqtt);
-      if (ip.empty()) continue;
-
-      auto port = std::get<1>(cfgMqtt);
-      if (port.empty()) continue;
-
-      string key = ip + ":" + port;
-      if (mpKEMqtt.count(key) <= 0) {
-      string sn;
-      if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip)) {
-        sn = "99999999";
-      }else{
-        auto& hw = xassets::util::HwAgent::GetInstance();
-#ifdef RAINBOW_C
-        hw.GetRainbowCSN(sn);
-        // sn = "99999999";   云机柜镜像部署要求使用统一的sn
-#else
-        hw.GetSN(sn);
-#endif
-      }
-        auto name = std::get<2>(cfgMqtt);
-        if (sn.empty()) {
-          sn = "88888888";
-        }
-        auto kemqtt =
-            make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
-        mpKEMqtt[key] = kemqtt;
-      }
+      AddNorth(i, protocol);
     }
   } else if (3 == protocol) {
     // auto& ccbIOT = CCBIOT::GetInstance();
@@ -71,62 +43,97 @@ NorthManager::NorthManager() {
 }
 }
 
-NorthManager::~NorthManager() {}
+NorthManager::~NorthManager() {
+  {
+    std::lock_guard<std::mutex> lock(mtxKEMqtt);
+    mpKEMqtt.clear();
+  }
+  mosqpp::lib_cleanup();
+}
 NorthManager& NorthManager::GetInstance() {
   static NorthManager mng;
   return mng;
 }
-void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
+
+bool NorthManager::AddNorth(int index, int protocol) {
   auto& cfg = ConfigNorth::GetInstance();
-  cfg.SetSkip(0);
+  auto cfgMqtt = cfg.GetMqtt(index);
+  auto ip = std::get<0>(cfgMqtt);
+  auto port = std::get<1>(cfgMqtt);
+  auto name = std::get<2>(cfgMqtt);
+  if (ip.empty() || port.empty() || name.empty()) {
+    return false;
+  }
 
-  if (1 == protocol || 4 == protocol) {
-    auto kemqtt = mpKEMqtt.find(key);
-    if (kemqtt != mpKEMqtt.end()) {
-      kemqtt->second = nullptr;
-      mpKEMqtt.erase(kemqtt);
-    }
+  string key = ip + ":" + port;
+  std::lock_guard<std::mutex> lock(mtxKEMqtt);
+  if (mpKEMqtt.count(key) > 0) {
+    return false;
+  }
 
-    auto num = cfg.GetMqttNum();
-    if (inedx >= num) {
-      return;
-    }
-    auto cfgMqtt = cfg.GetMqtt(inedx);
-
-    auto ip = std::get<0>(cfgMqtt);
-    if (ip.empty()) return;
-
-    auto port = std::get<1>(cfgMqtt);
-    if (port.empty()) return;
-
-    auto name = std::get<2>(cfgMqtt);
-    if (name.empty()) return;
-
-    string sn;
-    if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip) && (1 == protocol || 4 == protocol)) {
-      sn = "99999999";
-      cfg.SetSkip(1);
-    }else{
+  string sn;
+  if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1" == ip) &&
+      (protocol == 1 || protocol == 4)) {
+    sn = "99999999";
+    cfg.SetSkip(1);
+  } else {
     auto& hw = xassets::util::HwAgent::GetInstance();
 #ifdef RAINBOW_C
     hw.GetRainbowCSN(sn);
 #else
     hw.GetSN(sn);
 #endif
+  }
+  if (sn.empty()) {
+    sn = "88888888";
+  }
+
+  mpKEMqtt[key] =
+      make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
+  return true;
+}
+
+void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
+  auto& cfg = ConfigNorth::GetInstance();
+  cfg.SetSkip(0);
+
+  if (1 == protocol || 4 == protocol) {
+    shared_ptr<KEMQTT> oldClient;
+    {
+      std::lock_guard<std::mutex> lock(mtxKEMqtt);
+      auto kemqtt = mpKEMqtt.find(key);
+      if (kemqtt != mpKEMqtt.end()) {
+        oldClient = std::move(kemqtt->second);
+        mpKEMqtt.erase(kemqtt);
+      }
+    }
+    oldClient.reset();
+
+    auto num = cfg.GetMqttNum();
+    if (inedx >= num) {
+      return;
     }
     XDUDManager::GetInstance().BlingBling();
-    string newKey = ip + ":" + port;
-    if (mpKEMqtt.count(newKey) <= 0) {
-      auto kemqtt =
-          make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
-      mpKEMqtt[newKey] = kemqtt;
-    }
+    AddNorth(inedx, protocol);
   } else if (3 == protocol) {
     // auto& ccbIOT = CCBIOT::GetInstance();
     // ccbIOT.Stop();
     // auto cfgSdk = cfg.GetSDK();
     // ccbIOT.Start(std::get<0>(cfgSdk), std::get<1>(cfgSdk), std::get<2>(cfgSdk));
   }
+}
+
+std::string NorthManager::GetStatus(const string& key) {
+  shared_ptr<KEMQTT> client;
+  {
+    std::lock_guard<std::mutex> lock(mtxKEMqtt);
+    auto it = mpKEMqtt.find(key);
+    if (it == mpKEMqtt.end()) {
+      return "NOT_FOUND";
+    }
+    client = it->second;
+  }
+  return client == nullptr ? "NOT_FOUND" : client->GetStatus();
 }
 
 void NorthManager::RefreshNorth() {

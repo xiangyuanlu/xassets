@@ -1,5 +1,9 @@
 
 #include <XAssets/Config/Config.h>
+#include <atomic>
+#include <cerrno>
+#include <cstdio>
+#include <ctime>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -12,6 +16,60 @@ CMRC_DECLARE(yaml);
 CMRC_DECLARE(misc);
 namespace xassets {
 namespace config {
+
+namespace {
+
+std::atomic<unsigned long> tempFileSequence{0};
+
+bool WriteFileAtomically(const string& filePath, const char* data, size_t size,
+                         mode_t mode) {
+  string tempPath = filePath + ".tmp." + std::to_string(getpid()) + "." +
+                    std::to_string(tempFileSequence.fetch_add(1));
+  int fd = open(tempPath.c_str(), O_WRONLY | O_CREAT | O_EXCL, mode);
+  if (fd < 0) {
+    return false;
+  }
+
+  size_t written = 0;
+  while (written < size) {
+    ssize_t result = write(fd, data + written, size - written);
+    if (result < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      close(fd);
+      unlink(tempPath.c_str());
+      return false;
+    }
+    if (result == 0) {
+      close(fd);
+      unlink(tempPath.c_str());
+      return false;
+    }
+    written += static_cast<size_t>(result);
+  }
+
+  bool syncSuccess = fsync(fd) == 0;
+  bool closeSuccess = close(fd) == 0;
+  bool success = syncSuccess && closeSuccess &&
+                 rename(tempPath.c_str(), filePath.c_str()) == 0;
+  if (!success) {
+    unlink(tempPath.c_str());
+    return false;
+  }
+
+  auto separator = filePath.find_last_of('/');
+  string directory =
+      separator == string::npos ? "." : filePath.substr(0, separator);
+  int directoryFd = open(directory.c_str(), O_RDONLY | O_DIRECTORY);
+  if (directoryFd >= 0) {
+    fsync(directoryFd);
+    close(directoryFd);
+  }
+  return true;
+}
+
+}  // namespace
 
 string Config::CurrentDir() {
   if (0 == access("/dev/i2c-5", F_OK)) {
@@ -93,6 +151,7 @@ void Config::PeelFile(const string& fileName) {
   }
   fullPath += "/" + fileName;
   bool fileOK = true;
+  string corruptPath;
   if (access(fullPath.c_str(), F_OK) != 0) {
     fileOK = false;
   } else {
@@ -101,18 +160,36 @@ void Config::PeelFile(const string& fileName) {
     int size = statbuf.st_size;
     if (size <= 0) {
       fileOK = false;
+    } else {
+      try {
+        YAML::LoadFile(fullPath);
+      } catch (const YAML::Exception& exception) {
+        corruptPath =
+            fullPath + ".corrupt-" + std::to_string(std::time(nullptr));
+        fprintf(stderr, "Invalid YAML file %s: %s; preserving as %s\n",
+                fullPath.c_str(), exception.what(), corruptPath.c_str());
+        if (rename(fullPath.c_str(), corruptPath.c_str()) != 0) {
+          corruptPath.clear();
+        }
+        fileOK = false;
+      }
     }
   }
   if (!fileOK) {
     auto fs = cmrc::yaml::get_filesystem();
     auto cfgYaml = fs.open("yaml/" + fileName);
-    int fd = open(fullPath.c_str(), O_RDWR | O_CREAT, 0660);
-    if (fd >= 0) {
-      int r = write(fd, cfgYaml.cbegin(), cfgYaml.size());
-      close(fd);
-      system("sync");
+    if (!WriteFileAtomically(fullPath, cfgYaml.cbegin(), cfgYaml.size(), 0660)) {
+      fprintf(stderr, "Failed to restore YAML file %s\n", fullPath.c_str());
+      if (!corruptPath.empty()) {
+        rename(corruptPath.c_str(), fullPath.c_str());
+      }
     }
   }
+}
+bool Config::SaveYamlFile(const string& filePath, const YAML::Node& node) {
+  string yaml = YAML::Dump(node);
+  yaml.push_back('\n');
+  return WriteFileAtomically(filePath, yaml.data(), yaml.size(), 0660);
 }
 void Config::FileChange() {
   std::unique_lock<mutex> lk(mtxFile);
@@ -120,12 +197,8 @@ void Config::FileChange() {
 }
 void Config::Save() {
   std::unique_lock<mutex> lk(mtxFile);
-  if (fileChanged) {
-    std::ofstream fout(fullPath);
-
-    fout << nodeYml;
+  if (fileChanged && SaveYamlFile(fullPath, nodeYml)) {
     fileChanged = false;
-    system("sync");
   }
 }
 

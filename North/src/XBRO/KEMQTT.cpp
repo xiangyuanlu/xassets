@@ -86,8 +86,6 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
 #endif
 
   password = ra.SerializeAsString();
-  mosqpp::lib_init(); // Mandatory initialization for mosquitto library
-
   // client_id
   username_pw_set("register", password.c_str());
   loop_start();
@@ -105,13 +103,25 @@ KEMQTT::~KEMQTT() {
     pthread_cancel(tHandle);
   }
   loop_stop(true);       // Kill the thread
-  mosqpp::lib_cleanup(); // Mosquitto library cleanup
 
 #ifdef MQTT_BREAKCACHE
   string filePath =
       "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" + to_string(port);
   unlink(filePath.c_str());
 #endif
+}
+
+std::string KEMQTT::GetStatus() const {
+  if (!running.load()) {
+    return "STOPPED";
+  }
+  if (connectStatus.load() && regOK.load()) {
+    return "CONNECTED";
+  }
+  if (connectStatus.load()) {
+    return "REGISTERING";
+  }
+  return "DISCONNECTED";
 }
 
 void KEMQTT::Monitor() {
@@ -266,7 +276,7 @@ void KEMQTT::MetricPublish() {
       }
 #endif
 
-      MetricManager::GetInstance().PushAllMetric();
+      MetricManager::GetInstance().PushAllMetric(mq);
     }
     auto teles = mq->GetTelemetry();
     sendTeles(teles);
@@ -362,7 +372,7 @@ void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
     connectStatus = true;
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", hosts[hostIndex], port,
-                regOK);
+                regOK.load());
     if (!regOK) {
       subscribe(&midReg, topicReg.c_str(), 1);
     } else {

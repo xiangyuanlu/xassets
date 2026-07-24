@@ -30,6 +30,26 @@ void MetricManager::PushAllMetric() {
   }
 }
 
+void MetricManager::PushAllMetric(
+    const shared_ptr<MetricQueue>& targetQueue) {
+  if (targetQueue == nullptr) {
+    return;
+  }
+
+  std::vector<shared_ptr<Metric>> vec;
+  {
+    std::unique_lock<std::mutex> lock(mtxMetricsAll);
+    for (auto itm : metricsAll) {
+      vec.push_back(itm.second);
+    }
+  }
+
+  targetQueue->ClearMetric();
+  for (auto& metric : vec) {
+    targetQueue->AddMetric(metric);
+  }
+}
+
 int MetricManager::AddMetric(shared_ptr<Metric> m) {
   {
     std::unique_lock<std::mutex> lock(mtxMetricsAll);

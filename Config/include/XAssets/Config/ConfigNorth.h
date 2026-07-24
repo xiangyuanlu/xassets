@@ -4,6 +4,7 @@
 
 #include <list>
 #include <tuple>
+#include <vector>
 namespace xassets {
 
 namespace config {
@@ -15,6 +16,9 @@ class ConfigNorth : public Config {
  public:
   int GetMqttNum();
   std::tuple<string, string, string, string> GetMqtt(int index);
+  std::vector<std::tuple<string, string, string, string>> GetMqttList();
+  int AddMqtt(const string& ip, int port, const string& sys_name,
+              int protocol = 1);
   void GetMqtt(string& ip, int& port, string& sys_name, string& sys_id);
   void GetNextMqtt(int index, string& ip, int& port, string& sys_name,
                    string& sys_id);
@@ -43,6 +47,7 @@ class ConfigNorth : public Config {
   ConfigNorth& operator=(const ConfigNorth&) = delete;
   string txApikey;
   int httpLimit = 0;
+  std::mutex mtxMqtt;
 };
 }  // namespace config
 }  // namespace xassets

@@ -11,6 +11,26 @@ namespace xassets {
 
 namespace config {
 
+namespace {
+
+string MqttKey(const string& ip, const string& port) {
+  return ip + ":" + port;
+}
+
+string MqttDeviceId(const string& ip, int protocol) {
+  string sn;
+  if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1" == ip) &&
+      (protocol == 1 || protocol == 4)) {
+    sn = "99999999";
+  } else {
+    auto& hw = xassets::util::HwAgent::GetInstance();
+    hw.GetSN(sn);
+  }
+  return sn + "@xassets";
+}
+
+}  // namespace
+
 ConfigNorth::ConfigNorth() {
   txApikey = "";
   PeelFile("north.yaml");
@@ -33,16 +53,81 @@ ConfigNorth& ConfigNorth::GetInstance() {
 }
 
 int ConfigNorth::GetMqttNum() {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
   auto pNode = nodeYml["Mqtt"];
   return pNode.size();
 }
 std::tuple<string, string, string, string> ConfigNorth::GetMqtt(int index) {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
   auto pNode = nodeYml["Mqtt"][index];
   if (pNode.IsDefined()) {
     return {pNode["ip"].as<string>(), pNode["port"].as<string>(),
             pNode["name"].as<string>(), pNode["id"].as<string>()};
   }
   return {"", "", "", ""};
+}
+
+std::vector<std::tuple<string, string, string, string>>
+ConfigNorth::GetMqttList() {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  std::vector<std::tuple<string, string, string, string>> result;
+  auto mqtts = nodeYml["Mqtt"];
+  for (std::size_t i = 0; i < mqtts.size(); ++i) {
+    auto item = mqtts[i];
+    if (!item.IsDefined()) {
+      continue;
+    }
+    auto ip = item["ip"].as<string>("");
+    auto port = item["port"].as<string>("");
+    if (ip.empty() || port.empty()) {
+      continue;
+    }
+    result.emplace_back(ip, port, item["name"].as<string>(""),
+                        item["id"].as<string>(""));
+  }
+  return result;
+}
+
+int ConfigNorth::AddMqtt(const string& ip, int port, const string& sys_name,
+                         int protocol) {
+  if (ip.empty() || sys_name.empty() || port <= 0 || port > 65535) {
+    return -1;
+  }
+
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  auto mqtts = nodeYml["Mqtt"];
+  const string portText = std::to_string(port);
+  const string newKey = MqttKey(ip, portText);
+  int emptyIndex = -1;
+
+  for (std::size_t i = 0; i < mqtts.size(); ++i) {
+    auto item = mqtts[i];
+    auto itemIp = item["ip"].as<string>("");
+    auto itemPort = item["port"].as<string>("");
+    if (itemIp.empty() || itemPort.empty()) {
+      if (emptyIndex < 0) {
+        emptyIndex = static_cast<int>(i);
+      }
+      continue;
+    }
+    if (MqttKey(itemIp, itemPort) == newKey) {
+      return -1;
+    }
+  }
+
+  if (emptyIndex < 0) {
+    return -1;
+  }
+
+  auto item = nodeYml["Mqtt"][emptyIndex];
+  item["ip"] = ip;
+  item["port"] = port;
+  item["name"] = sys_name;
+  item["id"] = MqttDeviceId(ip, protocol);
+  nodeYml["LastSetPro"] = protocol;
+  FileChange();
+  Save();
+  return emptyIndex;
 }
 
 void ConfigNorth::GetHttp(string& user, string& password) {
@@ -88,22 +173,29 @@ std::tuple<string, string, string, string> ConfigNorth::GetSDK() {
 }
 
 bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name, int protocol) {
+  if (ip.empty() || sys_name.empty() || port <= 0 || port > 65535) {
+    return false;
+  }
+
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  auto mqtts = nodeYml["Mqtt"];
+  const string newKey = MqttKey(ip, std::to_string(port));
+  for (std::size_t i = 1; i < mqtts.size(); ++i) {
+    auto itemIp = mqtts[i]["ip"].as<string>("");
+    auto itemPort = mqtts[i]["port"].as<string>("");
+    if (!itemIp.empty() && !itemPort.empty() &&
+        MqttKey(itemIp, itemPort) == newKey) {
+      return false;
+    }
+  }
+
   nodeYml["LastSetPro"] = protocol;
   auto pNode = nodeYml["Mqtt"][0];
   if (pNode) {
     pNode["ip"] = ip;
     pNode["name"] = sys_name;
     pNode["port"] = port;
-    string sn;
-    if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1"== ip) && (1 == protocol || 4 == protocol)) {
-      sn = "99999999";
-    }else{
-      auto& hw = xassets::util::HwAgent::GetInstance();
-      hw.GetSN(sn);
-    }
-    pNode["id"] =
-        sn +
-        "@xassets";  //上层根据标识@xassets判断为资产条链接数据，进行其他业务判断
+    pNode["id"] = MqttDeviceId(ip, protocol);
     FileChange();
     Save();
     return true;

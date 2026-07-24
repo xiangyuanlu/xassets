@@ -22,6 +22,7 @@ class Config {
                 const string& path);
   void PeelFile(const string& fileName);
 
+  static bool SaveYamlFile(const string& filePath, const YAML::Node& node);
   void Save();
 
   void FileChange();

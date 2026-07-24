@@ -386,12 +386,34 @@ void handleNorth(request &req, response &res) {
       case 1:  // Mqtt
       case 4:
       {
-        int port = 0;
-        auto mqtt = north.GetMqtt(0);
-        data["ip"] = std::get<0>(mqtt);
-        data["port"] = std::get<1>(mqtt);
-        data["sys_name"] = std::get<2>(mqtt);
-        data["sys_id"] = std::get<3>(mqtt);
+        auto mqtts = north.GetMqttList();
+        data["configs"] = nlohmann::json::array();
+        auto &northMang = xassets::north::NorthManager::GetInstance();
+        for (const auto& mqtt : mqtts) {
+          nlohmann::json item;
+          item["ip"] = std::get<0>(mqtt);
+          item["port"] = std::get<1>(mqtt);
+          item["sys_name"] = std::get<2>(mqtt);
+          item["sys_id"] = std::get<3>(mqtt);
+          string key = std::get<0>(mqtt) + ":" + std::get<1>(mqtt);
+          item["status"] = northMang.GetStatus(key);
+          data["configs"].push_back(item);
+        }
+        if (!mqtts.empty()) {
+          const auto& mqtt = mqtts.front();
+          data["ip"] = std::get<0>(mqtt);
+          data["port"] = std::get<1>(mqtt);
+          data["sys_name"] = std::get<2>(mqtt);
+          data["sys_id"] = std::get<3>(mqtt);
+          data["status"] =
+              northMang.GetStatus(std::get<0>(mqtt) + ":" + std::get<1>(mqtt));
+        } else {
+          data["ip"] = "";
+          data["port"] = "";
+          data["sys_name"] = "";
+          data["sys_id"] = "";
+          data["status"] = "NOT_FOUND";
+        }
         break;
       }
       case 2:  // Http
@@ -424,7 +446,23 @@ void handleNorth(request &req, response &res) {
     // }
     auto sv = req.body();
     string bodyStr = string(sv.begin(), sv.end());
-    nlohmann::json body = nlohmann::json::parse(bodyStr.c_str());
+    nlohmann::json body;
+    try {
+      body = nlohmann::json::parse(bodyStr.c_str());
+    } catch (const std::exception &e) {
+      rJs["error_code"] = "99";
+      rJs["error_msg"] = "参数格式错误";
+      res.set_status_and_content(status_type::ok, rJs.dump(),
+                                 req_content_type::json);
+      return;
+    }
+    if (!body.is_object()) {
+      rJs["error_code"] = "99";
+      rJs["error_msg"] = "一次只能新增一个北向";
+      res.set_status_and_content(status_type::ok, rJs.dump(),
+                                 req_content_type::json);
+      return;
+    }
     try {
       body.at("protocol").get_to(protocol);
     } catch (const std::exception &e) {
@@ -438,12 +476,15 @@ void handleNorth(request &req, response &res) {
       case 1:  // Mqtt
       case 4:
       {
-        string ip, sys_name;
+        string ip, sys_name, action = "update";
         int port = 0;
         try {
           body.at("ip").get_to(ip);
           body.at("sys_name").get_to(sys_name);
           body.at("port").get_to(port);
+          if (body.contains("action")) {
+            body.at("action").get_to(action);
+          }
         } catch (const std::exception &e) {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "缺少参数";
@@ -451,11 +492,31 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
-        auto mqtt = north.GetMqtt(0);
-        string key = std::get<0>(mqtt) + ":" + std::get<1>(mqtt);
-        north.SetMqtt(ip, port, sys_name, protocol);
         auto &northMang = xassets::north::NorthManager::GetInstance();
-        northMang.UpdateNorth(key, 0);
+        if (action == "add") {
+          int index = north.AddMqtt(ip, port, sys_name, protocol);
+          if (index < 0 || !northMang.AddNorth(index, protocol)) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "北向地址重复或参数无效";
+            res.set_status_and_content(status_type::ok, rJs.dump(),
+                                       req_content_type::json);
+            return;
+          }
+          data["key"] = ip + ":" + std::to_string(port);
+          data["status"] = northMang.GetStatus(data["key"].get<string>());
+          rJs["data"] = data;
+        } else {
+          auto mqtt = north.GetMqtt(0);
+          string key = std::get<0>(mqtt) + ":" + std::get<1>(mqtt);
+          if (!north.SetMqtt(ip, port, sys_name, protocol)) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "北向地址重复或参数无效";
+            res.set_status_and_content(status_type::ok, rJs.dump(),
+                                       req_content_type::json);
+            return;
+          }
+          northMang.UpdateNorth(key, 0, protocol);
+        }
         break;
       }
       case 2:  // Http

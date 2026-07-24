@@ -4,6 +4,7 @@
 
 #include <map>
 #include <memory>
+#include <mutex>
 using namespace std;
 namespace xassets {
 namespace north {
@@ -11,11 +12,14 @@ namespace north {
 class NorthManager {
  public:
   static NorthManager& GetInstance();
+  bool AddNorth(int index, int protocol = 1);
   void UpdateNorth(const string& key, int index, int protocol = 1);
   void RefreshNorth();
+  std::string GetStatus(const string& key);
 
  private:
   map<string, shared_ptr<KEMQTT>> mpKEMqtt;
+  std::mutex mtxKEMqtt;
 
  private:
   NorthManager();

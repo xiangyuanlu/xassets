@@ -4,6 +4,7 @@
 #include <XAssets/Biz/Monitor/MetricManager.h>
 #include <mosquittopp.h>
 
+#include <atomic>
 #include <iostream>
 #include <string>
 #include <thread>
@@ -18,7 +19,7 @@ class KEMQTT : public mosqpp::mosquittopp {
  private:
   /* data */
 
-  bool running = true;
+  std::atomic<bool> running{true};
   std::thread trdMonitor;
   // support multi IP in a north
   int hostIndex = 0;  //
@@ -39,8 +40,8 @@ class KEMQTT : public mosqpp::mosquittopp {
 
   string topSetMetricResp;
   string password;
-  bool regOK = false;
-  bool connectStatus = false;
+  std::atomic<bool> regOK{false};
+  std::atomic<bool> connectStatus{false};
   string token;
 
   char buffer[512 * 1024];
@@ -68,6 +69,7 @@ class KEMQTT : public mosqpp::mosquittopp {
  public:
   KEMQTT(string cid, string host, int port, string name);
   ~KEMQTT();
+  std::string GetStatus() const;
 };
 
 }  // namespace north

@@ -5,9 +5,13 @@
 #include <mosquittopp.h>
 
 #include <atomic>
+#include <cstdint>
 #include <iostream>
+#include <map>
+#include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
 using namespace std;
@@ -26,6 +30,8 @@ class KEMQTT : public mosqpp::mosquittopp {
   std::vector<std::string> hosts;
   int port;
   string name;
+  int keepAlive;
+  std::uint8_t northBit;
   string SN;
   pthread_t tHandle;
   shared_ptr<MetricQueue> mq;
@@ -49,9 +55,15 @@ class KEMQTT : public mosqpp::mosquittopp {
   bool sendAllTele;
   bool isFirstSendAllTele;  // has tele been sent
   string topicExecCommand;
+  std::mutex mtxPublishAck;
+  std::map<int, std::vector<std::uint64_t>> publishDeliveries;
+  std::unordered_set<std::uint64_t> inFlightDeliveries;
 
  private:
   void MetricPublish();
+  void PublishMetrics(const std::vector<shared_ptr<Metric>>& metrics,
+                      int protocol);
+  void ReplayPending(int protocol);
 
   void Monitor();
 
@@ -67,7 +79,8 @@ class KEMQTT : public mosqpp::mosquittopp {
   void ReadResourceSendNorth();
 
  public:
-  KEMQTT(string cid, string host, int port, string name);
+  KEMQTT(string cid, string host, int port, string name, int keepAlive,
+         std::uint8_t northBit);
   ~KEMQTT();
   std::string GetStatus() const;
 };

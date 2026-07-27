@@ -374,6 +374,7 @@ int XDUDManager::Invalidate(int mod) {
   }
 
   if (mod == 0) {
+    ValuePushMax = MetricManager::GetInstance().GetPushIntervalSeconds();
     timeInvalid = std::time(nullptr);
     for (auto tele : mpTelemetry) {
       if (0 == access("/dev/i2c-5", F_OK) && std::string::npos != tele.first.find("0_001_2")) {

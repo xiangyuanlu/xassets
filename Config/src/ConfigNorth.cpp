@@ -13,8 +13,52 @@ namespace config {
 
 namespace {
 
+constexpr std::size_t kMaxMqttNorths = 3;
+
 string MqttKey(const string& ip, const string& port) {
   return ip + ":" + port;
+}
+
+MqttConfig ReadMqtt(const YAML::Node& node) {
+  MqttConfig mqtt;
+  if (!node.IsDefined()) {
+    return mqtt;
+  }
+
+  mqtt.ip = node["ip"].as<string>("");
+  mqtt.port = node["port"].as<string>("");
+  mqtt.name = node["name"].as<string>("");
+  mqtt.id = node["id"].as<string>("");
+  return mqtt;
+}
+
+MqttPolicy ReadMqttPolicy(const YAML::Node& node) {
+  MqttPolicy policy;
+  if (!node.IsDefined()) {
+    return policy;
+  }
+  policy.breakPoint = node["breakPoint"].as<int>(0);
+  policy.continueTime = node["continueTime"].as<int>(3);
+  policy.pushInterval = node["pushInterval"].as<int>(15);
+  policy.keepAlive = node["keepAlive"].as<int>(10);
+  return policy;
+}
+
+bool ValidMqtt(const MqttConfig& mqtt) {
+  int port = 0;
+  try {
+    port = std::stoi(mqtt.port);
+  } catch (...) {
+    return false;
+  }
+
+  return !mqtt.ip.empty() && !mqtt.name.empty() && port > 0 && port <= 65535;
+}
+
+bool ValidMqttPolicy(const MqttPolicy& policy) {
+  return (policy.breakPoint == 0 || policy.breakPoint == 1) &&
+         policy.continueTime > 0 && policy.pushInterval > 0 &&
+         policy.keepAlive > 0;
 }
 
 string MqttDeviceId(const string& ip, int protocol) {
@@ -44,6 +88,82 @@ ConfigNorth::ConfigNorth() {
   } else {
     txApikey = "";
   }
+
+  bool migrated = false;
+  MqttPolicy policy;
+  if (nodeYml["MqttPolicy"].IsDefined()) {
+    policy = ReadMqttPolicy(nodeYml["MqttPolicy"]);
+  } else {
+    auto oldBreakPoint = nodeYml["BreakPoint"];
+    if (oldBreakPoint.IsDefined()) {
+      policy.breakPoint = oldBreakPoint["mod"].as<int>(policy.breakPoint);
+    }
+
+    auto mqtts = nodeYml["Mqtt"];
+    const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
+    for (std::size_t i = 0; i < count; ++i) {
+      auto mqtt = ReadMqtt(mqtts[i]);
+      if (mqtt.ip.empty() || mqtt.port.empty()) {
+        continue;
+      }
+      if (mqtts[i]["breakPoint"].IsDefined()) {
+        policy.breakPoint =
+            mqtts[i]["breakPoint"].as<int>(policy.breakPoint);
+      }
+      if (mqtts[i]["continueTime"].IsDefined()) {
+        policy.continueTime =
+            mqtts[i]["continueTime"].as<int>(policy.continueTime);
+      }
+      if (mqtts[i]["pushInterval"].IsDefined()) {
+        policy.pushInterval =
+            mqtts[i]["pushInterval"].as<int>(policy.pushInterval);
+      }
+      if (mqtts[i]["keepAlive"].IsDefined()) {
+        policy.keepAlive = mqtts[i]["keepAlive"].as<int>(policy.keepAlive);
+      }
+    }
+    migrated = true;
+  }
+
+  if (!ValidMqttPolicy(policy)) {
+    policy = MqttPolicy{};
+    migrated = true;
+  }
+
+  auto policyNode = nodeYml["MqttPolicy"];
+  policyNode["breakPoint"] = policy.breakPoint;
+  policyNode["continueTime"] = policy.continueTime;
+  policyNode["pushInterval"] = policy.pushInterval;
+  policyNode["keepAlive"] = policy.keepAlive;
+
+  auto mqtts = nodeYml["Mqtt"];
+  while (mqtts.size() < kMaxMqttNorths) {
+    YAML::Node item;
+    item["ip"] = "";
+    item["port"] = "";
+    item["name"] = "";
+    item["id"] = "";
+    mqtts.push_back(item);
+    migrated = true;
+  }
+  for (std::size_t i = 0; i < mqtts.size(); ++i) {
+    migrated = mqtts[i].remove("breakPoint") || migrated;
+    migrated = mqtts[i].remove("continueTime") || migrated;
+    migrated = mqtts[i].remove("pushInterval") || migrated;
+    migrated = mqtts[i].remove("keepAlive") || migrated;
+  }
+  if (mqtts.size() > kMaxMqttNorths) {
+    YAML::Node limited;
+    for (std::size_t i = 0; i < kMaxMqttNorths; ++i) {
+      limited.push_back(mqtts[i]);
+    }
+    nodeYml["Mqtt"] = limited;
+    migrated = true;
+  }
+  if (migrated) {
+    FileChange();
+    Save();
+  }
 }
 ConfigNorth::~ConfigNorth() {}
 
@@ -55,62 +175,56 @@ ConfigNorth& ConfigNorth::GetInstance() {
 int ConfigNorth::GetMqttNum() {
   std::lock_guard<std::mutex> lock(mtxMqtt);
   auto pNode = nodeYml["Mqtt"];
-  return pNode.size();
+  return static_cast<int>(std::min(pNode.size(), kMaxMqttNorths));
 }
-std::tuple<string, string, string, string> ConfigNorth::GetMqtt(int index) {
+MqttConfig ConfigNorth::GetMqtt(int index) {
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  auto pNode = nodeYml["Mqtt"][index];
-  if (pNode.IsDefined()) {
-    return {pNode["ip"].as<string>(), pNode["port"].as<string>(),
-            pNode["name"].as<string>(), pNode["id"].as<string>()};
+  if (index < 0 || static_cast<std::size_t>(index) >= kMaxMqttNorths) {
+    return MqttConfig{};
   }
-  return {"", "", "", ""};
+  return ReadMqtt(nodeYml["Mqtt"][index]);
 }
 
-std::vector<std::tuple<string, string, string, string>>
-ConfigNorth::GetMqttList() {
+std::vector<MqttConfig> ConfigNorth::GetMqttList() {
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  std::vector<std::tuple<string, string, string, string>> result;
+  std::vector<MqttConfig> result;
   auto mqtts = nodeYml["Mqtt"];
-  for (std::size_t i = 0; i < mqtts.size(); ++i) {
-    auto item = mqtts[i];
-    if (!item.IsDefined()) {
+  const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto mqtt = ReadMqtt(mqtts[i]);
+    if (mqtt.ip.empty() || mqtt.port.empty()) {
       continue;
     }
-    auto ip = item["ip"].as<string>("");
-    auto port = item["port"].as<string>("");
-    if (ip.empty() || port.empty()) {
-      continue;
-    }
-    result.emplace_back(ip, port, item["name"].as<string>(""),
-                        item["id"].as<string>(""));
+    result.push_back(mqtt);
   }
   return result;
 }
 
-int ConfigNorth::AddMqtt(const string& ip, int port, const string& sys_name,
-                         int protocol) {
-  if (ip.empty() || sys_name.empty() || port <= 0 || port > 65535) {
+MqttPolicy ConfigNorth::GetMqttPolicy() {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  return ReadMqttPolicy(nodeYml["MqttPolicy"]);
+}
+
+int ConfigNorth::AddMqtt(const MqttConfig& mqtt, int protocol) {
+  if (!ValidMqtt(mqtt)) {
     return -1;
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
   auto mqtts = nodeYml["Mqtt"];
-  const string portText = std::to_string(port);
-  const string newKey = MqttKey(ip, portText);
+  const string newKey = MqttKey(mqtt.ip, mqtt.port);
   int emptyIndex = -1;
 
-  for (std::size_t i = 0; i < mqtts.size(); ++i) {
-    auto item = mqtts[i];
-    auto itemIp = item["ip"].as<string>("");
-    auto itemPort = item["port"].as<string>("");
-    if (itemIp.empty() || itemPort.empty()) {
+  const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto item = ReadMqtt(mqtts[i]);
+    if (item.ip.empty() || item.port.empty()) {
       if (emptyIndex < 0) {
         emptyIndex = static_cast<int>(i);
       }
       continue;
     }
-    if (MqttKey(itemIp, itemPort) == newKey) {
+    if (MqttKey(item.ip, item.port) == newKey) {
       return -1;
     }
   }
@@ -120,10 +234,10 @@ int ConfigNorth::AddMqtt(const string& ip, int port, const string& sys_name,
   }
 
   auto item = nodeYml["Mqtt"][emptyIndex];
-  item["ip"] = ip;
-  item["port"] = port;
-  item["name"] = sys_name;
-  item["id"] = MqttDeviceId(ip, protocol);
+  item["ip"] = mqtt.ip;
+  item["port"] = mqtt.port;
+  item["name"] = mqtt.name;
+  item["id"] = MqttDeviceId(mqtt.ip, protocol);
   nodeYml["LastSetPro"] = protocol;
   FileChange();
   Save();
@@ -172,19 +286,19 @@ std::tuple<string, string, string, string> ConfigNorth::GetSDK() {
   return {"", "", "", ""};
 }
 
-bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name, int protocol) {
-  if (ip.empty() || sys_name.empty() || port <= 0 || port > 65535) {
+bool ConfigNorth::SetMqtt(const MqttConfig& mqtt, int protocol) {
+  if (!ValidMqtt(mqtt)) {
     return false;
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
   auto mqtts = nodeYml["Mqtt"];
-  const string newKey = MqttKey(ip, std::to_string(port));
-  for (std::size_t i = 1; i < mqtts.size(); ++i) {
-    auto itemIp = mqtts[i]["ip"].as<string>("");
-    auto itemPort = mqtts[i]["port"].as<string>("");
-    if (!itemIp.empty() && !itemPort.empty() &&
-        MqttKey(itemIp, itemPort) == newKey) {
+  const string newKey = MqttKey(mqtt.ip, mqtt.port);
+  const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
+  for (std::size_t i = 1; i < count; ++i) {
+    auto item = ReadMqtt(mqtts[i]);
+    if (!item.ip.empty() && !item.port.empty() &&
+        MqttKey(item.ip, item.port) == newKey) {
       return false;
     }
   }
@@ -192,15 +306,31 @@ bool ConfigNorth::SetMqtt(const string& ip, int port, const string& sys_name, in
   nodeYml["LastSetPro"] = protocol;
   auto pNode = nodeYml["Mqtt"][0];
   if (pNode) {
-    pNode["ip"] = ip;
-    pNode["name"] = sys_name;
-    pNode["port"] = port;
-    pNode["id"] = MqttDeviceId(ip, protocol);
+    pNode["ip"] = mqtt.ip;
+    pNode["name"] = mqtt.name;
+    pNode["port"] = mqtt.port;
+    pNode["id"] = MqttDeviceId(mqtt.ip, protocol);
     FileChange();
     Save();
     return true;
   }
   return false;
+}
+
+bool ConfigNorth::SetMqttPolicy(const MqttPolicy& policy) {
+  if (!ValidMqttPolicy(policy)) {
+    return false;
+  }
+
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  auto pNode = nodeYml["MqttPolicy"];
+  pNode["breakPoint"] = policy.breakPoint;
+  pNode["continueTime"] = policy.continueTime;
+  pNode["pushInterval"] = policy.pushInterval;
+  pNode["keepAlive"] = policy.keepAlive;
+  FileChange();
+  Save();
+  return true;
 }
 
 string ConfigNorth::MD5Txt(string txt) {

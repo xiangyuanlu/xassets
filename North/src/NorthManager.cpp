@@ -7,6 +7,8 @@
 #include <spdlog/spdlog.h>
 #include <XAssets/Biz/XDUDManager.h>
 
+#include <algorithm>
+
 using namespace xassets::config;
 namespace xassets {
 namespace north {
@@ -16,6 +18,16 @@ NorthManager::NorthManager() {
 
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
+  auto policy = cfg.GetMqttPolicy();
+  std::uint8_t northMask = 0;
+  for (int i = 0; i < cfg.GetMqttNum() && i < 3; ++i) {
+    auto mqtt = cfg.GetMqtt(i);
+    if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
+      northMask |= static_cast<std::uint8_t>(1U << i);
+    }
+  }
+  xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
+      policy.breakPoint, policy.continueTime, policy.pushInterval, northMask);
 
   // if (0 ==  access("/dev/i2c-5", F_OK)){
   //   std::string sn = "99999999";
@@ -58,9 +70,9 @@ NorthManager& NorthManager::GetInstance() {
 bool NorthManager::AddNorth(int index, int protocol) {
   auto& cfg = ConfigNorth::GetInstance();
   auto cfgMqtt = cfg.GetMqtt(index);
-  auto ip = std::get<0>(cfgMqtt);
-  auto port = std::get<1>(cfgMqtt);
-  auto name = std::get<2>(cfgMqtt);
+  auto ip = cfgMqtt.ip;
+  auto port = cfgMqtt.port;
+  auto name = cfgMqtt.name;
   if (ip.empty() || port.empty() || name.empty()) {
     return false;
   }
@@ -88,8 +100,10 @@ bool NorthManager::AddNorth(int index, int protocol) {
     sn = "88888888";
   }
 
-  mpKEMqtt[key] =
-      make_shared<KEMQTT>(sn + "@xassets", ip, std::stoi(port), name);
+  auto policy = cfg.GetMqttPolicy();
+  mpKEMqtt[key] = make_shared<KEMQTT>(
+      sn + "@xassets", ip, std::stoi(port), name, policy.keepAlive,
+      static_cast<std::uint8_t>(1U << index));
   return true;
 }
 
@@ -98,23 +112,8 @@ void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
   cfg.SetSkip(0);
 
   if (1 == protocol || 4 == protocol) {
-    shared_ptr<KEMQTT> oldClient;
-    {
-      std::lock_guard<std::mutex> lock(mtxKEMqtt);
-      auto kemqtt = mpKEMqtt.find(key);
-      if (kemqtt != mpKEMqtt.end()) {
-        oldClient = std::move(kemqtt->second);
-        mpKEMqtt.erase(kemqtt);
-      }
-    }
-    oldClient.reset();
-
-    auto num = cfg.GetMqttNum();
-    if (inedx >= num) {
-      return;
-    }
     XDUDManager::GetInstance().BlingBling();
-    AddNorth(inedx, protocol);
+    RefreshNorth();
   } else if (3 == protocol) {
     // auto& ccbIOT = CCBIOT::GetInstance();
     // ccbIOT.Stop();
@@ -137,24 +136,37 @@ std::string NorthManager::GetStatus(const string& key) {
 }
 
 void NorthManager::RefreshNorth() {
-  auto refreshFun =[=](){
+  auto refreshFun = [this]() {
+    std::lock_guard<std::mutex> refreshLock(mtxRefresh);
     std::this_thread::sleep_for(std::chrono::seconds(2));
-    ConfigNorth& north = ConfigNorth::GetInstance();
-    int p_no = north.GetLastSetPro();
-    switch (p_no) {
+    auto& north = ConfigNorth::GetInstance();
+    int protocol = north.GetLastSetPro();
+    switch (protocol) {
       case 1:  // Mqtt
       case 4: {
-        int count = north.GetMqttNum();
-        for (int i = 0; i < count; i++) {
+        std::uint8_t northMask = 0;
+        int count = std::min(north.GetMqttNum(), 3);
+        for (int i = 0; i < count; ++i) {
           auto mqtt = north.GetMqtt(i);
-          std::string ip = std::get<0>(mqtt);
-          std::string port = std::get<1>(mqtt);
-          std::string name = std::get<2>(mqtt);
-          std::string id = std::get<3>(mqtt);
-          string key = ip + ":" + port;
-          UpdateNorth(key, i, p_no);
+          if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
+            northMask |= static_cast<std::uint8_t>(1U << i);
+          }
         }
 
+        auto policy = north.GetMqttPolicy();
+        xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
+            policy.breakPoint, policy.continueTime, policy.pushInterval,
+            northMask);
+
+        map<string, shared_ptr<KEMQTT>> oldClients;
+        {
+          std::lock_guard<std::mutex> lock(mtxKEMqtt);
+          oldClients.swap(mpKEMqtt);
+        }
+        oldClients.clear();
+        for (int i = 0; i < count; ++i) {
+          AddNorth(i, protocol);
+        }
         break;
       }
       case 2:  // Http
@@ -163,8 +175,8 @@ void NorthManager::RefreshNorth() {
         break;
     }
   };
-  std::thread tThread(refreshFun);
-  tThread.detach();
+  std::thread refreshThread(refreshFun);
+  refreshThread.detach();
 }
 }  // namespace north
 

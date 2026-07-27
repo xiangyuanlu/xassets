@@ -25,7 +25,7 @@ private:
   XDUDManager& operator=(const XDUDManager&) = delete;
 
  private:
-  const int ValuePushMax = 5 * 60;
+  int ValuePushMax = 5 * 60;
   time_t timeInvalid = 0;
   std::map<std::string, shared_ptr<Telemetry>> mpTelemetry;
   std::string name = "XDUD-G3000";

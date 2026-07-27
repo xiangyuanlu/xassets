@@ -46,7 +46,8 @@ AssetStrip::AssetStrip(int idx, int addr, int trycnt, string esnTxt,
     return;
   }
 
-  this->ValuePushMax = ConfigGlobal::GetInstance().GetPushAll();
+  this->ValuePushMax =
+      MetricManager::GetInstance().GetPushIntervalSeconds();
   this->TempeDiffMax = ConfigGlobal::GetInstance().GetThresTempe();
   this->HumiDiffMax = ConfigGlobal::GetInstance().GetThresHumi();
   if (index <= 0) {  // add to config
@@ -1466,6 +1467,7 @@ json AssetStrip::LedJson() {
 
 int AssetStrip::Invalidate(int mod) {
   if (mod == 0) {
+    ValuePushMax = MetricManager::GetInstance().GetPushIntervalSeconds();
     timeInvalid = std::time(nullptr);
     for (auto tele : mpTelemetry) {
       tele.second->Invalidate();

@@ -38,6 +38,28 @@ string Metric::ValueTxt() { return valueTxt; }
 int Metric::State() { return state; }
 uint Metric::Time() { return time; }
 string Metric::valueType() { return valType; }
+std::uint64_t Metric::DeliveryId() const { return deliveryId; }
+void Metric::SetDeliveryId(std::uint64_t id) { deliveryId = id; }
+
+std::shared_ptr<Metric> Metric::Clone(std::uint64_t newDeliveryId) const {
+  auto copy = std::shared_ptr<Metric>(new Metric(*this));
+  copy->deliveryId = newDeliveryId;
+  return copy;
+}
+
+std::shared_ptr<Metric> Metric::Restore(
+    const std::string& fullId, const std::string& value,
+    const std::string& valueType, int metricState, uint metricTime,
+    const std::string& indexId, std::uint64_t metricDeliveryId) {
+  auto metric = std::shared_ptr<Metric>(new Metric(value));
+  metric->id = fullId;
+  metric->valType = valueType;
+  metric->state = metricState;
+  metric->time = metricTime;
+  metric->IndexId = indexId;
+  metric->deliveryId = metricDeliveryId;
+  return metric;
+}
 
 }  // namespace biz
 }  // namespace xassets

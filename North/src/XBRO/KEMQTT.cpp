@@ -18,12 +18,18 @@ namespace xassets {
 
 namespace north {
 
-KEMQTT::KEMQTT(string cid, string h, int p, string name)
-    : mosqpp::mosquittopp(cid.c_str()), port(p), name(name) {
+KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
+               std::uint8_t northBit)
+    : mosqpp::mosquittopp(cid.c_str()),
+      port(p),
+      name(name),
+      keepAlive(keepAlive),
+      northBit(northBit) {
   trdMonitor = std::thread(&KEMQTT::Monitor, this);
   xassets::util::UtilString utilStr;
-  SPDLOG_INFO("north mqtt create cid:{} host:{} port:{} name:{}", cid, h, p,
-              name);
+  SPDLOG_INFO("north mqtt create cid:{} host:{} port:{} name:{} keepAlive:{} "
+              "northBit:{}",
+              cid, h, p, name, keepAlive, static_cast<int>(northBit));
 
   auto hts = utilStr.splitString(h, ",");
 
@@ -90,7 +96,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name)
   username_pw_set("register", password.c_str());
   loop_start();
 
-  connect_async(hosts[hostIndex].c_str(), port, 10);
+  connect_async(hosts[hostIndex].c_str(), port, keepAlive);
 
   tHandle = 0;
 }
@@ -155,7 +161,7 @@ void KEMQTT::Monitor() {
       loop_start();
 
       regOK = false;
-      connect_async(hosts[hostIndex].c_str(), port, 10);
+      connect_async(hosts[hostIndex].c_str(), port, keepAlive);
       errNum = 0;
 
       if (reConnectNum > 7200) { // 一小时重连不上，重启进程
@@ -285,86 +291,133 @@ void KEMQTT::MetricPublish() {
     if (regOK == false) {
       continue;
     }
-    if (metrics.empty())
-      continue;
+    if (!metrics.empty()) {
+      PublishMetrics(metrics, protocol);
+    }
+    ReplayPending(protocol);
+  }
+}
 
-    xassets::ValpkgBundle vb;
-
-    int num = 0;
-    for (auto m : metrics) {
-      auto vp = vb.add_valpkgs();
-      if (4 == protocol) {
-        vp->set_resource_id(m->GetIndexId());
-      } else {
-        vp->set_resource_id(m->ID());
-      }
-      vp->set_timestamp(m->Time());
-      vp->set_status(m->State());
-      vp->set_value(m->ValueTxt());
-      string vtype = m->valueType();
-      if ("float" == vtype) {
-        double v = 0.0;
-        try {
-          v = std::stod(m->ValueTxt());
-        } catch (...) {
-          // SPDLOG_ERROR("metric trans value to float failed id：{0} value:{1} "
-          //              "state:{2} time:{3} type:{4}",
-          //              m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
-          //              m->valueType());
-        }
-        vp->set_val(v);
-      } else if ("int" == vtype) {
-        int v = 0;
-        try {
-          v = std::stoi(m->ValueTxt());
-          string full_id = m->GetFullId();
-            if(4 == protocol && (std::string::npos !=  full_id.find("_2_10_0"))){
-            // if(4 == protocol){
-              SPDLOG_TRACE( "comm_spot trans idx_id:{0}  val:{1} full:{2}", m->GetIndexId(), m->ValueTxt(), full_id);
-              v = v+1;
-              vp->set_value(std::to_string(v));
-            }
-        } catch (...) {
-          // SPDLOG_ERROR("metric trans value to int failed id：{0} value:{1} "
-          //              "state:{2} time:{3} type:{4}",
-          //              m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(),
-          //              m->valueType());
-        }
-        vp->set_val((double)v);
-      } else {
-        vp->set_str(m->ValueTxt());
-      }
-      // if (spdlog::default_logger()->level() <= spdlog::level::trace) {
-      //   if (1 == protocol)
-      //     SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
-      //         m->ID(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
-      //   else
-      //     SPDLOG_TRACE("mqtt send metric：{0} value:{1} state:{2} time:{3} type:{4}",
-      //         m->GetIndexId(), m->ValueTxt(), m->State(), m->Time(), m->valueType());
-      // }
-      num++;
-      if (num > 1000) {
-        auto size = vb.ByteSize();
-        if (size >= sizeof(buffer)) {
-          SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-        } else {
-          vb.SerializeToArray(buffer, size);
-          publish(NULL, topicPush.c_str(), size, buffer, 1);
-          SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
-        }
-        vb.clear_valpkgs();
-        num = 0;
-      }
+void KEMQTT::PublishMetrics(
+    const std::vector<shared_ptr<Metric>>& metrics, int protocol) {
+  auto publishBundle = [&](xassets::ValpkgBundle& bundle,
+                           std::vector<std::uint64_t>& deliveryIds) {
+    if (bundle.valpkgs_size() == 0) {
+      return;
     }
 
-    auto size = vb.ByteSize();
+    auto size = bundle.ByteSize();
     if (size >= sizeof(buffer)) {
-      SPDLOG_ERROR("mqtt message to big :{0} bytes", size);
-    } else {
-      vb.SerializeToArray(buffer, size);
-      publish(NULL, topicPush.c_str(), size, buffer, 1);
-      SPDLOG_DEBUG("mqtt publish message :{0} bytes", size);
+      SPDLOG_ERROR("mqtt message too big:{} bytes", size);
+      return;
     }
+
+    bundle.SerializeToArray(buffer, size);
+    int mid = 0;
+    int rc = MOSQ_ERR_UNKNOWN;
+    {
+      std::lock_guard<std::mutex> lock(mtxPublishAck);
+      rc = publish(&mid, topicPush.c_str(), size, buffer, 1);
+      if (rc == MOSQ_ERR_SUCCESS && !deliveryIds.empty()) {
+        publishDeliveries[mid] = deliveryIds;
+        inFlightDeliveries.insert(deliveryIds.begin(), deliveryIds.end());
+      }
+    }
+
+    if (rc == MOSQ_ERR_SUCCESS) {
+      SPDLOG_DEBUG("mqtt publish message:{} bytes mid:{} metrics:{}", size,
+                   mid, bundle.valpkgs_size());
+    } else {
+      SPDLOG_ERROR("mqtt metric publish failed rc:{} metrics:{}", rc,
+                   bundle.valpkgs_size());
+    }
+  };
+
+  xassets::ValpkgBundle bundle;
+  std::vector<std::uint64_t> deliveryIds;
+  int count = 0;
+  for (const auto& metric : metrics) {
+    if (metric == nullptr) {
+      continue;
+    }
+
+    auto valpkg = bundle.add_valpkgs();
+    if (4 == protocol) {
+      valpkg->set_resource_id(metric->GetIndexId());
+    } else {
+      valpkg->set_resource_id(metric->ID());
+    }
+    valpkg->set_timestamp(metric->Time());
+    valpkg->set_status(metric->State());
+    valpkg->set_value(metric->ValueTxt());
+
+    string valueType = metric->valueType();
+    if ("float" == valueType) {
+      double value = 0.0;
+      try {
+        value = std::stod(metric->ValueTxt());
+      } catch (...) {
+      }
+      valpkg->set_val(value);
+    } else if ("int" == valueType) {
+      int value = 0;
+      try {
+        value = std::stoi(metric->ValueTxt());
+        string fullId = metric->GetFullId();
+        if (4 == protocol &&
+            fullId.find("_2_10_0") != std::string::npos) {
+          SPDLOG_TRACE("comm_spot trans idx_id:{} val:{} full:{}",
+                       metric->GetIndexId(), metric->ValueTxt(), fullId);
+          value++;
+          valpkg->set_value(std::to_string(value));
+        }
+      } catch (...) {
+      }
+      valpkg->set_val(static_cast<double>(value));
+    } else {
+      valpkg->set_str(metric->ValueTxt());
+    }
+
+    if (metric->DeliveryId() != 0) {
+      deliveryIds.push_back(metric->DeliveryId());
+    }
+    count++;
+    if (count >= 1000) {
+      publishBundle(bundle, deliveryIds);
+      bundle.clear_valpkgs();
+      deliveryIds.clear();
+      count = 0;
+    }
+  }
+  publishBundle(bundle, deliveryIds);
+}
+
+void KEMQTT::ReplayPending(int protocol) {
+  {
+    std::lock_guard<std::mutex> lock(mtxPublishAck);
+    if (inFlightDeliveries.size() >= 1000) {
+      return;
+    }
+  }
+
+  auto pending =
+      MetricManager::GetInstance().GetPendingMetrics(northBit, 2000);
+  std::vector<shared_ptr<Metric>> replay;
+  replay.reserve(1000);
+  {
+    std::lock_guard<std::mutex> lock(mtxPublishAck);
+    for (const auto& metric : pending) {
+      if (metric != nullptr &&
+          inFlightDeliveries.count(metric->DeliveryId()) == 0) {
+        replay.push_back(metric);
+        if (replay.size() >= 1000) {
+          break;
+        }
+      }
+    }
+  }
+  if (!replay.empty()) {
+    PublishMetrics(replay, protocol);
   }
 }
 
@@ -406,10 +459,27 @@ void KEMQTT::on_disconnect(int rc) {
   SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
                rc);
   connectStatus = false;
+  std::lock_guard<std::mutex> lock(mtxPublishAck);
+  publishDeliveries.clear();
+  inFlightDeliveries.clear();
 }
 void KEMQTT::on_publish(int mid) {
-  // std::cout << ">> myMosq - Message (" << mid << ") succeed to be published "
-  //           << std::endl;
+  std::vector<std::uint64_t> deliveryIds;
+  {
+    std::lock_guard<std::mutex> lock(mtxPublishAck);
+    auto item = publishDeliveries.find(mid);
+    if (item == publishDeliveries.end()) {
+      return;
+    }
+    deliveryIds = std::move(item->second);
+    publishDeliveries.erase(item);
+    for (auto deliveryId : deliveryIds) {
+      inFlightDeliveries.erase(deliveryId);
+    }
+  }
+  MetricManager::GetInstance().AckMetrics(northBit, deliveryIds);
+  SPDLOG_DEBUG("mqtt PUBACK mid:{} northBit:{} metrics:{}", mid,
+               static_cast<int>(northBit), deliveryIds.size());
 }
 
 void KEMQTT::on_subscribe(int, int /*qos_count*/, const int * /*granted_qos*/) {

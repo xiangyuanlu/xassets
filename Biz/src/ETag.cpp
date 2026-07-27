@@ -360,6 +360,7 @@ json ETag::ToTXJson() {
 
 int ETag::Invalidate(int mod) {
   if (mod == 0) {
+    ValuePushMax = MetricManager::GetInstance().GetPushIntervalSeconds();
     timeInvalid = std::time(nullptr);
     for (auto tele : mpTelemetry) {
       tele.second->Invalidate();

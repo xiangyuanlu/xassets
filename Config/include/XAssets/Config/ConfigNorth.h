@@ -2,12 +2,25 @@
 
 #include <XAssets/Config/Config.h>
 
-#include <list>
 #include <tuple>
 #include <vector>
 namespace xassets {
 
 namespace config {
+
+struct MqttConfig {
+  string ip;
+  string port;
+  string name;
+  string id;
+};
+
+struct MqttPolicy {
+  int breakPoint = 0;
+  int continueTime = 3;
+  int pushInterval = 15;
+  int keepAlive = 10;
+};
 
 class ConfigNorth : public Config {
  public:
@@ -15,10 +28,10 @@ class ConfigNorth : public Config {
 
  public:
   int GetMqttNum();
-  std::tuple<string, string, string, string> GetMqtt(int index);
-  std::vector<std::tuple<string, string, string, string>> GetMqttList();
-  int AddMqtt(const string& ip, int port, const string& sys_name,
-              int protocol = 1);
+  MqttConfig GetMqtt(int index);
+  std::vector<MqttConfig> GetMqttList();
+  MqttPolicy GetMqttPolicy();
+  int AddMqtt(const MqttConfig& mqtt, int protocol = 1);
   void GetMqtt(string& ip, int& port, string& sys_name, string& sys_id);
   void GetNextMqtt(int index, string& ip, int& port, string& sys_name,
                    string& sys_id);
@@ -26,7 +39,8 @@ class ConfigNorth : public Config {
   void GetSDK(string& ip, int& port);
   string GetSDK(const string& field);
   std::tuple<string, string, string, string> GetSDK();
-  bool SetMqtt(const string& ip, int port, const string& sys_name, int protocol = 1);
+  bool SetMqtt(const MqttConfig& mqtt, int protocol = 1);
+  bool SetMqttPolicy(const MqttPolicy& policy);
   bool SetHttp(const string& user, const string& password);
   bool SetSDK(const string& ip, int port);
 

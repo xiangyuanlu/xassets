@@ -20,6 +20,7 @@ class NorthManager {
  private:
   map<string, shared_ptr<KEMQTT>> mpKEMqtt;
   std::mutex mtxKEMqtt;
+  std::mutex mtxRefresh;
 
  private:
   NorthManager();

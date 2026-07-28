@@ -18,6 +18,7 @@ struct MqttConfig {
 struct MqttPolicy {
   int breakPoint = 0;
   int continueTime = 3;
+  int pushUnchanged = 1;
   int pushInterval = 15;
   int keepAlive = 10;
 };
@@ -32,6 +33,7 @@ class ConfigNorth : public Config {
   std::vector<MqttConfig> GetMqttList();
   MqttPolicy GetMqttPolicy();
   int AddMqtt(const MqttConfig& mqtt, int protocol = 1);
+  bool DeleteMqtt(const string& ip, int port);
   void GetMqtt(string& ip, int& port, string& sys_name, string& sys_id);
   void GetNextMqtt(int index, string& ip, int& port, string& sys_name,
                    string& sys_id);

@@ -5,6 +5,7 @@ LastSetPro: 2
 MqttPolicy:
   breakPoint: 0
   continueTime: 3
+  pushUnchanged: 1
   pushInterval: 15
   keepAlive: 10
 

@@ -39,6 +39,11 @@ MqttPolicy ReadMqttPolicy(const YAML::Node& node) {
   }
   policy.breakPoint = node["breakPoint"].as<int>(0);
   policy.continueTime = node["continueTime"].as<int>(3);
+  if (node["pushUnchanged"].IsDefined()) {
+    policy.pushUnchanged = node["pushUnchanged"].as<int>(1);
+  } else {
+    policy.pushUnchanged = node["pushIntervalEnable"].as<int>(1);
+  }
   policy.pushInterval = node["pushInterval"].as<int>(15);
   policy.keepAlive = node["keepAlive"].as<int>(10);
   return policy;
@@ -57,7 +62,9 @@ bool ValidMqtt(const MqttConfig& mqtt) {
 
 bool ValidMqttPolicy(const MqttPolicy& policy) {
   return (policy.breakPoint == 0 || policy.breakPoint == 1) &&
-         policy.continueTime > 0 && policy.pushInterval > 0 &&
+         policy.continueTime > 0 &&
+         (policy.pushUnchanged == 0 || policy.pushUnchanged == 1) &&
+         policy.pushInterval > 0 &&
          policy.keepAlive > 0;
 }
 
@@ -92,6 +99,9 @@ ConfigNorth::ConfigNorth() {
   bool migrated = false;
   MqttPolicy policy;
   if (nodeYml["MqttPolicy"].IsDefined()) {
+    if (!nodeYml["MqttPolicy"]["pushUnchanged"].IsDefined()) {
+      migrated = true;
+    }
     policy = ReadMqttPolicy(nodeYml["MqttPolicy"]);
   } else {
     auto oldBreakPoint = nodeYml["BreakPoint"];
@@ -114,6 +124,13 @@ ConfigNorth::ConfigNorth() {
         policy.continueTime =
             mqtts[i]["continueTime"].as<int>(policy.continueTime);
       }
+      if (mqtts[i]["pushUnchanged"].IsDefined()) {
+        policy.pushUnchanged =
+            mqtts[i]["pushUnchanged"].as<int>(policy.pushUnchanged);
+      } else if (mqtts[i]["pushIntervalEnable"].IsDefined()) {
+        policy.pushUnchanged =
+            mqtts[i]["pushIntervalEnable"].as<int>(policy.pushUnchanged);
+      }
       if (mqtts[i]["pushInterval"].IsDefined()) {
         policy.pushInterval =
             mqtts[i]["pushInterval"].as<int>(policy.pushInterval);
@@ -133,8 +150,10 @@ ConfigNorth::ConfigNorth() {
   auto policyNode = nodeYml["MqttPolicy"];
   policyNode["breakPoint"] = policy.breakPoint;
   policyNode["continueTime"] = policy.continueTime;
+  policyNode["pushUnchanged"] = policy.pushUnchanged;
   policyNode["pushInterval"] = policy.pushInterval;
   policyNode["keepAlive"] = policy.keepAlive;
+  migrated = policyNode.remove("pushIntervalEnable") || migrated;
 
   auto mqtts = nodeYml["Mqtt"];
   while (mqtts.size() < kMaxMqttNorths) {
@@ -149,6 +168,8 @@ ConfigNorth::ConfigNorth() {
   for (std::size_t i = 0; i < mqtts.size(); ++i) {
     migrated = mqtts[i].remove("breakPoint") || migrated;
     migrated = mqtts[i].remove("continueTime") || migrated;
+    migrated = mqtts[i].remove("pushUnchanged") || migrated;
+    migrated = mqtts[i].remove("pushIntervalEnable") || migrated;
     migrated = mqtts[i].remove("pushInterval") || migrated;
     migrated = mqtts[i].remove("keepAlive") || migrated;
   }
@@ -244,6 +265,33 @@ int ConfigNorth::AddMqtt(const MqttConfig& mqtt, int protocol) {
   return emptyIndex;
 }
 
+bool ConfigNorth::DeleteMqtt(const string& ip, int port) {
+  if (ip.empty() || port <= 0 || port > 65535) {
+    return false;
+  }
+
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  auto mqtts = nodeYml["Mqtt"];
+  const string key = MqttKey(ip, std::to_string(port));
+  const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto mqtt = ReadMqtt(mqtts[i]);
+    if (MqttKey(mqtt.ip, mqtt.port) != key) {
+      continue;
+    }
+
+    auto pNode = nodeYml["Mqtt"][i];
+    pNode["ip"] = "";
+    pNode["port"] = "";
+    pNode["name"] = "";
+    pNode["id"] = "";
+    FileChange();
+    Save();
+    return true;
+  }
+  return false;
+}
+
 void ConfigNorth::GetHttp(string& user, string& password) {
   auto pNode = nodeYml["Http"];
   if (pNode.IsDefined()) {
@@ -326,6 +374,8 @@ bool ConfigNorth::SetMqttPolicy(const MqttPolicy& policy) {
   auto pNode = nodeYml["MqttPolicy"];
   pNode["breakPoint"] = policy.breakPoint;
   pNode["continueTime"] = policy.continueTime;
+  pNode["pushUnchanged"] = policy.pushUnchanged;
+  pNode.remove("pushIntervalEnable");
   pNode["pushInterval"] = policy.pushInterval;
   pNode["keepAlive"] = policy.keepAlive;
   FileChange();

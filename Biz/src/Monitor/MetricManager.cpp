@@ -8,6 +8,7 @@
 #include <cstring>
 #include <ctime>
 #include <fcntl.h>
+#include <limits>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -281,8 +282,10 @@ shared_ptr<MetricQueue> MetricManager::AddMetricQueue() {
 }
 
 void MetricManager::ConfigureMqttPolicy(int enabled, int retentionHours,
+                                        int pushUnchanged,
                                         int intervalMinutes,
                                         std::uint8_t activeNorthMask) {
+  pushUnchangedEnabled.store(pushUnchanged == 1);
   pushIntervalSeconds.store(std::max(1, intervalMinutes) * 60);
 
   std::unique_lock<std::mutex> lock(mtxBreakpoint);
@@ -309,6 +312,9 @@ void MetricManager::ConfigureMqttPolicy(int enabled, int retentionHours,
 }
 
 int MetricManager::GetPushIntervalSeconds() const {
+  if (!pushUnchangedEnabled.load()) {
+    return std::numeric_limits<int>::max();
+  }
   return pushIntervalSeconds.load();
 }
 

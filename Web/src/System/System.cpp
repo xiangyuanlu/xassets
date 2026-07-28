@@ -391,6 +391,7 @@ void handleNorth(request &req, response &res) {
         auto policy = north.GetMqttPolicy();
         data["policy"]["breakPoint"] = policy.breakPoint;
         data["policy"]["continueTime"] = policy.continueTime;
+        data["policy"]["pushUnchanged"] = policy.pushUnchanged;
         data["policy"]["pushInterval"] = policy.pushInterval;
         data["policy"]["keepAlive"] = policy.keepAlive;
         data["configs"] = nlohmann::json::array();
@@ -484,11 +485,29 @@ void handleNorth(request &req, response &res) {
         string ip, sys_name, action = "update";
         int port = 0;
         try {
-          body.at("ip").get_to(ip);
-          body.at("sys_name").get_to(sys_name);
-          body.at("port").get_to(port);
           if (body.contains("action")) {
             body.at("action").get_to(action);
+          }
+        } catch (const std::exception &e) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        if (action != "add" && action != "update" &&
+            action != "delete") {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        try {
+          body.at("ip").get_to(ip);
+          body.at("port").get_to(port);
+          if (action != "delete") {
+            body.at("sys_name").get_to(sys_name);
           }
         } catch (const std::exception &e) {
           rJs["error_code"] = "99";
@@ -496,6 +515,21 @@ void handleNorth(request &req, response &res) {
           res.set_status_and_content(status_type::ok, rJs.dump(),
                                      req_content_type::json);
           return;
+        }
+        auto &northMang = xassets::north::NorthManager::GetInstance();
+        if (action == "delete") {
+          if (!north.DeleteMqtt(ip, port)) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "北向不存在";
+            res.set_status_and_content(status_type::ok, rJs.dump(),
+                                       req_content_type::json);
+            return;
+          }
+          northMang.RefreshNorth();
+          data["key"] = ip + ":" + std::to_string(port);
+          data["status"] = "RELOADING";
+          rJs["data"] = data;
+          break;
         }
         MqttConfig mqtt = action == "add" ? MqttConfig{} : north.GetMqtt(0);
         mqtt.ip = ip;
@@ -514,6 +548,12 @@ void handleNorth(request &req, response &res) {
           if (policyBody.contains("continueTime")) {
             policyBody.at("continueTime").get_to(policy.continueTime);
           }
+          if (policyBody.contains("pushUnchanged")) {
+            policyBody.at("pushUnchanged").get_to(policy.pushUnchanged);
+          } else if (policyBody.contains("pushIntervalEnable")) {
+            policyBody.at("pushIntervalEnable")
+                .get_to(policy.pushUnchanged);
+          }
           if (policyBody.contains("pushInterval")) {
             policyBody.at("pushInterval").get_to(policy.pushInterval);
           }
@@ -528,7 +568,9 @@ void handleNorth(request &req, response &res) {
           return;
         }
         if ((policy.breakPoint != 0 && policy.breakPoint != 1) ||
-            policy.continueTime <= 0 || policy.pushInterval <= 0 ||
+            policy.continueTime <= 0 ||
+            (policy.pushUnchanged != 0 && policy.pushUnchanged != 1) ||
+            policy.pushInterval <= 0 ||
             policy.keepAlive <= 0) {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "MQTT策略参数无效";
@@ -536,7 +578,6 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
-        auto &northMang = xassets::north::NorthManager::GetInstance();
         if (action == "add") {
           int index = north.AddMqtt(mqtt, protocol);
           if (index < 0) {

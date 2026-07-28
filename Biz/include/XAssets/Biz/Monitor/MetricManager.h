@@ -54,6 +54,7 @@ private:
   std::thread schedulerThread;
   int breakPoint = 0;
   int continueTimeHours = 3;
+  std::atomic<bool> pushUnchangedEnabled{true};
   std::atomic<int> pushIntervalSeconds{15 * 60};
   std::uint8_t northMask = 0;
 
@@ -82,7 +83,8 @@ public:
   void PushAllMetric(const shared_ptr<MetricQueue>& targetQueue);
   shared_ptr<MetricQueue> AddMetricQueue();
   void ConfigureMqttPolicy(int breakPoint, int continueTimeHours,
-                           int pushIntervalMinutes, std::uint8_t northMask);
+                           int pushUnchanged, int pushIntervalMinutes,
+                           std::uint8_t northMask);
   int GetPushIntervalSeconds() const;
   std::vector<std::shared_ptr<Metric>> GetPendingMetrics(
       std::uint8_t northBit, std::size_t maxCount);

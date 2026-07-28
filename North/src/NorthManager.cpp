@@ -27,7 +27,8 @@ NorthManager::NorthManager() {
     }
   }
   xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
-      policy.breakPoint, policy.continueTime, policy.pushInterval, northMask);
+      policy.breakPoint, policy.continueTime, policy.pushUnchanged,
+      policy.pushInterval, northMask);
 
   // if (0 ==  access("/dev/i2c-5", F_OK)){
   //   std::string sn = "99999999";
@@ -155,8 +156,8 @@ void NorthManager::RefreshNorth() {
 
         auto policy = north.GetMqttPolicy();
         xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
-            policy.breakPoint, policy.continueTime, policy.pushInterval,
-            northMask);
+            policy.breakPoint, policy.continueTime,
+            policy.pushUnchanged, policy.pushInterval, northMask);
 
         map<string, shared_ptr<KEMQTT>> oldClients;
         {

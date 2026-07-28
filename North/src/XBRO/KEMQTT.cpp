@@ -94,9 +94,13 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
   password = ra.SerializeAsString();
   // client_id
   username_pw_set("register", password.c_str());
-  loop_start();
-
-  connect_async(hosts[hostIndex].c_str(), port, keepAlive);
+  int connectRc =
+      connect_async(hosts[hostIndex].c_str(), port, keepAlive);
+  int loopRc = loop_start();
+  if (connectRc != MOSQ_ERR_SUCCESS || loopRc != MOSQ_ERR_SUCCESS) {
+    SPDLOG_ERROR("mqtt start failed host:{}:{} connect_rc:{} loop_rc:{}",
+                 hosts[hostIndex], port, connectRc, loopRc);
+  }
 
   tHandle = 0;
 }
@@ -152,16 +156,32 @@ void KEMQTT::Monitor() {
 
       SPDLOG_ERROR("mqtt reinitialise");
 
-      int fdSock = socket();
-      if (fdSock >= 0)
-        close(fdSock);
-      disconnect();
-      reinitialise(SN.c_str(), true);
-      username_pw_set("register", password.c_str());
-      loop_start();
-
+      int stopRc = loop_stop(true);
+      if (stopRc != MOSQ_ERR_SUCCESS && stopRc != MOSQ_ERR_INVAL) {
+        SPDLOG_WARN("mqtt loop stop failed rc:{}", stopRc);
+      }
+      connectStatus = false;
       regOK = false;
-      connect_async(hosts[hostIndex].c_str(), port, keepAlive);
+      {
+        std::lock_guard<std::mutex> lock(mtxPublishAck);
+        publishDeliveries.clear();
+        inFlightDeliveries.clear();
+      }
+
+      int initRc = reinitialise(SN.c_str(), true);
+      int authRc = MOSQ_ERR_INVAL;
+      int connectRc = MOSQ_ERR_INVAL;
+      int loopRc = MOSQ_ERR_INVAL;
+      if (initRc == MOSQ_ERR_SUCCESS) {
+        authRc = username_pw_set("register", password.c_str());
+        connectRc =
+            connect_async(hosts[hostIndex].c_str(), port, keepAlive);
+        loopRc = loop_start();
+      }
+      SPDLOG_INFO(
+          "mqtt reinitialise host:{}:{} stop_rc:{} init_rc:{} auth_rc:{} "
+          "connect_rc:{} loop_rc:{}",
+          hosts[hostIndex], port, stopRc, initRc, authRc, connectRc, loopRc);
       errNum = 0;
 
       if (reConnectNum > 7200) { // 一小时重连不上，重启进程

@@ -9,6 +9,7 @@ namespace xassets {
 namespace config {
 
 struct MqttConfig {
+  string northId;
   string ip;
   string port;
   string name;
@@ -34,6 +35,7 @@ class ConfigNorth : public Config {
   MqttPolicy GetMqttPolicy();
   int AddMqtt(const MqttConfig& mqtt, int protocol = 1);
   bool DeleteMqtt(const string& ip, int port);
+  bool DeleteMqtt(const string& northId);
   void GetMqtt(string& ip, int& port, string& sys_name, string& sys_id);
   void GetNextMqtt(int index, string& ip, int& port, string& sys_name,
                    string& sys_id);
@@ -42,8 +44,11 @@ class ConfigNorth : public Config {
   string GetSDK(const string& field);
   std::tuple<string, string, string, string> GetSDK();
   bool SetMqtt(const MqttConfig& mqtt, int protocol = 1);
+  bool SetMqtt(const string& northId, const MqttConfig& mqtt,
+               int protocol = 1);
   bool SetMqttPolicy(const MqttPolicy& policy);
   bool SetHttp(const string& user, const string& password);
+  bool DisableHttpControl();
   bool SetSDK(const string& ip, int port);
 
   bool HttpAuth(const string& apikey);

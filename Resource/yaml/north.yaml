@@ -10,9 +10,9 @@ MqttPolicy:
   keepAlive: 10
 
 Mqtt:
-  - { ip: "", port: "", name: "", id: "" }
-  - { ip: "", port: "", name: "", id: "" }
-  - { ip: "", port: "", name: "", id: "" }
+  - { north_id: "", ip: "", port: "", name: "", id: "" }
+  - { north_id: "", ip: "", port: "", name: "", id: "" }
+  - { north_id: "", ip: "", port: "", name: "", id: "" }
 Http:
   user: "Xbro"
   psw: "ther"

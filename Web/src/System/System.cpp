@@ -402,6 +402,7 @@ void handleNorth(request &req, response &res) {
           item["port"] = mqtt.port;
           item["sys_name"] = mqtt.name;
           item["sys_id"] = mqtt.id;
+          item["north_id"] = mqtt.northId;
           string key = mqtt.ip + ":" + mqtt.port;
           item["status"] = northMang.GetStatus(key);
           data["configs"].push_back(item);
@@ -412,12 +413,14 @@ void handleNorth(request &req, response &res) {
           data["port"] = mqtt.port;
           data["sys_name"] = mqtt.name;
           data["sys_id"] = mqtt.id;
+          data["north_id"] = mqtt.northId;
           data["status"] = northMang.GetStatus(mqtt.ip + ":" + mqtt.port);
         } else {
           data["ip"] = "";
           data["port"] = "";
           data["sys_name"] = "";
           data["sys_id"] = "";
+          data["north_id"] = "";
           data["status"] = "NOT_FOUND";
         }
         break;
@@ -482,11 +485,14 @@ void handleNorth(request &req, response &res) {
       case 1:  // Mqtt
       case 4:
       {
-        string ip, sys_name, action = "update";
+        string ip, sys_name, northId, action = "update";
         int port = 0;
         try {
           if (body.contains("action")) {
             body.at("action").get_to(action);
+          }
+          if (body.contains("north_id")) {
+            body.at("north_id").get_to(northId);
           }
         } catch (const std::exception &e) {
           rJs["error_code"] = "99";
@@ -504,8 +510,10 @@ void handleNorth(request &req, response &res) {
           return;
         }
         try {
-          body.at("ip").get_to(ip);
-          body.at("port").get_to(port);
+          if (action != "delete" || northId.empty()) {
+            body.at("ip").get_to(ip);
+            body.at("port").get_to(port);
+          }
           if (action != "delete") {
             body.at("sys_name").get_to(sys_name);
           }
@@ -518,7 +526,19 @@ void handleNorth(request &req, response &res) {
         }
         auto &northMang = xassets::north::NorthManager::GetInstance();
         if (action == "delete") {
-          if (!north.DeleteMqtt(ip, port)) {
+          if (!northId.empty()) {
+            for (const auto& item : north.GetMqttList()) {
+              if (item.northId == northId) {
+                ip = item.ip;
+                port = std::atoi(item.port.c_str());
+                break;
+              }
+            }
+          }
+          const bool deleted = northId.empty()
+                                   ? north.DeleteMqtt(ip, port)
+                                   : north.DeleteMqtt(northId);
+          if (!deleted) {
             rJs["error_code"] = "99";
             rJs["error_msg"] = "北向不存在";
             res.set_status_and_content(status_type::ok, rJs.dump(),
@@ -527,11 +547,12 @@ void handleNorth(request &req, response &res) {
           }
           northMang.RefreshNorth();
           data["key"] = ip + ":" + std::to_string(port);
+          data["north_id"] = northId;
           data["status"] = "RELOADING";
           rJs["data"] = data;
           break;
         }
-        MqttConfig mqtt = action == "add" ? MqttConfig{} : north.GetMqtt(0);
+        MqttConfig mqtt;
         mqtt.ip = ip;
         mqtt.port = std::to_string(port);
         mqtt.name = sys_name;
@@ -589,24 +610,70 @@ void handleNorth(request &req, response &res) {
           }
           north.SetMqttPolicy(policy);
           northMang.RefreshNorth();
+          auto added = north.GetMqtt(index);
           data["key"] = ip + ":" + std::to_string(port);
+          data["north_id"] = added.northId;
           data["status"] = "RELOADING";
           rJs["data"] = data;
         } else {
-          if (!north.SetMqtt(mqtt, protocol)) {
+          const bool updated = northId.empty()
+                                   ? north.SetMqtt(mqtt, protocol)
+                                   : north.SetMqtt(northId, mqtt, protocol);
+          if (!updated) {
             rJs["error_code"] = "99";
-            rJs["error_msg"] = "北向地址重复或参数无效";
+            rJs["error_msg"] = "北向不存在或地址重复";
             res.set_status_and_content(status_type::ok, rJs.dump(),
                                        req_content_type::json);
             return;
           }
           north.SetMqttPolicy(policy);
           northMang.RefreshNorth();
+          if (northId.empty()) {
+            for (const auto& item : north.GetMqttList()) {
+              if (item.ip == ip && item.port == std::to_string(port)) {
+                northId = item.northId;
+                break;
+              }
+            }
+          }
+          data["key"] = ip + ":" + std::to_string(port);
+          data["north_id"] = northId;
+          data["status"] = "RELOADING";
+          rJs["data"] = data;
         }
         break;
       }
       case 2:  // Http
       {
+        string action = "update";
+        try {
+          if (body.contains("action")) {
+            body.at("action").get_to(action);
+          }
+        } catch (const std::exception &e) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        if (action == "delete") {
+          if (!north.DisableHttpControl()) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "HTTP北向删除失败";
+            res.set_status_and_content(status_type::ok, rJs.dump(),
+                                       req_content_type::json);
+            return;
+          }
+          break;
+        }
+        if (action != "update") {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
         string user, password;
         try {
           body.at("user").get_to(user);

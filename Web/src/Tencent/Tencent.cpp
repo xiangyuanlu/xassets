@@ -119,8 +119,9 @@ void handleU(request &req, response &res) {
     }
   } else if (req.get_method() == method_name(POST)) {
 
-    auto north_protcol = xassets::config::ConfigNorth::GetInstance().GetLastSetPro();
-    if(1 == north_protcol || 4 ==  north_protcol){
+    auto north_protocol =
+        xassets::config::ConfigNorth::GetInstance().GetLastSetPro();
+    if (2 != north_protocol) {
       jsonF js;
       js["err_code"] = -6;
       js["err_message"] = "not support set_status, only http north support set";

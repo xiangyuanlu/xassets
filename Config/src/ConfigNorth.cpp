@@ -35,6 +35,18 @@ MqttConfig ReadMqtt(const YAML::Node& node) {
   return mqtt;
 }
 
+bool HasMqttConfig(const YAML::Node& root) {
+  auto mqtts = root["Mqtt"];
+  const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto mqtt = ReadMqtt(mqtts[i]);
+    if (!mqtt.ip.empty() && !mqtt.port.empty()) {
+      return true;
+    }
+  }
+  return false;
+}
+
 MqttPolicy ReadMqttPolicy(const YAML::Node& node) {
   MqttPolicy policy;
   if (!node.IsDefined()) {
@@ -83,24 +95,37 @@ string MqttDeviceId(const string& ip, int protocol) {
   return sn + "@xassets";
 }
 
-bool NorthIdExists(const YAML::Node& mqtts, const string& northId,
+bool NorthIdExists(const YAML::Node& root, const string& northId,
+                   const string& skipSection = "",
                    std::size_t skipIndex = kMaxMqttNorths) {
   if (northId.empty()) {
     return false;
   }
+  auto mqtts = root["Mqtt"];
   const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
   for (std::size_t i = 0; i < count; ++i) {
-    if (i == skipIndex) {
+    if (skipSection == "Mqtt" && i == skipIndex) {
       continue;
     }
     if (ReadMqtt(mqtts[i]).northId == northId) {
       return true;
     }
   }
+  for (const auto& section : {"Http", "SDK"}) {
+    if (skipSection == section) {
+      continue;
+    }
+    auto node = root[section];
+    if (node.IsDefined() &&
+        node["north_id"].as<string>("") == northId) {
+      return true;
+    }
+  }
   return false;
 }
 
-string GenerateNorthId(const YAML::Node& mqtts, std::size_t slot) {
+string GenerateNorthId(const YAML::Node& root, const string& prefix,
+                       std::size_t slot) {
   const auto ticks = static_cast<std::uint64_t>(
       std::chrono::high_resolution_clock::now().time_since_epoch().count());
   const auto pid = static_cast<std::uint64_t>(getpid());
@@ -109,8 +134,9 @@ string GenerateNorthId(const YAML::Node& mqtts, std::size_t slot) {
         ticks ^ (pid << 32U) ^ (static_cast<std::uint64_t>(slot) << 16U) ^
         attempt;
     std::ostringstream id;
-    id << "mqtt-" << std::hex << std::setfill('0') << std::setw(16) << value;
-    if (!NorthIdExists(mqtts, id.str())) {
+    id << prefix << "-" << std::hex << std::setfill('0') << std::setw(16)
+       << value;
+    if (!NorthIdExists(root, id.str())) {
       return id.str();
     }
   }
@@ -223,8 +249,24 @@ ConfigNorth::ConfigNorth() {
       continue;
     }
     if (mqtt.northId.empty() ||
-        NorthIdExists(mqtts, mqtt.northId, i)) {
-      mqtts[i]["north_id"] = GenerateNorthId(mqtts, i);
+        NorthIdExists(nodeYml, mqtt.northId, "Mqtt", i)) {
+      mqtts[i]["north_id"] = GenerateNorthId(nodeYml, "mqtt", i);
+      migrated = true;
+    }
+  }
+  for (const auto& north :
+       {std::make_tuple("Http", "http", kMaxMqttNorths),
+        std::make_tuple("SDK", "sdk", kMaxMqttNorths + 1)}) {
+    const string section = std::get<0>(north);
+    auto node = nodeYml[section];
+    if (!node.IsDefined()) {
+      continue;
+    }
+    const string northId = node["north_id"].as<string>("");
+    if (northId.empty() ||
+        NorthIdExists(nodeYml, northId, section)) {
+      node["north_id"] =
+          GenerateNorthId(nodeYml, std::get<1>(north), std::get<2>(north));
       migrated = true;
     }
   }
@@ -287,6 +329,9 @@ int ConfigNorth::AddMqtt(const MqttConfig& mqtt, int protocol) {
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
+  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+    return -1;
+  }
   auto mqtts = nodeYml["Mqtt"];
   const string newKey = MqttKey(mqtt.ip, mqtt.port);
   int emptyIndex = -1;
@@ -310,7 +355,7 @@ int ConfigNorth::AddMqtt(const MqttConfig& mqtt, int protocol) {
   }
 
   auto item = nodeYml["Mqtt"][emptyIndex];
-  item["north_id"] = GenerateNorthId(mqtts, emptyIndex);
+  item["north_id"] = GenerateNorthId(nodeYml, "mqtt", emptyIndex);
   if (item["north_id"].as<string>("").empty()) {
     return -1;
   }
@@ -345,6 +390,12 @@ bool ConfigNorth::DeleteMqtt(const string& ip, int port) {
     pNode["port"] = "";
     pNode["name"] = "";
     pNode["id"] = "";
+    if (!HasMqttConfig(nodeYml)) {
+      const int protocol = nodeYml["LastSetPro"].as<int>(0);
+      if (protocol == 1 || protocol == 4) {
+        nodeYml["LastSetPro"] = 0;
+      }
+    }
     FileChange();
     Save();
     return true;
@@ -372,6 +423,12 @@ bool ConfigNorth::DeleteMqtt(const string& northId) {
     pNode["port"] = "";
     pNode["name"] = "";
     pNode["id"] = "";
+    if (!HasMqttConfig(nodeYml)) {
+      const int protocol = nodeYml["LastSetPro"].as<int>(0);
+      if (protocol == 1 || protocol == 4) {
+        nodeYml["LastSetPro"] = 0;
+      }
+    }
     FileChange();
     Save();
     return true;
@@ -385,6 +442,10 @@ void ConfigNorth::GetHttp(string& user, string& password) {
     user = pNode["user"].as<string>();
     password = pNode["psw"].as<string>();
   }
+}
+
+string ConfigNorth::GetHttpNorthId() {
+  return nodeYml["Http"]["north_id"].as<string>("");
 }
 
 string ConfigNorth::GetSDK(const string& field) {
@@ -411,6 +472,10 @@ void ConfigNorth::GetSDK(string& ip, int& port) {
   }
 }
 
+string ConfigNorth::GetSDKNorthId() {
+  return nodeYml["SDK"]["north_id"].as<string>("");
+}
+
 std::tuple<string, string, string, string> ConfigNorth::GetSDK() {
   auto pNode = nodeYml["SDK"];
 
@@ -427,6 +492,9 @@ bool ConfigNorth::SetMqtt(const MqttConfig& mqtt, int protocol) {
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
+  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+    return false;
+  }
   auto mqtts = nodeYml["Mqtt"];
   const string key = MqttKey(mqtt.ip, mqtt.port);
   const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
@@ -456,6 +524,9 @@ bool ConfigNorth::SetMqtt(const string& northId, const MqttConfig& mqtt,
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
+  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+    return false;
+  }
   auto mqtts = nodeYml["Mqtt"];
   const std::size_t count = std::min(mqtts.size(), kMaxMqttNorths);
   int targetIndex = -1;
@@ -520,10 +591,17 @@ string ConfigNorth::MD5Txt(string txt) {
   }
   return sout.str();
 }
-bool ConfigNorth::SetHttp(const string& user, const string& password) {
-  nodeYml["LastSetPro"] = 2;
+bool ConfigNorth::SetHttp(const string& user, const string& password,
+                          const string& northId) {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  if (HasMqttConfig(nodeYml)) {
+    return false;
+  }
   auto pNode = nodeYml["Http"];
-  if (pNode.IsDefined()) {
+  if (pNode.IsDefined() &&
+      (northId.empty() ||
+       pNode["north_id"].as<string>("") == northId)) {
+    nodeYml["LastSetPro"] = 2;
     pNode["user"] = user;
     pNode["psw"] = password;
     pNode["apikey"] = MD5Txt(user + password);
@@ -536,18 +614,29 @@ bool ConfigNorth::SetHttp(const string& user, const string& password) {
   return false;
 }
 
-bool ConfigNorth::DisableHttpControl() {
+bool ConfigNorth::DisableHttpControl(const string& northId) {
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  nodeYml["LastSetPro"] = 0;
+  auto pNode = nodeYml["Http"];
+  if (!pNode.IsDefined() ||
+      (!northId.empty() &&
+       pNode["north_id"].as<string>("") != northId)) {
+    return false;
+  }
+  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+    nodeYml["LastSetPro"] = 0;
+  }
   FileChange();
   Save();
   return true;
 }
 
-bool ConfigNorth::SetSDK(const string& ip, int port) {
-  nodeYml["LastSetPro"] = 3;
+bool ConfigNorth::SetSDK(const string& ip, int port,
+                         const string& northId) {
   auto pNode = nodeYml["SDK"];
-  if (pNode) {
+  if (pNode &&
+      (northId.empty() ||
+       pNode["north_id"].as<string>("") == northId)) {
+    nodeYml["LastSetPro"] = 3;
     pNode["host_ip"] = ip;
     pNode["port_num"] = std::to_string(port);
     FileChange();

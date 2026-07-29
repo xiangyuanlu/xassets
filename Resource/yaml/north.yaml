@@ -14,12 +14,14 @@ Mqtt:
   - { north_id: "", ip: "", port: "", name: "", id: "" }
   - { north_id: "", ip: "", port: "", name: "", id: "" }
 Http:
+  north_id: ""
   user: "Xbro"
   psw: "ther"
   apikey: "a4b5a58b5f5bfaf8cfac63ee05040b49"
   limit: 1000
 
 SDK:
+  north_id: ""
   version: "0.0.1.0"
   security: "false"
   app_id: "iot_bcc1234567890"

@@ -429,6 +429,7 @@ void handleNorth(request &req, response &res) {
       {
         string user, password;
         north.GetHttp(user, password);
+        data["north_id"] = north.GetHttpNorthId();
         data["user"] = user;
         data["password"] = password;
         break;
@@ -438,6 +439,7 @@ void handleNorth(request &req, response &res) {
         string ip;
         int port = 0;
         north.GetSDK(ip, port);
+        data["north_id"] = north.GetSDKNorthId();
         data["ip"] = ip;
         data["port"] = port;
         break;
@@ -505,6 +507,14 @@ void handleNorth(request &req, response &res) {
             action != "delete") {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        if ((action == "add" || action == "update") &&
+            north.GetLastSetPro() == 2) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "HTTP北向已启用，请先删除HTTP北向";
           res.set_status_and_content(status_type::ok, rJs.dump(),
                                      req_content_type::json);
           return;
@@ -645,10 +655,13 @@ void handleNorth(request &req, response &res) {
       }
       case 2:  // Http
       {
-        string action = "update";
+        string action = "update", northId;
         try {
           if (body.contains("action")) {
             body.at("action").get_to(action);
+          }
+          if (body.contains("north_id")) {
+            body.at("north_id").get_to(northId);
           }
         } catch (const std::exception &e) {
           rJs["error_code"] = "99";
@@ -658,18 +671,27 @@ void handleNorth(request &req, response &res) {
           return;
         }
         if (action == "delete") {
-          if (!north.DisableHttpControl()) {
+          if (!north.DisableHttpControl(northId)) {
             rJs["error_code"] = "99";
-            rJs["error_msg"] = "HTTP北向删除失败";
+            rJs["error_msg"] = "HTTP北向不存在或删除失败";
             res.set_status_and_content(status_type::ok, rJs.dump(),
                                        req_content_type::json);
             return;
           }
+          data["north_id"] = north.GetHttpNorthId();
+          rJs["data"] = data;
           break;
         }
-        if (action != "update") {
+        if (action != "add" && action != "update") {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        if (!north.GetMqttList().empty()) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "MQTT北向已配置，请先删除全部MQTT北向";
           res.set_status_and_content(status_type::ok, rJs.dump(),
                                      req_content_type::json);
           return;
@@ -685,16 +707,28 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
-        north.SetHttp(user, password);
+        if (!north.SetHttp(user, password,
+                           action == "add" ? "" : northId)) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "HTTP北向不存在";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        data["north_id"] = north.GetHttpNorthId();
+        rJs["data"] = data;
         break;
       }
       case 3:  // SDK
       {
-        string ip;
+        string ip, northId;
         int port = 0;
         try {
           body.at("ip").get_to(ip);
           body.at("port").get_to(port);
+          if (body.contains("north_id")) {
+            body.at("north_id").get_to(northId);
+          }
         } catch (const std::exception &e) {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "缺少参数";
@@ -702,9 +736,17 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
-        north.SetSDK(ip, port);
+        if (!north.SetSDK(ip, port, northId)) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "SDK北向不存在";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        data["north_id"] = north.GetSDKNorthId();
         data["ip"] = ip;
         data["port"] = port;
+        rJs["data"] = data;
         auto &northMang = xassets::north::NorthManager::GetInstance();
         northMang.UpdateNorth("DUMMY", 0, 3);
         break;

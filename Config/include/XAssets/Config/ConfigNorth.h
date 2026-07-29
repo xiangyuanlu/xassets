@@ -40,16 +40,19 @@ class ConfigNorth : public Config {
   void GetNextMqtt(int index, string& ip, int& port, string& sys_name,
                    string& sys_id);
   void GetHttp(string& user, string& password);
+  string GetHttpNorthId();
   void GetSDK(string& ip, int& port);
+  string GetSDKNorthId();
   string GetSDK(const string& field);
   std::tuple<string, string, string, string> GetSDK();
   bool SetMqtt(const MqttConfig& mqtt, int protocol = 1);
   bool SetMqtt(const string& northId, const MqttConfig& mqtt,
                int protocol = 1);
   bool SetMqttPolicy(const MqttPolicy& policy);
-  bool SetHttp(const string& user, const string& password);
-  bool DisableHttpControl();
-  bool SetSDK(const string& ip, int port);
+  bool SetHttp(const string& user, const string& password,
+               const string& northId = "");
+  bool DisableHttpControl(const string& northId = "");
+  bool SetSDK(const string& ip, int port, const string& northId = "");
 
   bool HttpAuth(const string& apikey);
   int HttpLimit();

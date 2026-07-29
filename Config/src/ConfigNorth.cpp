@@ -47,6 +47,11 @@ bool HasMqttConfig(const YAML::Node& root) {
   return false;
 }
 
+bool CanActivateProtocol(const YAML::Node& root, int protocol) {
+  const int activeProtocol = root["LastSetPro"].as<int>(0);
+  return activeProtocol == 0 || activeProtocol == protocol;
+}
+
 MqttPolicy ReadMqttPolicy(const YAML::Node& node) {
   MqttPolicy policy;
   if (!node.IsDefined()) {
@@ -329,7 +334,7 @@ int ConfigNorth::AddMqtt(const MqttConfig& mqtt, int protocol) {
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+  if (!CanActivateProtocol(nodeYml, protocol)) {
     return -1;
   }
   auto mqtts = nodeYml["Mqtt"];
@@ -492,7 +497,7 @@ bool ConfigNorth::SetMqtt(const MqttConfig& mqtt, int protocol) {
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+  if (!CanActivateProtocol(nodeYml, protocol)) {
     return false;
   }
   auto mqtts = nodeYml["Mqtt"];
@@ -524,7 +529,7 @@ bool ConfigNorth::SetMqtt(const string& northId, const MqttConfig& mqtt,
   }
 
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  if (nodeYml["LastSetPro"].as<int>(0) == 2) {
+  if (!CanActivateProtocol(nodeYml, protocol)) {
     return false;
   }
   auto mqtts = nodeYml["Mqtt"];
@@ -594,7 +599,7 @@ string ConfigNorth::MD5Txt(string txt) {
 bool ConfigNorth::SetHttp(const string& user, const string& password,
                           const string& northId) {
   std::lock_guard<std::mutex> lock(mtxMqtt);
-  if (HasMqttConfig(nodeYml)) {
+  if (!CanActivateProtocol(nodeYml, 2) || HasMqttConfig(nodeYml)) {
     return false;
   }
   auto pNode = nodeYml["Http"];
@@ -632,6 +637,10 @@ bool ConfigNorth::DisableHttpControl(const string& northId) {
 
 bool ConfigNorth::SetSDK(const string& ip, int port,
                          const string& northId) {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  if (!CanActivateProtocol(nodeYml, 3) || HasMqttConfig(nodeYml)) {
+    return false;
+  }
   auto pNode = nodeYml["SDK"];
   if (pNode &&
       (northId.empty() ||
@@ -644,6 +653,22 @@ bool ConfigNorth::SetSDK(const string& ip, int port,
     return true;
   }
   return false;
+}
+
+bool ConfigNorth::DisableSDK(const string& northId) {
+  std::lock_guard<std::mutex> lock(mtxMqtt);
+  auto pNode = nodeYml["SDK"];
+  if (!pNode.IsDefined() ||
+      (!northId.empty() &&
+       pNode["north_id"].as<string>("") != northId)) {
+    return false;
+  }
+  if (nodeYml["LastSetPro"].as<int>(0) == 3) {
+    nodeYml["LastSetPro"] = 0;
+  }
+  FileChange();
+  Save();
+  return true;
 }
 
 bool ConfigNorth::HttpAuth(const string& apikey) {

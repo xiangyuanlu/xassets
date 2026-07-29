@@ -387,6 +387,10 @@ void handleNorth(request &req, response &res) {
       case 1:  // Mqtt
       case 4:
       {
+        if (north.GetLastSetPro() != protocol) {
+          data = nlohmann::json::object();
+          break;
+        }
         auto mqtts = north.GetMqttList();
         auto policy = north.GetMqttPolicy();
         data["policy"]["breakPoint"] = policy.breakPoint;
@@ -427,6 +431,10 @@ void handleNorth(request &req, response &res) {
       }
       case 2:  // Http
       {
+        if (north.GetLastSetPro() != 2) {
+          data = nlohmann::json::object();
+          break;
+        }
         string user, password;
         north.GetHttp(user, password);
         data["north_id"] = north.GetHttpNorthId();
@@ -436,6 +444,10 @@ void handleNorth(request &req, response &res) {
       }
       case 3:  // SDK
       {
+        if (north.GetLastSetPro() != 3) {
+          data = nlohmann::json::object();
+          break;
+        }
         string ip;
         int port = 0;
         north.GetSDK(ip, port);
@@ -511,10 +523,11 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
+        const int activeProtocol = north.GetLastSetPro();
         if ((action == "add" || action == "update") &&
-            north.GetLastSetPro() == 2) {
+            activeProtocol != 0 && activeProtocol != protocol) {
           rJs["error_code"] = "99";
-          rJs["error_msg"] = "HTTP北向已启用，请先删除HTTP北向";
+          rJs["error_msg"] = "其他北向已启用，请先删除当前北向";
           res.set_status_and_content(status_type::ok, rJs.dump(),
                                      req_content_type::json);
           return;
@@ -689,6 +702,14 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
+        const int activeProtocol = north.GetLastSetPro();
+        if (activeProtocol != 0 && activeProtocol != 2) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "其他北向已启用，请先删除当前北向";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
         if (!north.GetMqttList().empty()) {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "MQTT北向已配置，请先删除全部MQTT北向";
@@ -721,14 +742,59 @@ void handleNorth(request &req, response &res) {
       }
       case 3:  // SDK
       {
-        string ip, northId;
+        string action = "update", ip, northId;
         int port = 0;
         try {
-          body.at("ip").get_to(ip);
-          body.at("port").get_to(port);
+          if (body.contains("action")) {
+            body.at("action").get_to(action);
+          }
           if (body.contains("north_id")) {
             body.at("north_id").get_to(northId);
           }
+        } catch (const std::exception &e) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        if (action == "delete") {
+          if (!north.DisableSDK(northId)) {
+            rJs["error_code"] = "99";
+            rJs["error_msg"] = "SDK北向不存在或删除失败";
+            res.set_status_and_content(status_type::ok, rJs.dump(),
+                                       req_content_type::json);
+            return;
+          }
+          data["north_id"] = north.GetSDKNorthId();
+          rJs["data"] = data;
+          break;
+        }
+        if (action != "add" && action != "update") {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "action参数无效";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        const int activeProtocol = north.GetLastSetPro();
+        if (activeProtocol != 0 && activeProtocol != 3) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "其他北向已启用，请先删除当前北向";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        if (!north.GetMqttList().empty()) {
+          rJs["error_code"] = "99";
+          rJs["error_msg"] = "MQTT北向已配置，请先删除全部MQTT北向";
+          res.set_status_and_content(status_type::ok, rJs.dump(),
+                                     req_content_type::json);
+          return;
+        }
+        try {
+          body.at("ip").get_to(ip);
+          body.at("port").get_to(port);
         } catch (const std::exception &e) {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "缺少参数";
@@ -736,7 +802,7 @@ void handleNorth(request &req, response &res) {
                                      req_content_type::json);
           return;
         }
-        if (!north.SetSDK(ip, port, northId)) {
+        if (!north.SetSDK(ip, port, action == "add" ? "" : northId)) {
           rJs["error_code"] = "99";
           rJs["error_msg"] = "SDK北向不存在";
           res.set_status_and_content(status_type::ok, rJs.dump(),

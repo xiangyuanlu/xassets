@@ -53,6 +53,7 @@ class ConfigNorth : public Config {
                const string& northId = "");
   bool DisableHttpControl(const string& northId = "");
   bool SetSDK(const string& ip, int port, const string& northId = "");
+  bool DisableSDK(const string& northId = "");
 
   bool HttpAuth(const string& apikey);
   int HttpLimit();

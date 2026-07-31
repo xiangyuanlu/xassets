@@ -60,5 +60,9 @@ fi
     \( -name '*.tgz' -o -name '*.md5' -o -name xassets \) \
     -printf '%f %s bytes\n' | sort
   sha256sum "$package" "$checksum"
-  file "$repo_root/dist/xassets"
+  if command -v file >/dev/null 2>&1; then
+    file "$repo_root/dist/xassets"
+  else
+    echo "file command is unavailable; build and strip checks passed."
+  fi
 } | tee "$output_dir/artifacts.txt"

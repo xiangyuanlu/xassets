@@ -172,5 +172,9 @@ printf 'int main(void) { return 0; }\n' >"$test_dir/toolchain-test.c"
   "$linker" --version 2>&1 | sed -n '1p'
   echo "cmake=$cmake_binary"
   "$cmake_binary" --version 2>&1 | sed -n '1p'
-  file "$test_dir/toolchain-test"
+  if command -v file >/dev/null 2>&1; then
+    file "$test_dir/toolchain-test"
+  else
+    echo "file command is unavailable; ARM compile and strip checks passed."
+  fi
 } | tee "$report_file"

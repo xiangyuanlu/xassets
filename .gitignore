@@ -6,3 +6,5 @@ KE_BUILD/www
 KE_BUILD/xassets
 KE_BUILD/*.tgz
 KE_BUILD/*.md5
+.ci-cache/
+ci-output/

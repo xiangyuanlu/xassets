@@ -1,0 +1,43 @@
+variables:
+  GIT_STRATEGY: fetch
+  GIT_DEPTH: "0"
+  GIT_SSL_NO_VERIFY: "true"
+  CI_TOOLCHAIN_CACHE_DIR: "/opt/xassets-ci-toolchains"
+  XASSETS_SDK_URL: "http://pub.yanfa.xbrother.com/develop/compiler_tool/cpp/sdk-xbm.tgz"
+  XASSETS_SDK_SHA256: "b3cb231df17eedf1eb177b45cdfa304a7db90913aff5aa9e89a74c005d51b880"
+  XASSETS_CMAKE_URL: "http://pub.yanfa.xbrother.com/develop/compiler_tool/cpp/cmake-3.31.8-linux-x86_64.tar.gz"
+  XASSETS_CMAKE_SHA256: "630615d8e98ac33eba7fbe472626dff5c899c85af3c024585ae109166a6909d0"
+  XASSETS_GLIBC_URL: "http://pub.yanfa.xbrother.com/develop/compiler_tool/cpp/glibc-2.28-runtime-x86_64.tgz"
+  XASSETS_GLIBC_SHA256: "f249ee0435bb9e8ea159ea711bd89793a7f6067b1f47a113af136e0a71366f89"
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - when: never
+
+stages:
+  - build
+
+cache:
+  key: "xassets-sdk-xbm-b3cb231d"
+  policy: pull-push
+  paths:
+    - .ci-cache/toolchains/
+
+xassets-arm:
+  stage: build
+  tags:
+    - xasset-build-check
+  timeout: 3 hours
+  before_script:
+    - bash ci/prepare_xassets_toolchain.sh
+  script:
+    - bash ci/run_xassets_ci.sh
+  artifacts:
+    name: "xassets-arm-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    when: always
+    expire_in: 1 week
+    paths:
+      - ci-output/xassets/
+      - dist/*.tgz
+      - dist/*.md5

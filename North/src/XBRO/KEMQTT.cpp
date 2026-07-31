@@ -108,11 +108,14 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
 KEMQTT::~KEMQTT() {
   SPDLOG_INFO("north mqtt distruct cid:{0} name:{1} port:{2}", SN, name, port);
   running = false;
-  trdMonitor.join();
+  if (trdMonitor.joinable()) {
+    trdMonitor.join();
+  }
   if (tHandle != 0) {
     pthread_cancel(tHandle);
   }
-  loop_stop(true);       // Kill the thread
+  disconnect();
+  loop_stop(false);
 
 #ifdef MQTT_BREAKCACHE
   string filePath =
@@ -156,7 +159,8 @@ void KEMQTT::Monitor() {
 
       SPDLOG_ERROR("mqtt reinitialise");
 
-      int stopRc = loop_stop(true);
+      int disconnectRc = disconnect();
+      int stopRc = loop_stop(false);
       if (stopRc != MOSQ_ERR_SUCCESS && stopRc != MOSQ_ERR_INVAL) {
         SPDLOG_WARN("mqtt loop stop failed rc:{}", stopRc);
       }
@@ -179,9 +183,10 @@ void KEMQTT::Monitor() {
         loopRc = loop_start();
       }
       SPDLOG_INFO(
-          "mqtt reinitialise host:{}:{} stop_rc:{} init_rc:{} auth_rc:{} "
-          "connect_rc:{} loop_rc:{}",
-          hosts[hostIndex], port, stopRc, initRc, authRc, connectRc, loopRc);
+          "mqtt reinitialise host:{}:{} disconnect_rc:{} stop_rc:{} "
+          "init_rc:{} auth_rc:{} connect_rc:{} loop_rc:{}",
+          hosts[hostIndex], port, disconnectRc, stopRc, initRc, authRc,
+          connectRc, loopRc);
       errNum = 0;
 
       if (reConnectNum > 7200) { // 一小时重连不上，重启进程
@@ -305,12 +310,11 @@ void KEMQTT::MetricPublish() {
       MetricManager::GetInstance().PushAllMetric(mq);
     }
     auto teles = mq->GetTelemetry();
-    sendTeles(teles);
-
     auto metrics = mq->GetMetrics();
-    if (regOK == false) {
+    if (!connectStatus || !regOK) {
       continue;
     }
+    sendTeles(teles);
     if (!metrics.empty()) {
       PublishMetrics(metrics, protocol);
     }
@@ -413,6 +417,10 @@ void KEMQTT::PublishMetrics(
 }
 
 void KEMQTT::ReplayPending(int protocol) {
+  if (!connectStatus || !regOK) {
+    return;
+  }
+
   {
     std::lock_guard<std::mutex> lock(mtxPublishAck);
     if (inFlightDeliveries.size() >= 1000) {

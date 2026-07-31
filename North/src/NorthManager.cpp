@@ -142,38 +142,31 @@ void NorthManager::RefreshNorth() {
     std::this_thread::sleep_for(std::chrono::seconds(2));
     auto& north = ConfigNorth::GetInstance();
     int protocol = north.GetLastSetPro();
-    switch (protocol) {
-      case 1:  // Mqtt
-      case 4: {
-        std::uint8_t northMask = 0;
-        int count = std::min(north.GetMqttNum(), 3);
-        for (int i = 0; i < count; ++i) {
-          auto mqtt = north.GetMqtt(i);
-          if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
-            northMask |= static_cast<std::uint8_t>(1U << i);
-          }
-        }
-
-        auto policy = north.GetMqttPolicy();
-        xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
-            policy.breakPoint, policy.continueTime,
-            policy.pushUnchanged, policy.pushInterval, northMask);
-
-        map<string, shared_ptr<KEMQTT>> oldClients;
-        {
-          std::lock_guard<std::mutex> lock(mtxKEMqtt);
-          oldClients.swap(mpKEMqtt);
-        }
-        oldClients.clear();
-        for (int i = 0; i < count; ++i) {
-          AddNorth(i, protocol);
-        }
-        break;
+    const bool mqttEnabled = protocol == 1 || protocol == 4;
+    const int count =
+        mqttEnabled ? std::min(north.GetMqttNum(), 3) : 0;
+    std::uint8_t northMask = 0;
+    for (int i = 0; i < count; ++i) {
+      auto mqtt = north.GetMqtt(i);
+      if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
+        northMask |= static_cast<std::uint8_t>(1U << i);
       }
-      case 2:  // Http
-      case 3:  // SDK
-      default:
-        break;
+    }
+
+    auto policy = north.GetMqttPolicy();
+    xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
+        policy.breakPoint, policy.continueTime, policy.pushUnchanged,
+        policy.pushInterval, northMask);
+
+    map<string, shared_ptr<KEMQTT>> oldClients;
+    {
+      std::lock_guard<std::mutex> lock(mtxKEMqtt);
+      oldClients.swap(mpKEMqtt);
+    }
+    oldClients.clear();
+
+    for (int i = 0; i < count; ++i) {
+      AddNorth(i, protocol);
     }
   };
   std::thread refreshThread(refreshFun);

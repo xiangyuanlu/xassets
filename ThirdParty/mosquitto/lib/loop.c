@@ -34,6 +34,19 @@ Contributors:
 #define HAVE_PSELECT
 #endif
 
+static void sockpair__drain(mosq_sock_t sock)
+{
+	char buffer[128];
+
+#ifndef WIN32
+	while(read(sock, buffer, sizeof(buffer)) > 0){
+	}
+#else
+	while(recv(sock, buffer, sizeof(buffer), 0) > 0){
+	}
+#endif
+}
+
 int mosquitto_loop(struct mosquitto *mosq, int timeout, int max_packets)
 {
 #ifdef HAVE_PSELECT
@@ -44,7 +57,6 @@ int mosquitto_loop(struct mosquitto *mosq, int timeout, int max_packets)
 	fd_set readfds, writefds;
 	int fdcount;
 	int rc;
-	char pairbuf;
 	int maxfd = 0;
 	time_t now;
 #ifdef WITH_SRV
@@ -154,12 +166,7 @@ int mosquitto_loop(struct mosquitto *mosq, int timeout, int max_packets)
 				}
 			}
 			if(mosq->sockpairR != INVALID_SOCKET && FD_ISSET(mosq->sockpairR, &readfds)){
-#ifndef WIN32
-				if(read(mosq->sockpairR, &pairbuf, 1) == 0){
-				}
-#else
-				recv(mosq->sockpairR, &pairbuf, 1, 0);
-#endif
+				sockpair__drain(mosq->sockpairR);
 				/* Fake write possible, to stimulate output write even though
 				 * we didn't ask for it, because at that point the publish or
 				 * other command wasn't present. */
@@ -200,7 +207,6 @@ static int interruptible_sleep(struct mosquitto *mosq, unsigned long reconnect_d
 #endif
 	fd_set readfds;
 	int fdcount;
-	char pairbuf;
 	int maxfd = 0;
 
 	local_timeout.tv_sec = reconnect_delay;
@@ -232,12 +238,7 @@ static int interruptible_sleep(struct mosquitto *mosq, unsigned long reconnect_d
 			return MOSQ_ERR_ERRNO;
 		}
 	}else if(mosq->sockpairR != INVALID_SOCKET && FD_ISSET(mosq->sockpairR, &readfds)){
-#ifndef WIN32
-		if(read(mosq->sockpairR, &pairbuf, 1) == 0){
-		}
-#else
-		recv(mosq->sockpairR, &pairbuf, 1, 0);
-#endif
+		sockpair__drain(mosq->sockpairR);
 	}
 	return MOSQ_ERR_SUCCESS;
 }
@@ -314,7 +315,14 @@ int mosquitto_loop_forever(struct mosquitto *mosq, int timeout, int max_packets)
 				if(state == mosq_cs_disconnecting || state == mosq_cs_disconnected){
 					run = 0;
 				}else{
-					rc = mosquitto_reconnect(mosq);
+					/* Keep the reconnect socket owned by mosq so loop_stop()
+					 * can close it without cancelling a blocking connect(). */
+					rc = mosquitto_reconnect_async(mosq);
+					if(rc == MOSQ_ERR_CONN_PENDING){
+						/* The nonblocking connection is active. Return to
+						 * mosquitto_loop() so it can wait for socket readiness. */
+						rc = MOSQ_ERR_SUCCESS;
+					}
 				}
 			}
 		}while(run && rc != MOSQ_ERR_SUCCESS);
@@ -426,4 +434,3 @@ int mosquitto_loop_write(struct mosquitto *mosq, int max_packets)
 	}
 	return rc;
 }
-

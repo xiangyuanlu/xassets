@@ -9,6 +9,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <atomic>
 
@@ -120,6 +121,7 @@ class AssetStrip : public Transaction {
   string self_status;
   string led_tac;  // led tactic
   shared_ptr<transfer::Channel> channel;
+  mutex tagWriteMtx;
 
   int collection = -1;  // 0 collect 1,stop
   int realCollec = -1;  // real collection state
@@ -173,6 +175,8 @@ class AssetStrip : public Transaction {
 
  private:
   string EnvTxt(int val);
+  int WaitTagWriteDone(const string& operation, int u_pos);
+  int VerifyTagULen(int u_pos, int expectedLen);
 
   void AddTelemetry(string parentId, function<shared_ptr<Metric>()> getter);
   void AddTelemetry(string id, string name, string vtype, string unit,

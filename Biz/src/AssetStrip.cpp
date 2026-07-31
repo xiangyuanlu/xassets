@@ -1171,10 +1171,96 @@ int AssetStrip::ReadTagInfo(int u_pos, string& info64) {
 //01 43 09 03 02 16 80 00 01 00 01 31 2ffb
 //01 43 08 03 02 16 80 00 01 00 01 2ffb
 // interface u_pos from 0, actual begin from 1
+int AssetStrip::WaitTagWriteDone(const string& operation, int u_pos) {
+  const int maxPollTimes = 30;
+  bool sawBusy = false;
+
+  for (int poll = 0; poll < maxPollTimes; poll++) {
+    auto reqStatus =
+        channel->QueryAsync(BuildReqChanAddr(), ModbusReadBytes, 0x140, 1);
+    if (reqStatus == nullptr) {
+      SPDLOG_WARN(
+          "{0} status request null esn:{1} u_pos:{2} poll:{3}",
+          operation, esn, u_pos, poll + 1);
+      std::this_thread::sleep_for(100ms);
+      continue;
+    }
+
+    auto resStatus = reqStatus->Wait(1000);
+    if (resStatus == nullptr) {
+      SPDLOG_WARN(
+          "{0} status response null esn:{1} u_pos:{2} poll:{3}",
+          operation, esn, u_pos, poll + 1);
+      std::this_thread::sleep_for(100ms);
+      continue;
+    }
+
+    int status = resStatus->GetUint16(0);
+    SPDLOG_DEBUG(
+        "{0} status esn:{1} u_pos:{2} status:{3} poll:{4}",
+        operation, esn, u_pos, status, poll + 1);
+    if (status == 0) {
+      sawBusy = true;
+    } else if (status == 1) {
+      if (sawBusy) {
+        return 0;
+      }
+    } else if (status == 2) {
+      SPDLOG_ERROR(
+          "{0} failed esn:{1} u_pos:{2} status:{3}",
+          operation, esn, u_pos, status);
+      return -22;
+    } else if (status == 3) {
+      SPDLOG_ERROR(
+          "{0} timeout esn:{1} u_pos:{2} status:{3}",
+          operation, esn, u_pos, status);
+      return -23;
+    } else {
+      SPDLOG_ERROR(
+          "{0} illegal status esn:{1} u_pos:{2} status:{3}",
+          operation, esn, u_pos, status);
+      return -24;
+    }
+    std::this_thread::sleep_for(100ms);
+  }
+
+  SPDLOG_ERROR(
+      "{0} status timeout esn:{1} u_pos:{2} saw_busy:{3}",
+      operation, esn, u_pos, sawBusy);
+  return -25;
+}
+
+int AssetStrip::VerifyTagULen(int u_pos, int expectedLen) {
+  const int maxReadTimes = 20;
+  int actualLen = -1;
+
+  for (int retry = 0; retry < maxReadTimes; retry++) {
+    auto req = channel->QueryAsync(
+        BuildReqChanAddr(), 4, 0x2000 + (u_pos - 1) * 5, 5);
+    if (req != nullptr) {
+      auto resp = req->Wait(1000);
+      if (resp != nullptr && resp->OK() && resp->GetDataLen() >= 10) {
+        actualLen = (resp->GetUint16(4) >> 8) & 0xff;
+        if (actualLen == expectedLen) {
+          return 0;
+        }
+      }
+    }
+    std::this_thread::sleep_for(100ms);
+  }
+
+  SPDLOG_ERROR(
+      "SetTagULen verify failed esn:{0} u_pos:{1} expected:{2} actual:{3}",
+      esn, u_pos, expectedLen, actualLen);
+  return -30;
+}
+
 int AssetStrip::SetTagUSn(int u_pos, const string& info) {
   if (nullptr == channel || stripChannelType == 2) {
     return -11;
   }
+  lock_guard<mutex> lock(tagWriteMtx);
+
   auto txtBuf = info.c_str();
   int dataLen =  info.length();
   if (dataLen > 30){
@@ -1212,7 +1298,7 @@ int AssetStrip::SetTagUSn(int u_pos, const string& info) {
   char rsp_body[8] = {0};
   if(8 == resp->GetBytes(3,rsp_body,8) && 0 == memcmp(args+1, rsp_body,8)) {
     SPDLOG_DEBUG("set tag_sn rsp ok esn:{0} u_pos:{1} sn:{2} ", esn, u_pos, info);
-    return 0;
+    return WaitTagWriteDone("SetTagUSn", u_pos + 1);
   }
   return -4;
 }
@@ -1253,6 +1339,11 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
   if (nullptr == channel || stripChannelType == 2) {
     return -10;
   }
+  if (len < 0 || len > 255) {
+    return -11;
+  }
+  lock_guard<mutex> lock(tagWriteMtx);
+
   char args[10] = {0};
   args[0] = 9;
   args[1] = 3;
@@ -1281,31 +1372,20 @@ int AssetStrip::SetTagULen(int u_pos, int len) {
     return -3;
   }
 
-  int retry_tms = 0;
-  std::this_thread::sleep_for(50ms);
-  while (true) {
-    retry_tms++;
-    //查询标签状态是否写入完成
-    auto reqStatus = channel->QueryAsync(BuildReqChanAddr(), ModbusReadBytes, 0x140, 1);
-    if (reqStatus == nullptr) {
-      return -4;
-    }
-    auto resStatus = reqStatus->Wait(1000);
-    if (resStatus == nullptr) {
-      return -5;
-    }
-    int status = resStatus->GetUint16(0);
-    if (status == 0 && retry_tms < 11) {
-      std::this_thread::sleep_for(50ms);
-      continue;
-    }
-
-    if (status == 1) return 0;
-    if (status == 2) return -6;
-    if (status == 3) return -7;
-    break;
+  char rspBody[8] = {0};
+  if (8 != resp->GetBytes(3, rspBody, 8) ||
+      0 != memcmp(args + 1, rspBody, 8)) {
+    SPDLOG_ERROR(
+        "SetTagULen response mismatch esn:{0} u_pos:{1} len:{2}",
+        esn, u_pos, len);
+    return -4;
   }
-  return 0;
+
+  int rc = WaitTagWriteDone("SetTagULen", u_pos);
+  if (rc != 0) {
+    return rc;
+  }
+  return VerifyTagULen(u_pos, len);
 }
 
 bool AssetStrip::CheckUpgrade() {

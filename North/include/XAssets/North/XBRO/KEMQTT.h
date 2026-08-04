@@ -27,10 +27,12 @@ class KEMQTT : public mosqpp::mosquittopp {
   std::thread trdMonitor;
   // support multi IP in a north
   int hostIndex = 0;  //
+  string hostConfig;
   std::vector<std::string> hosts;
   int port;
   string name;
-  int keepAlive;
+  std::atomic<int> keepAlive;
+  int protocol;
   std::uint8_t northBit;
   string SN;
   pthread_t tHandle;
@@ -48,6 +50,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   string password;
   std::atomic<bool> regOK{false};
   std::atomic<bool> connectStatus{false};
+  std::atomic<bool> reconnectRequested{false};
   string token;
 
   char buffer[512 * 1024];
@@ -80,8 +83,14 @@ class KEMQTT : public mosqpp::mosquittopp {
 
  public:
   KEMQTT(string cid, string host, int port, string name, int keepAlive,
-         std::uint8_t northBit);
+         std::uint8_t northBit, int protocol);
   ~KEMQTT();
+  bool SameConnection(const string& host, int port, const string& name,
+                      std::uint8_t northBit, int protocol) const;
+  std::uint8_t NorthBit() const;
+  std::string EndpointKey() const;
+  void UpdateKeepAlive(int value);
+  void RequestReconnect();
   std::string GetStatus() const;
 };
 

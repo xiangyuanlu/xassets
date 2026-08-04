@@ -19,11 +19,13 @@ namespace xassets {
 namespace north {
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
-               std::uint8_t northBit)
+               std::uint8_t northBit, int protocol)
     : mosqpp::mosquittopp(cid.c_str()),
+      hostConfig(h),
       port(p),
       name(name),
       keepAlive(keepAlive),
+      protocol(protocol),
       northBit(northBit) {
   trdMonitor = std::thread(&KEMQTT::Monitor, this);
   xassets::util::UtilString utilStr;
@@ -95,7 +97,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
   // client_id
   username_pw_set("register", password.c_str());
   int connectRc =
-      connect_async(hosts[hostIndex].c_str(), port, keepAlive);
+      connect_async(hosts[hostIndex].c_str(), port, this->keepAlive.load());
   int loopRc = loop_start();
   if (connectRc != MOSQ_ERR_SUCCESS || loopRc != MOSQ_ERR_SUCCESS) {
     SPDLOG_ERROR("mqtt start failed host:{}:{} connect_rc:{} loop_rc:{}",
@@ -124,6 +126,32 @@ KEMQTT::~KEMQTT() {
 #endif
 }
 
+bool KEMQTT::SameConnection(const string& host, int valuePort,
+                            const string& valueName,
+                            std::uint8_t valueNorthBit,
+                            int valueProtocol) const {
+  return hostConfig == host && port == valuePort && name == valueName &&
+         northBit == valueNorthBit && protocol == valueProtocol;
+}
+
+std::uint8_t KEMQTT::NorthBit() const {
+  return northBit;
+}
+
+std::string KEMQTT::EndpointKey() const {
+  return hostConfig + ":" + std::to_string(port);
+}
+
+void KEMQTT::UpdateKeepAlive(int value) {
+  if (keepAlive.exchange(value) != value) {
+    RequestReconnect();
+  }
+}
+
+void KEMQTT::RequestReconnect() {
+  reconnectRequested = true;
+}
+
 std::string KEMQTT::GetStatus() const {
   if (!running.load()) {
     return "STOPPED";
@@ -149,7 +177,8 @@ void KEMQTT::Monitor() {
       errNum++;
       reConnectNum++;
     }
-    if (errNum > 2 * 30) { // 30 seconds
+    const bool requested = reconnectRequested.exchange(false);
+    if (requested || errNum > 2 * 30) { // 30 seconds
 
       if (hostIndex >= (hosts.size() - 1)) {
         hostIndex = 0;
@@ -179,7 +208,7 @@ void KEMQTT::Monitor() {
       if (initRc == MOSQ_ERR_SUCCESS) {
         authRc = username_pw_set("register", password.c_str());
         connectRc =
-            connect_async(hosts[hostIndex].c_str(), port, keepAlive);
+            connect_async(hosts[hostIndex].c_str(), port, keepAlive.load());
         loopRc = loop_start();
       }
       SPDLOG_INFO(
@@ -200,9 +229,6 @@ void KEMQTT::Monitor() {
 void KEMQTT::MetricPublish() {
   int teleCount = 0;
   auto &cfgCcbModel = ConfigMetricId::GetInstance();
-  // 1 mqtt, 4 v3r5
-  auto protocol = ConfigNorth::GetInstance().GetLastSetPro();
-
   auto sendTeles = [&](std::vector<shared_ptr<Telemetry>> &teles) {
     if (teles.empty() == false) {
       xassets::ResourceBundle rb;

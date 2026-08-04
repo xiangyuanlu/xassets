@@ -58,7 +58,7 @@ void setNetwork(request &req, response &res) {
       return;
     }
     if (Network::SetNetwork(sInterfaceId, address, netmask, gateway, status)) {
-      xassets::north::NorthManager::GetInstance().RefreshNorth();
+      xassets::north::NorthManager::GetInstance().RefreshNorth(true);
       rJs["error_code"] = "00";
       rJs["error_msg"] = "Okay";
       res.set_status_and_content(status_type::ok, rJs.dump(),

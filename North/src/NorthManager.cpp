@@ -44,13 +44,25 @@ NorthManager::NorthManager() {
   }
 
 }
+  refreshThread = std::thread(&NorthManager::RefreshWorker, this);
 }
 
 NorthManager::~NorthManager() {
   {
-    std::lock_guard<std::mutex> lock(mtxKEMqtt);
-    mpKEMqtt.clear();
+    std::lock_guard<std::mutex> lock(mtxRefresh);
+    stopping = true;
   }
+  cvRefresh.notify_one();
+  if (refreshThread.joinable()) {
+    refreshThread.join();
+  }
+
+  map<string, shared_ptr<KEMQTT>> clients;
+  {
+    std::lock_guard<std::mutex> lock(mtxKEMqtt);
+    clients.swap(mpKEMqtt);
+  }
+  clients.clear();
   mosqpp::lib_cleanup();
 }
 NorthManager& NorthManager::GetInstance() {
@@ -74,6 +86,24 @@ bool NorthManager::AddNorth(int index, int protocol) {
     return false;
   }
 
+  auto client = CreateNorth(index, protocol);
+  if (client == nullptr) {
+    return false;
+  }
+  mpKEMqtt[key] = std::move(client);
+  return true;
+}
+
+shared_ptr<KEMQTT> NorthManager::CreateNorth(int index, int protocol) {
+  auto& cfg = ConfigNorth::GetInstance();
+  auto cfgMqtt = cfg.GetMqtt(index);
+  auto ip = cfgMqtt.ip;
+  auto port = cfgMqtt.port;
+  auto name = cfgMqtt.name;
+  if (ip.empty() || port.empty() || name.empty()) {
+    return nullptr;
+  }
+
   string sn;
   if ((access("/dev/i2c-5", F_OK) == 0) && ("127.0.0.1" == ip) &&
       (protocol == 1 || protocol == 4)) {
@@ -92,10 +122,9 @@ bool NorthManager::AddNorth(int index, int protocol) {
   }
 
   auto policy = cfg.GetMqttPolicy();
-  mpKEMqtt[key] = make_shared<KEMQTT>(
+  return make_shared<KEMQTT>(
       sn + "@xassets", ip, std::stoi(port), name, policy.keepAlive,
-      static_cast<std::uint8_t>(1U << index));
-  return true;
+      static_cast<std::uint8_t>(1U << index), protocol);
 }
 
 void NorthManager::UpdateNorth(const string& key, int inedx, int protocol) {
@@ -146,30 +175,99 @@ void NorthManager::ApplyMqttPolicy() {
       policy.pushInterval, northMask);
 }
 
-void NorthManager::RefreshNorth() {
-  auto refreshFun = [this]() {
-    std::lock_guard<std::mutex> refreshLock(mtxRefresh);
-    std::this_thread::sleep_for(std::chrono::seconds(2));
-    auto& north = ConfigNorth::GetInstance();
-    int protocol = north.GetLastSetPro();
-    const bool mqttEnabled = protocol == 1 || protocol == 4;
-    const int count =
-        mqttEnabled ? std::min(north.GetMqttNum(), 3) : 0;
+void NorthManager::RefreshNorth(bool forceReconnect) {
+  {
+    std::lock_guard<std::mutex> lock(mtxRefresh);
+    if (stopping) {
+      return;
+    }
+    refreshPending = true;
+    forceReconnectPending = forceReconnectPending || forceReconnect;
+  }
+  cvRefresh.notify_one();
+}
+
+void NorthManager::RefreshWorker() {
+  std::unique_lock<std::mutex> lock(mtxRefresh);
+  while (!stopping) {
+    cvRefresh.wait(lock, [this]() { return stopping || refreshPending; });
+    if (stopping) {
+      break;
+    }
+
+    cvRefresh.wait_for(lock, std::chrono::seconds(2),
+                       [this]() { return stopping; });
+    if (stopping) {
+      break;
+    }
+
+    const bool forceReconnect = forceReconnectPending;
+    refreshPending = false;
+    forceReconnectPending = false;
+    lock.unlock();
     ApplyMqttPolicy();
+    ReconcileNorth(forceReconnect);
+    lock.lock();
+  }
+}
 
-    map<string, shared_ptr<KEMQTT>> oldClients;
-    {
-      std::lock_guard<std::mutex> lock(mtxKEMqtt);
-      oldClients.swap(mpKEMqtt);
-    }
-    oldClients.clear();
+void NorthManager::ReconcileNorth(bool forceReconnect) {
+  auto& north = ConfigNorth::GetInstance();
+  const int protocol = north.GetLastSetPro();
+  const bool mqttEnabled = protocol == 1 || protocol == 4;
+  const int count =
+      mqttEnabled ? std::min(north.GetMqttNum(), 3) : 0;
+  const int keepAlive = north.GetMqttPolicy().keepAlive;
 
-    for (int i = 0; i < count; ++i) {
-      AddNorth(i, protocol);
+  map<string, shared_ptr<KEMQTT>> currentClients;
+  {
+    std::lock_guard<std::mutex> lock(mtxKEMqtt);
+    currentClients = mpKEMqtt;
+  }
+
+  map<string, shared_ptr<KEMQTT>> nextClients;
+  for (int index = 0; index < count; ++index) {
+    auto mqtt = north.GetMqtt(index);
+    if (mqtt.ip.empty() || mqtt.port.empty() || mqtt.name.empty()) {
+      continue;
     }
-  };
-  std::thread refreshThread(refreshFun);
-  refreshThread.detach();
+
+    const auto northBit = static_cast<std::uint8_t>(1U << index);
+    shared_ptr<KEMQTT> current;
+    for (const auto& item : currentClients) {
+      if (item.second != nullptr && item.second->NorthBit() == northBit) {
+        current = item.second;
+        break;
+      }
+    }
+
+    const int port = std::stoi(mqtt.port);
+    const string key = mqtt.ip + ":" + mqtt.port;
+    if (current != nullptr &&
+        current->SameConnection(mqtt.ip, port, mqtt.name, northBit,
+                                protocol)) {
+      current->UpdateKeepAlive(keepAlive);
+      if (forceReconnect) {
+        current->RequestReconnect();
+      }
+      nextClients[key] = current;
+      continue;
+    }
+
+    auto replacement = CreateNorth(index, protocol);
+    if (replacement != nullptr) {
+      nextClients[key] = std::move(replacement);
+    } else if (current != nullptr) {
+      SPDLOG_ERROR("mqtt retain old client after replacement failed bit:{}",
+                   static_cast<int>(northBit));
+      nextClients[current->EndpointKey()] = current;
+    }
+  }
+
+  {
+    std::lock_guard<std::mutex> lock(mtxKEMqtt);
+    mpKEMqtt.swap(nextClients);
+  }
 }
 }  // namespace north
 

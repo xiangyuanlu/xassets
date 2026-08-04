@@ -53,7 +53,7 @@ private:
   std::atomic<bool> running{true};
   std::thread schedulerThread;
   int breakPoint = 0;
-  int continueTimeHours = 3;
+  int continueTimeHours = 24;
   std::atomic<bool> pushUnchangedEnabled{true};
   std::atomic<int> pushIntervalSeconds{15 * 60};
   std::uint8_t northMask = 0;

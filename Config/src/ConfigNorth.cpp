@@ -58,7 +58,7 @@ MqttPolicy ReadMqttPolicy(const YAML::Node& node) {
     return policy;
   }
   policy.breakPoint = node["breakPoint"].as<int>(0);
-  policy.continueTime = node["continueTime"].as<int>(3);
+  policy.continueTime = node["continueTime"].as<int>(24);
   if (node["pushUnchanged"].IsDefined()) {
     policy.pushUnchanged = node["pushUnchanged"].as<int>(1);
   } else {

@@ -18,7 +18,7 @@ struct MqttConfig {
 
 struct MqttPolicy {
   int breakPoint = 0;
-  int continueTime = 3;
+  int continueTime = 24;
   int pushUnchanged = 1;
   int pushInterval = 15;
   int keepAlive = 10;

@@ -5,6 +5,7 @@
 #include <mosquittopp.h>
 
 #include <atomic>
+#include <condition_variable>
 #include <cstdint>
 #include <iostream>
 #include <map>
@@ -25,6 +26,10 @@ class KEMQTT : public mosqpp::mosquittopp {
 
   std::atomic<bool> running{true};
   std::thread trdMonitor;
+  std::thread trdPublish;
+  std::mutex mtxPublisher;
+  std::condition_variable cvPublisherStopped;
+  bool publisherStopped = true;
   // support multi IP in a north
   int hostIndex = 0;  //
   string hostConfig;
@@ -35,7 +40,6 @@ class KEMQTT : public mosqpp::mosquittopp {
   int protocol;
   std::uint8_t northBit;
   string SN;
-  pthread_t tHandle;
   shared_ptr<MetricQueue> mq;
   string topicReg;
   int midReg;
@@ -55,19 +59,23 @@ class KEMQTT : public mosqpp::mosquittopp {
 
   char buffer[512 * 1024];
 
-  bool sendAllTele;
-  bool isFirstSendAllTele;  // has tele been sent
+  std::atomic<bool> sendAllTele{true};
+  std::atomic<bool> isFirstSendAllTele{true};  // has tele been sent
   string topicExecCommand;
   std::mutex mtxPublishAck;
   std::map<int, std::vector<std::uint64_t>> publishDeliveries;
   std::unordered_set<std::uint64_t> inFlightDeliveries;
 
  private:
+  void StartPublisher();
   void MetricPublish();
   void PublishMetrics(const std::vector<shared_ptr<Metric>>& metrics,
                       int protocol);
   void ReplayPending(int protocol);
 
+  int StopLoopWithDeadline(const char* reason);
+  bool SocketIsStale() const;
+  void RestartConnection();
   void Monitor();
 
  protected:

@@ -11,12 +11,36 @@
 #include <spdlog/spdlog.h>
 
 #include <cinatra/nlohmann_json.hpp>
+#include <future>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 using json = nlohmann::json;
 using namespace xassets::config;
 
 namespace xassets {
 
 namespace north {
+
+namespace {
+
+std::mutex globalRepushMutex;
+auto lastGlobalRepush = std::chrono::steady_clock::time_point::min();
+
+bool ShouldInvalidateAllMetrics() {
+  std::lock_guard<std::mutex> lock(globalRepushMutex);
+  const auto now = std::chrono::steady_clock::now();
+  if (lastGlobalRepush != std::chrono::steady_clock::time_point::min() &&
+      now - lastGlobalRepush < std::chrono::seconds(5)) {
+    return false;
+  }
+  lastGlobalRepush = now;
+  return true;
+}
+
+}  // namespace
 
 KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
                std::uint8_t northBit, int protocol)
@@ -27,7 +51,6 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
       keepAlive(keepAlive),
       protocol(protocol),
       northBit(northBit) {
-  trdMonitor = std::thread(&KEMQTT::Monitor, this);
   xassets::util::UtilString utilStr;
   SPDLOG_INFO("north mqtt create cid:{} host:{} port:{} name:{} keepAlive:{} "
               "northBit:{}",
@@ -47,7 +70,7 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
       hosts.push_back(ip);
     }
   }
-  if (hts.size() == 0) {
+  if (hosts.empty()) {
     hosts.push_back(h);
   }
 
@@ -103,21 +126,36 @@ KEMQTT::KEMQTT(string cid, string h, int p, string name, int keepAlive,
     SPDLOG_ERROR("mqtt start failed host:{}:{} connect_rc:{} loop_rc:{}",
                  hosts[hostIndex], port, connectRc, loopRc);
   }
-
-  tHandle = 0;
+  trdMonitor = std::thread(&KEMQTT::Monitor, this);
 }
 
 KEMQTT::~KEMQTT() {
   SPDLOG_INFO("north mqtt distruct cid:{0} name:{1} port:{2}", SN, name, port);
   running = false;
+  connectStatus = false;
+  regOK = false;
+
+  std::thread publisher;
+  {
+    std::unique_lock<std::mutex> lock(mtxPublisher);
+    if (trdPublish.joinable() &&
+        !cvPublisherStopped.wait_for(
+            lock, std::chrono::seconds(2),
+            [this]() { return publisherStopped; })) {
+      SPDLOG_CRITICAL("mqtt publisher stop timeout cid:{}", SN);
+      ::_exit(71);
+    }
+    if (trdPublish.joinable()) {
+      publisher = std::move(trdPublish);
+    }
+  }
+  if (publisher.joinable()) {
+    publisher.join();
+  }
   if (trdMonitor.joinable()) {
     trdMonitor.join();
   }
-  if (tHandle != 0) {
-    pthread_cancel(tHandle);
-  }
-  disconnect();
-  loop_stop(false);
+  StopLoopWithDeadline("destructor");
 
 #ifdef MQTT_BREAKCACHE
   string filePath =
@@ -165,65 +203,122 @@ std::string KEMQTT::GetStatus() const {
   return "DISCONNECTED";
 }
 
+void KEMQTT::StartPublisher() {
+  std::lock_guard<std::mutex> lock(mtxPublisher);
+  if (!running.load() || trdPublish.joinable()) {
+    return;
+  }
+  mq = MetricManager::GetInstance().AddMetricQueue();
+  if (mq != nullptr) {
+    publisherStopped = false;
+    trdPublish = std::thread(&KEMQTT::MetricPublish, this);
+  }
+}
+
+int KEMQTT::StopLoopWithDeadline(const char* reason) {
+  std::promise<std::pair<int, int>> result;
+  auto future = result.get_future();
+  std::thread stopper([this, &result]() {
+    const int disconnectRc = disconnect();
+    const int stopRc = loop_stop(false);
+    result.set_value({disconnectRc, stopRc});
+  });
+  if (future.wait_for(std::chrono::seconds(5)) !=
+      std::future_status::ready) {
+    SPDLOG_CRITICAL("mqtt loop stop timeout cid:{} reason:{}", SN, reason);
+    ::_exit(70);
+  }
+  const auto resultCodes = future.get();
+  stopper.join();
+  if (resultCodes.first != MOSQ_ERR_SUCCESS &&
+      resultCodes.first != MOSQ_ERR_NO_CONN) {
+    SPDLOG_WARN("mqtt disconnect failed cid:{} reason:{} rc:{}", SN, reason,
+                resultCodes.first);
+  }
+  return resultCodes.second;
+}
+
+bool KEMQTT::SocketIsStale() const {
+  if (!connectStatus.load()) {
+    return false;
+  }
+
+  const int fd = const_cast<KEMQTT*>(this)->socket();
+  if (fd < 0) {
+    return true;
+  }
+
+  struct tcp_info info {};
+  socklen_t length = sizeof(info);
+  if (getsockopt(fd, IPPROTO_TCP, TCP_INFO, &info, &length) != 0) {
+    return false;
+  }
+  return info.tcpi_state != TCP_ESTABLISHED;
+}
+
+void KEMQTT::RestartConnection() {
+  connectStatus = false;
+  regOK = false;
+  {
+    std::lock_guard<std::mutex> lock(mtxPublishAck);
+    publishDeliveries.clear();
+    inFlightDeliveries.clear();
+  }
+
+  std::this_thread::sleep_for(20ms);
+  const int stopRc = StopLoopWithDeadline("reconnect");
+  if (stopRc != MOSQ_ERR_SUCCESS && stopRc != MOSQ_ERR_INVAL) {
+    SPDLOG_WARN("mqtt loop stop failed rc:{}", stopRc);
+  }
+  if (!running.load()) {
+    return;
+  }
+
+  const int initRc = reinitialise(SN.c_str(), true);
+  int authRc = MOSQ_ERR_INVAL;
+  int connectRc = MOSQ_ERR_INVAL;
+  int loopRc = MOSQ_ERR_INVAL;
+  if (initRc == MOSQ_ERR_SUCCESS) {
+    authRc = username_pw_set("register", password.c_str());
+    connectRc =
+        connect_async(hosts[hostIndex].c_str(), port, keepAlive.load());
+    loopRc = loop_start();
+  }
+  SPDLOG_INFO(
+      "mqtt reinitialise host:{}:{} stop_rc:{} init_rc:{} auth_rc:{} "
+      "connect_rc:{} loop_rc:{}",
+      hosts[hostIndex], port, stopRc, initRc, authRc, connectRc, loopRc);
+}
+
 void KEMQTT::Monitor() {
   int errNum = 0;
-  int reConnectNum = 0;
-  while (running) {
+  while (running.load()) {
     std::this_thread::sleep_for(500ms);
-    if (connectStatus) {
+    if (!running.load()) {
+      break;
+    }
+
+    const bool stale = SocketIsStale();
+    if (connectStatus.load() && !stale) {
       errNum = 0;
-      reConnectNum = 0;
     } else {
-      errNum++;
-      reConnectNum++;
+      ++errNum;
     }
+
     const bool requested = reconnectRequested.exchange(false);
-    if (requested || errNum > 2 * 30) { // 30 seconds
-
-      if (hostIndex >= (hosts.size() - 1)) {
-        hostIndex = 0;
-      } else {
-        hostIndex++;
-      }
-
-      SPDLOG_ERROR("mqtt reinitialise");
-
-      int disconnectRc = disconnect();
-      int stopRc = loop_stop(false);
-      if (stopRc != MOSQ_ERR_SUCCESS && stopRc != MOSQ_ERR_INVAL) {
-        SPDLOG_WARN("mqtt loop stop failed rc:{}", stopRc);
-      }
-      connectStatus = false;
-      regOK = false;
-      {
-        std::lock_guard<std::mutex> lock(mtxPublishAck);
-        publishDeliveries.clear();
-        inFlightDeliveries.clear();
-      }
-
-      int initRc = reinitialise(SN.c_str(), true);
-      int authRc = MOSQ_ERR_INVAL;
-      int connectRc = MOSQ_ERR_INVAL;
-      int loopRc = MOSQ_ERR_INVAL;
-      if (initRc == MOSQ_ERR_SUCCESS) {
-        authRc = username_pw_set("register", password.c_str());
-        connectRc =
-            connect_async(hosts[hostIndex].c_str(), port, keepAlive.load());
-        loopRc = loop_start();
-      }
-      SPDLOG_INFO(
-          "mqtt reinitialise host:{}:{} disconnect_rc:{} stop_rc:{} "
-          "init_rc:{} auth_rc:{} connect_rc:{} loop_rc:{}",
-          hosts[hostIndex], port, disconnectRc, stopRc, initRc, authRc,
-          connectRc, loopRc);
-      errNum = 0;
-
-      if (reConnectNum > 7200) { // 一小时重连不上，重启进程
-        SPDLOG_ERROR("mqtt disconnect too long,reboot myself!");
-        std::this_thread::sleep_for(10s);
-        //        exit(0);
-      }
+    if (!requested && !stale && errNum <= 2 * 30) {
+      continue;
     }
+
+    if (stale) {
+      SPDLOG_ERROR("mqtt stale socket detected host:{}:{}",
+                   hosts[hostIndex], port);
+    }
+    if (!requested && hosts.size() > 1) {
+      hostIndex = (hostIndex + 1) % hosts.size();
+    }
+    RestartConnection();
+    errNum = 0;
   }
 }
 void KEMQTT::MetricPublish() {
@@ -304,12 +399,20 @@ void KEMQTT::MetricPublish() {
     }
   };
 
-  for (;;) {
+  while (running.load()) {
     std::this_thread::sleep_for(5ms);
-    if (sendAllTele) {
-      sendAllTele = false;
+    if (!running.load()) {
+      break;
+    }
+    if (!connectStatus.load() || !regOK.load()) {
+      mq->GetTelemetry();
+      mq->GetMetrics();
+      continue;
+    }
+
+    if (sendAllTele.exchange(false)) {
 #ifdef MQTT_BREAKCACHE
-      if (!isFirstSendAllTele) {
+      if (!isFirstSendAllTele.load()) {
         ReadResourceSendNorth();
       } else {
 #endif
@@ -322,9 +425,10 @@ void KEMQTT::MetricPublish() {
 
         publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
         isFirstSendAllTele = false;
-        xassets::biz::AssetsManager::GetInstance().Invalidate(
-            1);                                                 // repush value
-        xassets::biz::XDUDManager::GetInstance().Invalidate(1); // repush value
+        if (ShouldInvalidateAllMetrics()) {
+          xassets::biz::AssetsManager::GetInstance().Invalidate(1);
+          xassets::biz::XDUDManager::GetInstance().Invalidate(1);
+        }
         SPDLOG_DEBUG("send all tele, tele num:{0}", teleCount);
 #ifdef MQTT_BREAKCACHE
         string filePath = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" +
@@ -337,7 +441,7 @@ void KEMQTT::MetricPublish() {
     }
     auto teles = mq->GetTelemetry();
     auto metrics = mq->GetMetrics();
-    if (!connectStatus || !regOK) {
+    if (!connectStatus.load() || !regOK.load()) {
       continue;
     }
     sendTeles(teles);
@@ -346,6 +450,11 @@ void KEMQTT::MetricPublish() {
     }
     ReplayPending(protocol);
   }
+  {
+    std::lock_guard<std::mutex> lock(mtxPublisher);
+    publisherStopped = true;
+  }
+  cvPublisherStopped.notify_all();
 }
 
 void KEMQTT::PublishMetrics(
@@ -487,15 +596,7 @@ void KEMQTT::on_connect(int rc) {
       int ts;
       subscribe(&ts, (topicGetTele + "#").c_str(), 0);
       sendAllTele = true;
-      if (tHandle == 0) {
-        mq = MetricManager::GetInstance().AddMetricQueue();
-        if (mq != nullptr) {
-          thread trdPublish(&KEMQTT::MetricPublish, this);
-
-          tHandle = trdPublish.native_handle();
-          trdPublish.detach();
-        }
-      }
+      StartPublisher();
       int tce;
       subscribe(&tce, (topicExecCommand + "#").c_str(), 0);
     }

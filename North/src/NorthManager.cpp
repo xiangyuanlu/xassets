@@ -18,17 +18,7 @@ NorthManager::NorthManager() {
 
   auto& cfg = ConfigNorth::GetInstance();
   auto protocol = cfg.GetLastSetPro();
-  auto policy = cfg.GetMqttPolicy();
-  std::uint8_t northMask = 0;
-  for (int i = 0; i < cfg.GetMqttNum() && i < 3; ++i) {
-    auto mqtt = cfg.GetMqtt(i);
-    if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
-      northMask |= static_cast<std::uint8_t>(1U << i);
-    }
-  }
-  xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
-      policy.breakPoint, policy.continueTime, policy.pushUnchanged,
-      policy.pushInterval, northMask);
+  ApplyMqttPolicy();
 
   // if (0 ==  access("/dev/i2c-5", F_OK)){
   //   std::string sn = "99999999";
@@ -136,6 +126,26 @@ std::string NorthManager::GetStatus(const string& key) {
   return client == nullptr ? "NOT_FOUND" : client->GetStatus();
 }
 
+void NorthManager::ApplyMqttPolicy() {
+  auto& north = ConfigNorth::GetInstance();
+  const int protocol = north.GetLastSetPro();
+  const bool mqttEnabled = protocol == 1 || protocol == 4;
+  const int count =
+      mqttEnabled ? std::min(north.GetMqttNum(), 3) : 0;
+  std::uint8_t northMask = 0;
+  for (int i = 0; i < count; ++i) {
+    auto mqtt = north.GetMqtt(i);
+    if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
+      northMask |= static_cast<std::uint8_t>(1U << i);
+    }
+  }
+
+  auto policy = north.GetMqttPolicy();
+  xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
+      policy.breakPoint, policy.continueTime, policy.pushUnchanged,
+      policy.pushInterval, northMask);
+}
+
 void NorthManager::RefreshNorth() {
   auto refreshFun = [this]() {
     std::lock_guard<std::mutex> refreshLock(mtxRefresh);
@@ -145,18 +155,7 @@ void NorthManager::RefreshNorth() {
     const bool mqttEnabled = protocol == 1 || protocol == 4;
     const int count =
         mqttEnabled ? std::min(north.GetMqttNum(), 3) : 0;
-    std::uint8_t northMask = 0;
-    for (int i = 0; i < count; ++i) {
-      auto mqtt = north.GetMqtt(i);
-      if (!mqtt.ip.empty() && !mqtt.port.empty() && !mqtt.name.empty()) {
-        northMask |= static_cast<std::uint8_t>(1U << i);
-      }
-    }
-
-    auto policy = north.GetMqttPolicy();
-    xassets::biz::MetricManager::GetInstance().ConfigureMqttPolicy(
-        policy.breakPoint, policy.continueTime, policy.pushUnchanged,
-        policy.pushInterval, northMask);
+    ApplyMqttPolicy();
 
     map<string, shared_ptr<KEMQTT>> oldClients;
     {

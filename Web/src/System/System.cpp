@@ -568,6 +568,7 @@ void handleNorth(request &req, response &res) {
                                        req_content_type::json);
             return;
           }
+          northMang.ApplyMqttPolicy();
           northMang.RefreshNorth();
           data["key"] = ip + ":" + std::to_string(port);
           data["north_id"] = northId;
@@ -580,6 +581,22 @@ void handleNorth(request &req, response &res) {
         mqtt.port = std::to_string(port);
         mqtt.name = sys_name;
         MqttPolicy policy = north.GetMqttPolicy();
+        const MqttPolicy previousPolicy = policy;
+        MqttConfig previousMqtt;
+        bool previousMqttFound = false;
+        if (action == "update") {
+          for (const auto& item : north.GetMqttList()) {
+            const bool matches =
+                !northId.empty()
+                    ? item.northId == northId
+                    : item.ip == ip && item.port == mqtt.port;
+            if (matches) {
+              previousMqtt = item;
+              previousMqttFound = true;
+              break;
+            }
+          }
+        }
         const auto& policyBody =
             body.contains("policy") ? body.at("policy") : body;
         try {
@@ -632,6 +649,7 @@ void handleNorth(request &req, response &res) {
             return;
           }
           north.SetMqttPolicy(policy);
+          northMang.ApplyMqttPolicy();
           northMang.RefreshNorth();
           auto added = north.GetMqtt(index);
           data["key"] = ip + ":" + std::to_string(port);
@@ -650,7 +668,17 @@ void handleNorth(request &req, response &res) {
             return;
           }
           north.SetMqttPolicy(policy);
-          northMang.RefreshNorth();
+          northMang.ApplyMqttPolicy();
+          const bool mqttConnectionChanged =
+              !previousMqttFound || previousMqtt.ip != mqtt.ip ||
+              previousMqtt.port != mqtt.port ||
+              previousMqtt.name != mqtt.name ||
+              activeProtocol != protocol;
+          const bool keepAliveChanged =
+              previousPolicy.keepAlive != policy.keepAlive;
+          if (mqttConnectionChanged || keepAliveChanged) {
+            northMang.RefreshNorth();
+          }
           if (northId.empty()) {
             for (const auto& item : north.GetMqttList()) {
               if (item.ip == ip && item.port == std::to_string(port)) {
@@ -661,7 +689,10 @@ void handleNorth(request &req, response &res) {
           }
           data["key"] = ip + ":" + std::to_string(port);
           data["north_id"] = northId;
-          data["status"] = "RELOADING";
+          data["status"] =
+              mqttConnectionChanged || keepAliveChanged
+                  ? "RELOADING"
+                  : northMang.GetStatus(ip + ":" + std::to_string(port));
           rJs["data"] = data;
         }
         break;

@@ -14,6 +14,7 @@ class NorthManager {
   static NorthManager& GetInstance();
   bool AddNorth(int index, int protocol = 1);
   void UpdateNorth(const string& key, int index, int protocol = 1);
+  void ApplyMqttPolicy();
   void RefreshNorth();
   std::string GetStatus(const string& key);
 

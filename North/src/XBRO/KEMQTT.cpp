@@ -26,6 +26,8 @@ namespace north {
 
 namespace {
 
+constexpr std::size_t kReplayBatchSize = 128;
+std::mutex replayMutex;
 std::mutex globalRepushMutex;
 auto lastGlobalRepush = std::chrono::steady_clock::time_point::min();
 
@@ -556,24 +558,30 @@ void KEMQTT::ReplayPending(int protocol) {
     return;
   }
 
+  std::unique_lock<std::mutex> replayLock(replayMutex, std::try_to_lock);
+  if (!replayLock.owns_lock()) {
+    return;
+  }
+
   {
     std::lock_guard<std::mutex> lock(mtxPublishAck);
-    if (inFlightDeliveries.size() >= 1000) {
+    if (inFlightDeliveries.size() >= kReplayBatchSize) {
       return;
     }
   }
 
   auto pending =
-      MetricManager::GetInstance().GetPendingMetrics(northBit, 2000);
+      MetricManager::GetInstance().GetPendingMetrics(northBit,
+                                                     kReplayBatchSize);
   std::vector<shared_ptr<Metric>> replay;
-  replay.reserve(1000);
+  replay.reserve(kReplayBatchSize);
   {
     std::lock_guard<std::mutex> lock(mtxPublishAck);
     for (const auto& metric : pending) {
       if (metric != nullptr &&
           inFlightDeliveries.count(metric->DeliveryId()) == 0) {
         replay.push_back(metric);
-        if (replay.size() >= 1000) {
+        if (replay.size() >= kReplayBatchSize) {
           break;
         }
       }

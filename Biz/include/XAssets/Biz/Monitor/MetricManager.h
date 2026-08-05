@@ -63,7 +63,7 @@ private:
   int DelTelemetry(shared_ptr<Telemetry> m);
   void DispatchMetric(const shared_ptr<Metric>& metric);
   void Scheduler();
-  std::uint64_t PersistMetric(const shared_ptr<Metric>& metric);
+  std::uint64_t AllocateDeliveryId();
   bool AppendAdd(const BreakpointRecord& record);
   bool AppendAck(std::uint64_t sequence, std::uint8_t ackedMask);
   bool AppendDelete(std::uint64_t sequence);
@@ -86,6 +86,9 @@ public:
                            int pushUnchanged, int pushIntervalMinutes,
                            std::uint8_t northMask);
   int GetPushIntervalSeconds() const;
+  void PersistMetricsForNorth(
+      std::uint8_t northBit,
+      const std::vector<std::shared_ptr<Metric>>& metrics);
   std::vector<std::shared_ptr<Metric>> GetPendingMetrics(
       std::uint8_t northBit, std::size_t maxCount);
   void AckMetrics(std::uint8_t northBit,

@@ -197,7 +197,7 @@ void MetricManager::PushAllMetric(
 
 void MetricManager::DispatchMetric(const shared_ptr<Metric>& metric) {
   auto dispatched = metric->Clone();
-  dispatched->SetDeliveryId(PersistMetric(dispatched));
+  dispatched->SetDeliveryId(AllocateDeliveryId());
 
   std::unique_lock<std::mutex> lock(mtxMq);
   for (auto& weakQueue : mqArray) {
@@ -328,26 +328,71 @@ void MetricManager::Scheduler() {
   }
 }
 
-std::uint64_t MetricManager::PersistMetric(
-    const shared_ptr<Metric>& metric) {
+std::uint64_t MetricManager::AllocateDeliveryId() {
   std::unique_lock<std::mutex> lock(mtxBreakpoint);
   if (!breakPoint || northMask == 0) {
     return 0;
   }
+  return nextSequence++;
+}
 
-  BreakpointRecord record;
-  record.sequence = nextSequence++;
-  record.created = NowSeconds();
-  record.requiredMask = northMask;
-  record.metric = metric->Clone(record.sequence);
-  if (!AppendAdd(record)) {
-    SPDLOG_ERROR("mqtt breakpoint append failed sequence:{}",
-                 record.sequence);
-    return 0;
+void MetricManager::PersistMetricsForNorth(
+    std::uint8_t northBit,
+    const std::vector<std::shared_ptr<Metric>>& metrics) {
+  std::unique_lock<std::mutex> lock(mtxBreakpoint);
+  if (!breakPoint || !(northMask & northBit)) {
+    return;
   }
-  breakpointRecords[record.sequence] = record;
+
+  std::map<std::uint64_t, BreakpointRecord> updates;
+  for (const auto& metric : metrics) {
+    if (metric == nullptr || metric->DeliveryId() == 0) {
+      continue;
+    }
+
+    const auto sequence = metric->DeliveryId();
+    auto update = updates.find(sequence);
+    if (update == updates.end()) {
+      auto existing = breakpointRecords.find(sequence);
+      if (existing != breakpointRecords.end()) {
+        update = updates.emplace(sequence, existing->second).first;
+      } else {
+        BreakpointRecord record;
+        record.sequence = sequence;
+        record.created = NowSeconds();
+        record.metric = metric->Clone(sequence);
+        update = updates.emplace(sequence, std::move(record)).first;
+      }
+    }
+
+    auto& record = update->second;
+    if (record.requiredMask & northBit) {
+      continue;
+    }
+    record.requiredMask |= northBit;
+  }
+
+  std::vector<std::pair<std::uint8_t, std::vector<char>>> records;
+  for (const auto& update : updates) {
+    auto existing = breakpointRecords.find(update.first);
+    if (existing != breakpointRecords.end() &&
+        existing->second.requiredMask == update.second.requiredMask) {
+      continue;
+    }
+    records.push_back({kRecordAdd, SerializeAdd(update.second)});
+  }
+  if (records.empty()) {
+    return;
+  }
+  if (!AppendRecords(kSpoolPath, records)) {
+    SPDLOG_ERROR("mqtt breakpoint append failed northBit:{} metrics:{}",
+                 static_cast<int>(northBit), records.size());
+    return;
+  }
+  for (const auto& update : updates) {
+    breakpointRecords[update.first] = update.second;
+  }
   CompactBreakpoint(true);
-  return record.sequence;
 }
 
 std::vector<std::shared_ptr<Metric>> MetricManager::GetPendingMetrics(

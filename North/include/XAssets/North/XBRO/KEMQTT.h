@@ -65,6 +65,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   string topicExecCommand;
   std::mutex mtxPublishAck;
   std::map<int, std::vector<std::uint64_t>> publishDeliveries;
+  std::map<int, std::vector<shared_ptr<Metric>>> publishMetrics;
   std::unordered_set<std::uint64_t> inFlightDeliveries;
 
  private:
@@ -73,6 +74,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   void PublishMetrics(const std::vector<shared_ptr<Metric>>& metrics,
                       int protocol);
   void ReplayPending(int protocol);
+  void PersistInFlightMetrics();
 
   int StopLoopWithDeadline(const char* reason);
   bool SocketIsStale() const;

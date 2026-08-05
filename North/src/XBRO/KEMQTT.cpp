@@ -260,11 +260,7 @@ bool KEMQTT::SocketIsStale() const {
 
 void KEMQTT::ReconnectCurrentHost(const char* reason) {
   connectStatus = false;
-  {
-    std::lock_guard<std::mutex> lock(mtxPublishAck);
-    publishDeliveries.clear();
-    inFlightDeliveries.clear();
-  }
+  PersistInFlightMetrics();
   const int reconnectRc = reconnect_async();
   SPDLOG_INFO("mqtt reconnect current host:{}:{} reason:{} rc:{}",
               hosts[hostIndex], port, reason, reconnectRc);
@@ -273,11 +269,7 @@ void KEMQTT::ReconnectCurrentHost(const char* reason) {
 void KEMQTT::RestartConnection() {
   connectStatus = false;
   regOK = false;
-  {
-    std::lock_guard<std::mutex> lock(mtxPublishAck);
-    publishDeliveries.clear();
-    inFlightDeliveries.clear();
-  }
+  PersistInFlightMetrics();
 
   std::this_thread::sleep_for(20ms);
   const int stopRc = StopLoopWithDeadline("reconnect");
@@ -438,7 +430,8 @@ void KEMQTT::MetricPublish() {
     }
     if (!connectStatus.load() || !regOK.load()) {
       mq->GetTelemetry();
-      mq->GetMetrics();
+      auto metrics = mq->GetMetrics();
+      MetricManager::GetInstance().PersistMetricsForNorth(northBit, metrics);
       continue;
     }
 
@@ -474,6 +467,7 @@ void KEMQTT::MetricPublish() {
     auto teles = mq->GetTelemetry();
     auto metrics = mq->GetMetrics();
     if (!connectStatus.load() || !regOK.load()) {
+      MetricManager::GetInstance().PersistMetricsForNorth(northBit, metrics);
       continue;
     }
     sendTeles(teles);
@@ -492,7 +486,8 @@ void KEMQTT::MetricPublish() {
 void KEMQTT::PublishMetrics(
     const std::vector<shared_ptr<Metric>>& metrics, int protocol) {
   auto publishBundle = [&](xassets::ValpkgBundle& bundle,
-                           std::vector<std::uint64_t>& deliveryIds) {
+                           std::vector<std::uint64_t>& deliveryIds,
+                           std::vector<shared_ptr<Metric>>& bundleMetrics) {
     if (bundle.valpkgs_size() == 0) {
       return;
     }
@@ -511,6 +506,7 @@ void KEMQTT::PublishMetrics(
       rc = publish(&mid, topicPush.c_str(), size, buffer, 1);
       if (rc == MOSQ_ERR_SUCCESS && !deliveryIds.empty()) {
         publishDeliveries[mid] = deliveryIds;
+        publishMetrics[mid] = bundleMetrics;
         inFlightDeliveries.insert(deliveryIds.begin(), deliveryIds.end());
       }
     }
@@ -521,11 +517,14 @@ void KEMQTT::PublishMetrics(
     } else {
       SPDLOG_ERROR("mqtt metric publish failed rc:{} metrics:{}", rc,
                    bundle.valpkgs_size());
+      MetricManager::GetInstance().PersistMetricsForNorth(northBit,
+                                                          bundleMetrics);
     }
   };
 
   xassets::ValpkgBundle bundle;
   std::vector<std::uint64_t> deliveryIds;
+  std::vector<shared_ptr<Metric>> bundleMetrics;
   int count = 0;
   for (const auto& metric : metrics) {
     if (metric == nullptr) {
@@ -572,15 +571,17 @@ void KEMQTT::PublishMetrics(
     if (metric->DeliveryId() != 0) {
       deliveryIds.push_back(metric->DeliveryId());
     }
+    bundleMetrics.push_back(metric);
     count++;
     if (count >= 1000) {
-      publishBundle(bundle, deliveryIds);
+      publishBundle(bundle, deliveryIds, bundleMetrics);
       bundle.clear_valpkgs();
       deliveryIds.clear();
+      bundleMetrics.clear();
       count = 0;
     }
   }
-  publishBundle(bundle, deliveryIds);
+  publishBundle(bundle, deliveryIds, bundleMetrics);
 }
 
 void KEMQTT::ReplayPending(int protocol) {
@@ -622,6 +623,20 @@ void KEMQTT::ReplayPending(int protocol) {
   }
 }
 
+void KEMQTT::PersistInFlightMetrics() {
+  std::vector<shared_ptr<Metric>> metrics;
+  {
+    std::lock_guard<std::mutex> lock(mtxPublishAck);
+    for (const auto& item : publishMetrics) {
+      metrics.insert(metrics.end(), item.second.begin(), item.second.end());
+    }
+    publishDeliveries.clear();
+    publishMetrics.clear();
+    inFlightDeliveries.clear();
+  }
+  MetricManager::GetInstance().PersistMetricsForNorth(northBit, metrics);
+}
+
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
     authenticationRejected = false;
@@ -654,9 +669,7 @@ void KEMQTT::on_disconnect(int rc) {
   SPDLOG_ERROR("mqtt disconnected:{0}:{1} error:{2}", hosts[hostIndex], port,
                rc);
   connectStatus = false;
-  std::lock_guard<std::mutex> lock(mtxPublishAck);
-  publishDeliveries.clear();
-  inFlightDeliveries.clear();
+  PersistInFlightMetrics();
 }
 void KEMQTT::on_publish(int mid) {
   std::vector<std::uint64_t> deliveryIds;
@@ -668,6 +681,7 @@ void KEMQTT::on_publish(int mid) {
     }
     deliveryIds = std::move(item->second);
     publishDeliveries.erase(item);
+    publishMetrics.erase(mid);
     for (auto deliveryId : deliveryIds) {
       inFlightDeliveries.erase(deliveryId);
     }

@@ -687,7 +687,15 @@ void KEMQTT::on_message(const struct mosquitto_message *msg) {
     SPDLOG_INFO("token : {0}", token);
     regOK = true;
 
-    reconnect_async();
+    const int disconnectRc = disconnect();
+    if (disconnectRc != MOSQ_ERR_SUCCESS &&
+        disconnectRc != MOSQ_ERR_NO_CONN) {
+      connectStatus = false;
+      SPDLOG_ERROR("mqtt registration disconnect failed host:{}:{} rc:{}",
+                   hosts[hostIndex], port, disconnectRc);
+    } else if (disconnectRc == MOSQ_ERR_NO_CONN) {
+      connectStatus = false;
+    }
   } else if (strncmp(msg->topic, topicSetMetric.c_str(),
                      topicSetMetric.size()) == 0) {
     xassets::Valpkg vp;

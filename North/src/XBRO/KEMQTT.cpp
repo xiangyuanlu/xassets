@@ -253,9 +253,11 @@ void KEMQTT::ReconnectCurrentHost(const char* reason) {
               hosts[hostIndex], port, reason, reconnectRc);
 }
 
-void KEMQTT::RestartConnection() {
+void KEMQTT::RestartConnection(bool preserveRegistration) {
   connectStatus = false;
-  regOK = false;
+  if (!preserveRegistration) {
+    regOK = false;
+  }
   PersistInFlightMetrics();
 
   std::this_thread::sleep_for(20ms);
@@ -272,15 +274,18 @@ void KEMQTT::RestartConnection() {
   int connectRc = MOSQ_ERR_INVAL;
   int loopRc = MOSQ_ERR_INVAL;
   if (initRc == MOSQ_ERR_SUCCESS) {
-    authRc = username_pw_set("register", password.c_str());
+    const char* username =
+        preserveRegistration ? token.c_str() : "register";
+    authRc = username_pw_set(username, password.c_str());
     connectRc =
         connect_async(hosts[hostIndex].c_str(), port, keepAlive.load());
     loopRc = loop_start();
   }
   SPDLOG_INFO(
-      "mqtt reinitialise host:{}:{} stop_rc:{} init_rc:{} auth_rc:{} "
-      "connect_rc:{} loop_rc:{}",
-      hosts[hostIndex], port, stopRc, initRc, authRc, connectRc, loopRc);
+      "mqtt reinitialise host:{}:{} preserve_registration:{} stop_rc:{} "
+      "init_rc:{} auth_rc:{} connect_rc:{} loop_rc:{}",
+      hosts[hostIndex], port, preserveRegistration, stopRc, initRc, authRc,
+      connectRc, loopRc);
 }
 
 void KEMQTT::Monitor() {
@@ -293,6 +298,8 @@ void KEMQTT::Monitor() {
     }
 
     const bool requested = reconnectRequested.exchange(false);
+    const bool registrationReconnect =
+        registrationReconnectRequested.exchange(false);
     const bool stale = SocketIsStale();
     const bool failoverCandidate =
         !connectStatus.load() && !authenticationRejected.load() &&
@@ -303,6 +310,12 @@ void KEMQTT::Monitor() {
     connectionRetryTicks =
         connectionRetryCandidate ? connectionRetryTicks + 1 : 0;
     const bool connectionRetry = connectionRetryTicks >= 2 * 5;
+    if (registrationReconnect) {
+      RestartConnection(true);
+      failoverTicks = 0;
+      connectionRetryTicks = 0;
+      continue;
+    }
     if (!requested && !stale && !failover && !connectionRetry) {
       continue;
     }
@@ -653,6 +666,9 @@ void KEMQTT::on_disconnect(int rc) {
                rc);
   connectStatus = false;
   PersistInFlightMetrics();
+  if (registrationDisconnectPending.exchange(false)) {
+    registrationReconnectRequested = true;
+  }
 }
 void KEMQTT::on_publish(int mid) {
   std::vector<std::uint64_t> deliveryIds;
@@ -687,13 +703,18 @@ void KEMQTT::on_message(const struct mosquitto_message *msg) {
     SPDLOG_INFO("token : {0}", token);
     regOK = true;
 
+    registrationDisconnectPending = true;
     const int disconnectRc = disconnect();
     if (disconnectRc != MOSQ_ERR_SUCCESS &&
         disconnectRc != MOSQ_ERR_NO_CONN) {
+      registrationDisconnectPending = false;
+      registrationReconnectRequested = true;
       connectStatus = false;
       SPDLOG_ERROR("mqtt registration disconnect failed host:{}:{} rc:{}",
                    hosts[hostIndex], port, disconnectRc);
     } else if (disconnectRc == MOSQ_ERR_NO_CONN) {
+      registrationDisconnectPending = false;
+      registrationReconnectRequested = true;
       connectStatus = false;
     }
   } else if (strncmp(msg->topic, topicSetMetric.c_str(),

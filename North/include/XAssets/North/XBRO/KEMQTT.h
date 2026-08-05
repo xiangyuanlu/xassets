@@ -56,6 +56,8 @@ class KEMQTT : public mosqpp::mosquittopp {
   std::atomic<bool> connectStatus{false};
   std::atomic<bool> authenticationRejected{false};
   std::atomic<bool> reconnectRequested{false};
+  std::atomic<bool> registrationDisconnectPending{false};
+  std::atomic<bool> registrationReconnectRequested{false};
   string token;
 
   char buffer[512 * 1024];
@@ -79,7 +81,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   int StopLoopWithDeadline(const char* reason);
   bool SocketIsStale() const;
   void ReconnectCurrentHost(const char* reason);
-  void RestartConnection();
+  void RestartConnection(bool preserveRegistration = false);
   void Monitor();
 
  protected:

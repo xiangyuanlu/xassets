@@ -40,6 +40,8 @@ class Metric {
   string valueType();
   std::uint64_t DeliveryId() const;
   void SetDeliveryId(std::uint64_t id);
+  bool IsPeriodicUnchangedMetric() const;
+  bool ShouldDispatchAfter(const Metric& previous) const;
   std::shared_ptr<Metric> Clone(std::uint64_t newDeliveryId = 0) const;
   static std::shared_ptr<Metric> Restore(
       const std::string& fullId, const std::string& value,

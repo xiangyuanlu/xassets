@@ -212,9 +212,19 @@ int MetricManager::AddMetric(shared_ptr<Metric> metric) {
     return -1;
   }
 
+  bool shouldDispatch = true;
   {
     std::unique_lock<std::mutex> lock(mtxMetricsAll);
-    metricsAll[metric->ID()] = metric->Clone();
+    const auto metricId = metric->ID();
+    const auto previous = metricsAll.find(metricId);
+    if (previous != metricsAll.end() && previous->second != nullptr) {
+      shouldDispatch = metric->ShouldDispatchAfter(*previous->second);
+    }
+    metricsAll[metricId] = metric->Clone();
+  }
+
+  if (!shouldDispatch) {
+    return 0;
   }
 
   DispatchMetric(metric);

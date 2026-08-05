@@ -41,6 +41,22 @@ string Metric::valueType() { return valType; }
 std::uint64_t Metric::DeliveryId() const { return deliveryId; }
 void Metric::SetDeliveryId(std::uint64_t id) { deliveryId = id; }
 
+bool Metric::IsPeriodicUnchangedMetric() const {
+  const auto separator = id.find(';');
+  if (separator == std::string::npos || separator + 1 >= id.size()) {
+    return false;
+  }
+  const auto name = id.substr(separator + 1);
+  return name.find("温度") != std::string::npos ||
+         name.find("湿度") != std::string::npos;
+}
+
+bool Metric::ShouldDispatchAfter(const Metric& previous) const {
+  return IsPeriodicUnchangedMetric() || id != previous.id ||
+         valueTxt != previous.valueTxt || valType != previous.valType ||
+         state != previous.state || IndexId != previous.IndexId;
+}
+
 std::shared_ptr<Metric> Metric::Clone(std::uint64_t newDeliveryId) const {
   auto copy = std::shared_ptr<Metric>(new Metric(*this));
   copy->deliveryId = newDeliveryId;

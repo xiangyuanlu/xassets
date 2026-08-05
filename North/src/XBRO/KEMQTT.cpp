@@ -261,7 +261,6 @@ bool KEMQTT::SocketIsStale() const {
 void KEMQTT::RestartConnection() {
   connectStatus = false;
   regOK = false;
-  authenticationRejected = false;
   {
     std::lock_guard<std::mutex> lock(mtxPublishAck);
     publishDeliveries.clear();

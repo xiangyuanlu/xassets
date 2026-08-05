@@ -295,6 +295,7 @@ void KEMQTT::RestartConnection() {
 
 void KEMQTT::Monitor() {
   int failoverTicks = 0;
+  int authenticationRetryTicks = 0;
   while (running.load()) {
     std::this_thread::sleep_for(500ms);
     if (!running.load()) {
@@ -308,7 +309,12 @@ void KEMQTT::Monitor() {
         hosts.size() > 1;
     failoverTicks = failoverCandidate ? failoverTicks + 1 : 0;
     const bool failover = failoverTicks > 2 * 30;
-    if (!requested && !stale && !failover) {
+    const bool authenticationRetryCandidate =
+        !connectStatus.load() && authenticationRejected.load();
+    authenticationRetryTicks =
+        authenticationRetryCandidate ? authenticationRetryTicks + 1 : 0;
+    const bool authenticationRetry = authenticationRetryTicks >= 2 * 5;
+    if (!requested && !stale && !failover && !authenticationRetry) {
       continue;
     }
 
@@ -316,11 +322,16 @@ void KEMQTT::Monitor() {
       SPDLOG_ERROR("mqtt stale socket detected host:{}:{}",
                    hosts[hostIndex], port);
     }
+    if (authenticationRetry) {
+      SPDLOG_WARN("mqtt authentication retry host:{}:{}",
+                  hosts[hostIndex], port);
+    }
     if (failover) {
       hostIndex = (hostIndex + 1) % hosts.size();
     }
     RestartConnection();
     failoverTicks = 0;
+    authenticationRetryTicks = 0;
   }
 }
 void KEMQTT::MetricPublish() {

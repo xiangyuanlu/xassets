@@ -17,14 +17,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "1", "标签Id(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[0]) > ValuePushMax || paramChg[0]) {
+        if (prevTime[0] == 0 || paramChg[0]) {
           paramChg[0] = 0;
-          if (prevTime[0] == 0) {
-            prevTime[0] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[0] = timeInvalid;
-          }
-
+          prevTime[0] = timeInvalid;
           return make_shared<Metric>(tID);
         }
         return nullptr;
@@ -32,13 +27,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "2", "U位高度(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[1]) > ValuePushMax || paramChg[1]) {
+        if (prevTime[1] == 0 || paramChg[1]) {
           paramChg[1] = 0;
-          if (prevTime[1] == 0) {
-            prevTime[1] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[1] = timeInvalid;
-          }
+          prevTime[1] = timeInvalid;
           return make_shared<Metric>(std::to_string(uNum));
         }
         return nullptr;
@@ -46,13 +37,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "3", "标签状态(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[2]) > ValuePushMax || paramChg[2]) {
+        if (prevTime[2] == 0 || paramChg[2]) {
           paramChg[2] = 0;
-          if (prevTime[2] == 0) {
-            prevTime[2] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[2] = timeInvalid;
-          }
+          prevTime[2] = timeInvalid;
           return make_shared<Metric>(std::to_string(hasEic));
         }
         return nullptr;
@@ -61,13 +48,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "4", "U位灯状态(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[3]) > ValuePushMax || paramChg[3]) {
+        if (prevTime[3] == 0 || paramChg[3]) {
           paramChg[3] = 0;
-          if (prevTime[3] == 0) {
-            prevTime[3] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[3] = timeInvalid;
-          }
+          prevTime[3] = timeInvalid;
           json jsLed;
           jsLed["red"] = (ledSts >> 4) & 0x0f;
           jsLed["blue"] = (ledSts >> 0) & 0x0f;
@@ -79,13 +62,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "1", "标签信息(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[4]) > ValuePushMax || paramChg[4]) {
+        if (prevTime[4] == 0 || paramChg[4]) {
           paramChg[4] = 0;
-          if (prevTime[4] == 0) {
-            prevTime[4] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[4] = timeInvalid;
-          }
+          prevTime[4] = timeInvalid;
           return make_shared<Metric>(tInfo);
         }
         return nullptr;
@@ -101,16 +80,18 @@ ETag::ETag(string esn, string pid, int idx)
           if (!hasEic) {
             return 2;
           }
+          string nextInfo = tInfo;
           if (args == "$READ") {
-            tInfo = "";
-            rc = strip->ReadTagInfo(index + 1, tInfo);
+            nextInfo = "";
+            rc = strip->ReadTagInfo(index + 1, nextInfo);
           } else {
             rc = strip->SetTagInfo(index + 1, args);
             if (rc == 0) {
-              tInfo = args;
+              nextInfo = args;
             }
           }
-          if (rc == 0) {
+          if (rc == 0 && tInfo != nextInfo) {
+            tInfo = nextInfo;
             paramChg[4] = 1;
             Invalidate(0);
           }
@@ -122,13 +103,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "2", "机柜信息(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[8]) > ValuePushMax || paramChg[8]) {
+        if (prevTime[8] == 0 || paramChg[8]) {
           paramChg[8] = 0;
-          if (prevTime[8] == 0) {
-            prevTime[8] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[8] = timeInvalid;
-          }
+          prevTime[8] = timeInvalid;
           json js;
           js["id"] = cabID;
           js["u_len"] = cabU;
@@ -155,7 +132,8 @@ ETag::ETag(string esn, string pid, int idx)
           auto sts = js["status"].get<int>();
 
           rc = strip->SetCabInfo(index, tid, u_len, sts);
-          if (rc == 0) {
+          if (rc == 0 &&
+              (cabID != tid || cabU != u_len || cabState != sts)) {
             cabID = tid;
             cabU = u_len;
             cabState = sts;
@@ -173,13 +151,9 @@ ETag::ETag(string esn, string pid, int idx)
   AddTelemetry(
       "3", "标签U高(" + std::to_string(index + 1) + ")", "int", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[9]) > ValuePushMax || paramChg[9]) {
+        if (prevTime[9] == 0 || paramChg[9]) {
           paramChg[9] = 0;
-          if (prevTime[9] == 0) {
-            prevTime[9] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[9] = timeInvalid;
-          }
+          prevTime[9] = timeInvalid;
           if (tagLen <= 0) {
             return make_shared<Metric>("0");
           } else {
@@ -202,21 +176,20 @@ ETag::ETag(string esn, string pid, int idx)
         if (rc != 0) {
           return rc;
         }
-        tagLen = atoi(args.c_str());
-        paramChg[9] = 1;
-        Invalidate(0);
+        int nextTagLen = atoi(args.c_str());
+        if (tagLen != nextTagLen) {
+          tagLen = nextTagLen;
+          paramChg[9] = 1;
+          Invalidate(0);
+        }
         return rc;
       });
   AddTelemetry(
       "4", "标签序列号(" + std::to_string(index + 1) + ")", "string", "",
       [&]() -> shared_ptr<Metric> {
-        if (std::abs(timeInvalid - prevTime[10]) > ValuePushMax || paramChg[10]) {
+        if (prevTime[10] == 0 || paramChg[10]) {
           paramChg[10] = 0;
-          if (prevTime[10] == 0) {
-            prevTime[10] = timeInvalid + rand() % ValuePushMax;
-          } else {
-            prevTime[10] = timeInvalid;
-          }
+          prevTime[10] = timeInvalid;
           return make_shared<Metric>(sn);
         }
 
@@ -235,9 +208,11 @@ ETag::ETag(string esn, string pid, int idx)
         if (rc != 0) {
           return rc;
         }
-        sn = args;
-        paramChg[10] = 1;
-        Invalidate(0);
+        if (sn != args) {
+          sn = args;
+          paramChg[10] = 1;
+          Invalidate(0);
+        }
         return rc;
       });
 }
@@ -380,6 +355,7 @@ void ETag::Update(std::string esnTxt) {
 void ETag::Update() { Invalidate(0); }
 void ETag::Update(uint16_t sts) {
   if (dummy) return;
+  if (ledSts == sts) return;
   ledSts = sts;
   paramChg[3] = 1;
   Invalidate(0);
@@ -402,7 +378,7 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
      << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
   ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
 
-  tID = ss.str();
+  const string nextID = ss.str();
   //just for abnormal test
   // switch ( index) {
   //   case 1:
@@ -427,25 +403,36 @@ void ETag::Update(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
   //     break;
   // }
 
-  uStat = status & 0xff;
-  uNum = (status >> 8) & 0xff;
+  const int nextUStat = status & 0xff;
+  const int nextUNum = (status >> 8) & 0xff;
 
+  bool nextAllFF = false;
   if ((ida == 0xffff) && (idb == 0xffff) && (idc == 0xffff) &&
       (idd == 0xffff)) {
-    allFF = true;
-  } else {
-    allFF = false;
+    nextAllFF = true;
   }
 
-  hasEic = 1;
+  int nextHasEic = 1;
   if (ida == 0xffff && idb == 0xffff && idc == 0xffff && idd == 0xffff) {
-    hasEic = 0;
+    nextHasEic = 0;
   }
+
+  const bool idChanged = tID != nextID;
+  const bool uNumChanged = uNum != nextUNum;
+  const bool tagStatusChanged = hasEic != nextHasEic;
+
+  tID = nextID;
+  uStat = nextUStat;
+  uNum = nextUNum;
+  allFF = nextAllFF;
+  hasEic = nextHasEic;
   updateTime = std::time(nullptr);
-  paramChg[0] = 1;
-  paramChg[1] = 1;
-  paramChg[2] = 1;
-  Invalidate(0);
+  paramChg[0] = idChanged ? 1 : paramChg[0];
+  paramChg[1] = uNumChanged ? 1 : paramChg[1];
+  paramChg[2] = tagStatusChanged ? 1 : paramChg[2];
+  if (idChanged || uNumChanged || tagStatusChanged) {
+    Invalidate(0);
+  }
   timeAbnormalLatest = std::time(nullptr);
 }
 
@@ -469,19 +456,28 @@ void ETag::UpdateCabInfo(uint16_t ida, uint16_t idb, uint16_t idc, uint16_t idd,
      << static_cast<unsigned>((unsigned char)((idd >> 8) & 0xff));
   ss << std::setw(2) << static_cast<unsigned>((unsigned char)(idd & 0xff));
 
-  cabID = ss.str();
-  cabState = status & 0xff;
-  cabU = (status >> 8) & 0xff;
+  const string nextCabID = ss.str();
+  const int nextCabState = status & 0xff;
+  const int nextCabU = (status >> 8) & 0xff;
+  const bool cabChanged =
+      cabID != nextCabID || cabState != nextCabState || cabU != nextCabU;
 
+  cabID = nextCabID;
+  cabState = nextCabState;
+  cabU = nextCabU;
   updateTime = std::time(nullptr);
-  paramChg[8] = 1;
-  Invalidate(0);
+  if (cabChanged) {
+    paramChg[8] = 1;
+    Invalidate(0);
+  }
 }
 
 void ETag::UpdateSn(std::string snTxt) {
   if (dummy) return;
+  if (sn == snTxt) return;
   this->sn = snTxt;
   paramChg[10] = 1;
+  Invalidate(0);
 }
 
 string ETag::ID() { return tID; }

@@ -28,19 +28,6 @@ namespace {
 
 constexpr std::size_t kReplayBatchSize = 128;
 std::mutex replayMutex;
-std::mutex globalRepushMutex;
-auto lastGlobalRepush = std::chrono::steady_clock::time_point::min();
-
-bool ShouldInvalidateAllMetrics() {
-  std::lock_guard<std::mutex> lock(globalRepushMutex);
-  const auto now = std::chrono::steady_clock::now();
-  if (lastGlobalRepush != std::chrono::steady_clock::time_point::min() &&
-      now - lastGlobalRepush < std::chrono::seconds(5)) {
-    return false;
-  }
-  lastGlobalRepush = now;
-  return true;
-}
 
 }  // namespace
 
@@ -450,10 +437,6 @@ void KEMQTT::MetricPublish() {
 
         publish(NULL, (topicResource + "/EOF").c_str(), 0, nullptr, 0);
         isFirstSendAllTele = false;
-        if (ShouldInvalidateAllMetrics()) {
-          xassets::biz::AssetsManager::GetInstance().Invalidate(1);
-          xassets::biz::XDUDManager::GetInstance().Invalidate(1);
-        }
         SPDLOG_DEBUG("send all tele, tele num:{0}", teleCount);
 #ifdef MQTT_BREAKCACHE
         string filePath = "/xbrother/data/mqttCache/" + hosts[hostIndex] + ":" +

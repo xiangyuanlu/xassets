@@ -258,6 +258,18 @@ bool KEMQTT::SocketIsStale() const {
   return info.tcpi_state != TCP_ESTABLISHED;
 }
 
+void KEMQTT::ReconnectCurrentHost(const char* reason) {
+  connectStatus = false;
+  {
+    std::lock_guard<std::mutex> lock(mtxPublishAck);
+    publishDeliveries.clear();
+    inFlightDeliveries.clear();
+  }
+  const int reconnectRc = reconnect_async();
+  SPDLOG_INFO("mqtt reconnect current host:{}:{} reason:{} rc:{}",
+              hosts[hostIndex], port, reason, reconnectRc);
+}
+
 void KEMQTT::RestartConnection() {
   connectStatus = false;
   regOK = false;
@@ -294,7 +306,7 @@ void KEMQTT::RestartConnection() {
 
 void KEMQTT::Monitor() {
   int failoverTicks = 0;
-  int authenticationRetryTicks = 0;
+  int connectionRetryTicks = 0;
   while (running.load()) {
     std::this_thread::sleep_for(500ms);
     if (!running.load()) {
@@ -308,12 +320,11 @@ void KEMQTT::Monitor() {
         hosts.size() > 1;
     failoverTicks = failoverCandidate ? failoverTicks + 1 : 0;
     const bool failover = failoverTicks > 2 * 30;
-    const bool authenticationRetryCandidate =
-        !connectStatus.load() && authenticationRejected.load();
-    authenticationRetryTicks =
-        authenticationRetryCandidate ? authenticationRetryTicks + 1 : 0;
-    const bool authenticationRetry = authenticationRetryTicks >= 2 * 5;
-    if (!requested && !stale && !failover && !authenticationRetry) {
+    const bool connectionRetryCandidate = !connectStatus.load();
+    connectionRetryTicks =
+        connectionRetryCandidate ? connectionRetryTicks + 1 : 0;
+    const bool connectionRetry = connectionRetryTicks >= 2 * 5;
+    if (!requested && !stale && !failover && !connectionRetry) {
       continue;
     }
 
@@ -321,16 +332,25 @@ void KEMQTT::Monitor() {
       SPDLOG_ERROR("mqtt stale socket detected host:{}:{}",
                    hosts[hostIndex], port);
     }
-    if (authenticationRetry) {
+    if (connectionRetry && authenticationRejected.load()) {
       SPDLOG_WARN("mqtt authentication retry host:{}:{}",
                   hosts[hostIndex], port);
+    }
+    if ((stale || connectionRetry) && !requested && !failover) {
+      const char* reason =
+          stale ? "stale"
+                : (authenticationRejected.load() ? "authentication"
+                                                 : "disconnected");
+      ReconnectCurrentHost(reason);
+      connectionRetryTicks = 0;
+      continue;
     }
     if (failover) {
       hostIndex = (hostIndex + 1) % hosts.size();
     }
     RestartConnection();
     failoverTicks = 0;
-    authenticationRetryTicks = 0;
+    connectionRetryTicks = 0;
   }
 }
 void KEMQTT::MetricPublish() {

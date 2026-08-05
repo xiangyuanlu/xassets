@@ -76,6 +76,7 @@ class KEMQTT : public mosqpp::mosquittopp {
 
   int StopLoopWithDeadline(const char* reason);
   bool SocketIsStale() const;
+  void ReconnectCurrentHost(const char* reason);
   void RestartConnection();
   void Monitor();
 

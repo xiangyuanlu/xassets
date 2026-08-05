@@ -261,6 +261,7 @@ bool KEMQTT::SocketIsStale() const {
 void KEMQTT::RestartConnection() {
   connectStatus = false;
   regOK = false;
+  authenticationRejected = false;
   {
     std::lock_guard<std::mutex> lock(mtxPublishAck);
     publishDeliveries.clear();
@@ -293,22 +294,21 @@ void KEMQTT::RestartConnection() {
 }
 
 void KEMQTT::Monitor() {
-  int errNum = 0;
+  int failoverTicks = 0;
   while (running.load()) {
     std::this_thread::sleep_for(500ms);
     if (!running.load()) {
       break;
     }
 
-    const bool stale = SocketIsStale();
-    if (connectStatus.load() && !stale) {
-      errNum = 0;
-    } else {
-      ++errNum;
-    }
-
     const bool requested = reconnectRequested.exchange(false);
-    if (!requested && !stale && errNum <= 2 * 30) {
+    const bool stale = SocketIsStale();
+    const bool failoverCandidate =
+        !connectStatus.load() && !authenticationRejected.load() &&
+        hosts.size() > 1;
+    failoverTicks = failoverCandidate ? failoverTicks + 1 : 0;
+    const bool failover = failoverTicks > 2 * 30;
+    if (!requested && !stale && !failover) {
       continue;
     }
 
@@ -316,11 +316,11 @@ void KEMQTT::Monitor() {
       SPDLOG_ERROR("mqtt stale socket detected host:{}:{}",
                    hosts[hostIndex], port);
     }
-    if (!requested && hosts.size() > 1) {
+    if (failover) {
       hostIndex = (hostIndex + 1) % hosts.size();
     }
     RestartConnection();
-    errNum = 0;
+    failoverTicks = 0;
   }
 }
 void KEMQTT::MetricPublish() {
@@ -594,6 +594,7 @@ void KEMQTT::ReplayPending(int protocol) {
 
 void KEMQTT::on_connect(int rc) {
   if (rc == 0) {
+    authenticationRejected = false;
     connectStatus = true;
     SPDLOG_INFO("mqtt connected:{0}:{1} registed:{2}", hosts[hostIndex], port,
                 regOK.load());
@@ -611,6 +612,7 @@ void KEMQTT::on_connect(int rc) {
   } else {
     SPDLOG_ERROR("mqtt can not connect to:{0}:{1} error:{2}", hosts[hostIndex],
                  port, rc);
+    authenticationRejected = rc == 4;
     connectStatus = false;
     if (rc == 4) { // usr password wrong
       regOK = false;

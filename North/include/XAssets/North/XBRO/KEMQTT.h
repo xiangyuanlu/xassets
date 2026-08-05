@@ -54,6 +54,7 @@ class KEMQTT : public mosqpp::mosquittopp {
   string password;
   std::atomic<bool> regOK{false};
   std::atomic<bool> connectStatus{false};
+  std::atomic<bool> authenticationRejected{false};
   std::atomic<bool> reconnectRequested{false};
   string token;
 
